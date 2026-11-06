@@ -11,40 +11,47 @@ const createTables = `
 CREATE TABLE IF NOT EXISTS recipes (
 	id   INTEGER PRIMARY KEY,
 	name TEXT NOT NULL UNIQUE,
-	c    REAL NOT NULL,
-	m    REAL NOT NULL,
-	y    REAL NOT NULL
+	t    REAL NOT NULL,
+	h    REAL NOT NULL,
+	v    REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS batches (
 	command_id  TEXT PRIMARY KEY,
 	label       TEXT NOT NULL,
 	state       TEXT NOT NULL,
 	error       TEXT NOT NULL,
-	target_c REAL, target_m REAL, target_y REAL,
-	gram_c   REAL, gram_m   REAL, gram_y   REAL,
+	target_t REAL, target_h REAL, target_v REAL,
+	gram_t   REAL, gram_h   REAL, gram_v   REAL,
 	finished_at TEXT NOT NULL
 );`
 
 // Chỉ thêm công thức mẫu khi bảng còn trống.
 const addSampleRecipes = `
-INSERT INTO recipes (name, c, m, y)
+INSERT INTO recipes (name, t, h, v)
 SELECT * FROM (VALUES
-	('Đỏ',          0,    50,   50),
-	('Xanh lá',     50,   0,    50),
-	('Xanh dương',  50,   50,   0),
-	('Cam',         0,    30,   70),
-	('Nâu',         33.4, 33.3, 33.3))
+	('Đỏ', 0, 75, 25),
+	('Cam', 0, 30, 70),
+	('Vàng nghệ', 0, 10, 90),
+	('Xanh cốm', 20, 0, 80),
+	('Xanh lá', 60, 0, 40),
+	('Lục lam', 85, 0, 15),
+	('Chàm', 85, 15, 0),
+	('Tím', 60, 40, 0),
+	('Mận', 25, 75, 0),
+	('Nâu', 40, 35, 25),
+	('Rêu', 40, 8, 52),
+	('Xám', 72, 17, 11))
 WHERE NOT EXISTS (SELECT 1 FROM recipes);`
 
 type Recipe struct {
 	ID   int64   `json:"id"`
 	Name string  `json:"name"`
-	C    float64 `json:"c"`
-	M    float64 `json:"m"`
-	Y    float64 `json:"y"`
+	T    float64 `json:"t"` // % xanh trời
+	H    float64 `json:"h"` // % hồng cánh sen
+	V    float64 `json:"v"` // % vàng chanh
 }
 
-// Result là kết quả một mẻ. Mảng 3 số luôn theo thứ tự C, M, Y.
+// Result là kết quả một mẻ. Mảng 3 số luôn theo thứ tự T, H, V.
 type Result struct {
 	CommandID  string     `json:"commandId"`
 	Label      string     `json:"label"`
@@ -73,7 +80,7 @@ func openStore(path string) (*Store, error) {
 }
 
 func (s *Store) recipes() ([]Recipe, error) {
-	rows, err := s.db.Query(`SELECT id, name, c, m, y FROM recipes ORDER BY id`)
+	rows, err := s.db.Query(`SELECT id, name, t, h, v FROM recipes ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +89,7 @@ func (s *Store) recipes() ([]Recipe, error) {
 	list := []Recipe{}
 	for rows.Next() {
 		var r Recipe
-		if err := rows.Scan(&r.ID, &r.Name, &r.C, &r.M, &r.Y); err != nil {
+		if err := rows.Scan(&r.ID, &r.Name, &r.T, &r.H, &r.V); err != nil {
 			return nil, err
 		}
 		list = append(list, r)
@@ -93,9 +100,9 @@ func (s *Store) recipes() ([]Recipe, error) {
 // saveRecipe thêm công thức mới; trùng tên thì cập nhật công thức cũ.
 func (s *Store) saveRecipe(r Recipe) error {
 	_, err := s.db.Exec(`
-		INSERT INTO recipes (name, c, m, y) VALUES (?, ?, ?, ?)
-		ON CONFLICT (name) DO UPDATE SET c = excluded.c, m = excluded.m, y = excluded.y`,
-		r.Name, r.C, r.M, r.Y)
+		INSERT INTO recipes (name, t, h, v) VALUES (?, ?, ?, ?)
+		ON CONFLICT (name) DO UPDATE SET t = excluded.t, h = excluded.h, v = excluded.v`,
+		r.Name, r.T, r.H, r.V)
 	return err
 }
 
@@ -107,7 +114,7 @@ func (s *Store) deleteRecipe(id string) error {
 func (s *Store) batches() ([]Result, error) {
 	rows, err := s.db.Query(`
 		SELECT command_id, label, state, error,
-		       target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at
+		       target_t, target_h, target_v, gram_t, gram_h, gram_v, finished_at
 		FROM batches ORDER BY finished_at DESC LIMIT 50`)
 	if err != nil {
 		return nil, err
@@ -137,7 +144,7 @@ func (s *Store) saveResult(r Result) error {
 	_, err := s.db.Exec(`
 		INSERT OR IGNORE INTO batches
 			(command_id, label, state, error,
-			 target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at)
+			 target_t, target_h, target_v, gram_t, gram_h, gram_v, finished_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		r.CommandID, r.Label, r.State, r.Error,
 		r.Target[0], r.Target[1], r.Target[2],

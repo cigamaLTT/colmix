@@ -3,6 +3,7 @@
 //	main.go    đọc cấu hình, nối các phần lại với nhau
 //	mqtt.go    nhận trạng thái từ ESP32, gửi lệnh xuống ESP32
 //	api.go     các địa chỉ HTTP mà dashboard gọi
+//	web.go     trả giao diện, cho trình duyệt giữ lại để mở nhanh
 //	hub.go     đẩy dữ liệu trực tiếp lên dashboard qua WebSocket
 //	store.go   lưu công thức và lịch sử vào SQLite
 package main
@@ -14,7 +15,7 @@ import (
 )
 
 func main() {
-	store, err := openStore(env("DB", "phamau.db"))
+	store, err := openStore(env("DB", "gouache-thv.db"))
 	if err != nil {
 		log.Fatal(err)
 	}

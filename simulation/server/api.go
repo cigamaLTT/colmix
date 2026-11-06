@@ -1,23 +1,19 @@
 package main
 
 import (
-	"embed"
+	"crypto/rand"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"time"
 )
-
-//go:embed web
-var webFiles embed.FS
 
 func newAPI(store *Store, hub *Hub, device *Device) http.Handler {
 	mux := http.NewServeMux()
 
 	// Giao diện và dữ liệu trực tiếp
-	web, _ := fs.Sub(webFiles, "web")
-	mux.Handle("GET /", http.FileServerFS(web))
+	serveWeb(mux)
 	mux.HandleFunc("GET /ws", hub.connect)
 
 	// Công thức
@@ -60,6 +56,14 @@ func newAPI(store *Store, hub *Hub, device *Device) http.Handler {
 		sendCommand(w, map[string]string{"action": "stop"})
 	})
 
+	// Chỉ có trong mô phỏng: thay tay người nhấc khay (lift), đổ màu (pour), đặt lại (place).
+	mux.HandleFunc("POST /api/tray", func(w http.ResponseWriter, r *http.Request) {
+		command := map[string]string{}
+		json.NewDecoder(r.Body).Decode(&command)
+		command["action"] = "tray"
+		sendCommand(w, command)
+	})
+
 	return mux
 }
 
@@ -74,14 +78,27 @@ func reply(w http.ResponseWriter, data any, err error) {
 }
 
 // requireLogin bắt đăng nhập bằng tài khoản admin trước khi vào bất kỳ trang nào.
+// Đăng nhập xong thì trình duyệt được phát một cookie, vì Safari không gửi mật khẩu khi mở WebSocket.
 func requireLogin(password string, next http.Handler) http.Handler {
+	session := rand.Text() // đổi mới mỗi lần server chạy
+	same := func(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		user, pass, _ := r.BasicAuth()
-		if user != "admin" || pass != password {
+		if cookie, err := r.Cookie("phien"); err == nil && same(cookie.Value, session) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		user, pass, typed := r.BasicAuth()
+		if user != "admin" || !same(pass, password) {
+			if typed {
+				time.Sleep(time.Second) // chậm lại để khó dò mật khẩu
+			}
 			w.Header().Set("WWW-Authenticate", `Basic realm="May pha mau"`)
 			http.Error(w, "cần đăng nhập", http.StatusUnauthorized)
 			return
 		}
+		http.SetCookie(w, &http.Cookie{Name: "phien", Value: session, Path: "/", HttpOnly: true,
+			SameSite: http.SameSiteStrictMode, Secure: r.Header.Get("X-Forwarded-Proto") == "https"})
 		next.ServeHTTP(w, r)
 	})
 }

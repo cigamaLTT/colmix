@@ -10,14 +10,14 @@ import (
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
-// MixCommand là lệnh pha gửi xuống ESP32. C, M, Y tính bằng phần trăm.
+// MixCommand là lệnh pha gửi xuống ESP32. T (xanh trời), H (hồng), V (vàng) tính bằng phần trăm.
 type MixCommand struct {
 	CommandID string  `json:"commandId"`
 	Action    string  `json:"action"`
 	Label     string  `json:"label"`
-	C         float64 `json:"c"`
-	M         float64 `json:"m"`
-	Y         float64 `json:"y"`
+	T         float64 `json:"t"`
+	H         float64 `json:"h"`
+	V         float64 `json:"v"`
 	TotalGram float64 `json:"totalGram"`
 }
 
@@ -40,9 +40,10 @@ func connectDevice(topic string, store *Store, hub *Hub) *Device {
 	options.SetConnectRetry(true)
 	options.SetOnConnectHandler(func(client mqtt.Client) {
 		log.Print("đã kết nối MQTT broker")
-		client.Subscribe(topic+"/status", 1, d.onStatus)
-		client.Subscribe(topic+"/telemetry", 0, d.onTelemetry)
-		client.Subscribe(topic+"/result", 1, d.onResult)
+		client.Subscribe(topic+"/status", 1, d.show(d.onStatus))
+		client.Subscribe(topic+"/telemetry", 0, d.show(d.onTelemetry))
+		client.Subscribe(topic+"/result", 1, d.show(d.onResult))
+		client.Subscribe(topic+"/log", 0, d.show(d.onLog))
 	})
 	options.SetConnectionLostHandler(func(_ mqtt.Client, err error) {
 		log.Print("mất kết nối MQTT: ", err)
@@ -61,6 +62,26 @@ func (d *Device) connected() bool {
 func (d *Device) send(command any) {
 	data, _ := json.Marshal(command)
 	d.client.Publish(d.topic+"/cmd", 1, false, data)
+	d.showLine("server → ESP32", d.topic+"/cmd", data)
+}
+
+// show cho tin hiện lên khung MQTT của dashboard rồi mới xử lý.
+func (d *Device) show(next mqtt.MessageHandler) mqtt.MessageHandler {
+	return func(client mqtt.Client, message mqtt.Message) {
+		d.showLine("ESP32 → server", message.Topic(), message.Payload())
+		next(client, message)
+	}
+}
+
+func (d *Device) showLine(way, topic string, payload []byte) {
+	d.hub.send("mqtt", map[string]string{
+		"time": time.Now().Format("15:04:05.000"), "way": way, "topic": topic, "text": string(payload),
+	})
+}
+
+// Một dòng nhật ký ESP32 in ra.
+func (d *Device) onLog(_ mqtt.Client, message mqtt.Message) {
+	d.hub.send("log", string(message.Payload()))
 }
 
 // ESP32 báo online / offline.
