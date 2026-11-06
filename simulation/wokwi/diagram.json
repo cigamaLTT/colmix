@@ -16,8 +16,8 @@
       "top": -20,
       "left": -260,
       "attrs": {
-        "color": "cyan",
-        "label": "Bom C"
+        "color": "blue",
+        "label": "Bom T"
       }
     },
     {
@@ -36,7 +36,7 @@
       "left": -260,
       "attrs": {
         "color": "magenta",
-        "label": "Bom M"
+        "label": "Bom H"
       }
     },
     {
@@ -55,7 +55,7 @@
       "left": -260,
       "attrs": {
         "color": "yellow",
-        "label": "Bom Y"
+        "label": "Bom V"
       }
     },
     {

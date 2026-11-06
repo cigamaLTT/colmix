@@ -2,7 +2,8 @@
   MÁY PHA MÀU IoT - ESP32 (Arduino + FreeRTOS), bản mô phỏng Wokwi
 
   Quy trình một mẻ:
-    kiểm tra mức màu -> trừ bì -> bơm C -> bơm M -> bơm Y -> khuấy -> xong
+    kiểm tra mức màu -> trừ bì -> bơm T -> bơm H -> bơm V -> khuấy -> xong
+  Cân tự biết chưa có khay, khay trống, hay khay còn màu. Chỉ khay trống mới pha được.
 
   Có 3 task chạy song song, cộng với loop():
     controlTask  chạy quy trình pha, bật/tắt bơm        (ưu tiên cao nhất)
@@ -17,6 +18,7 @@
 
   Khác với máy thật: LED thay cho bơm, và lượng màu bơm ra là giả lập (xem readScale).
 */
+#include <stdarg.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
@@ -29,9 +31,11 @@ const char *WIFI_SSID = "Wokwi-GUEST";
 const char *WIFI_PASS = "";
 const char *MQTT_HOST = "broker.hivemq.com";
 const int MQTT_PORT = 1883;
+const char *MQTT_USER = nullptr;  // broker công cộng không cần tài khoản
+const char *MQTT_PASS = nullptr;
 #define TOPIC "phamau-k7q2x9/01"  // phải trùng với TOPIC của server
 
-// Mảng 3 phần tử luôn theo thứ tự: C (xanh lơ), M (hồng), Y (vàng)
+// Mảng 3 phần tử luôn theo thứ tự: T (xanh trời), H (hồng cánh sen), V (vàng chanh)
 const int PUMP_PIN[3] = {25, 27, 32};
 const int TRIG_PIN[3] = {16, 17, 18};
 const int ECHO_PIN[3] = {34, 35, 36};
@@ -55,6 +59,9 @@ const uint32_t STIR_MS = 15000;
 
 const float GRAM_PER_PERCENT = 7.8;    // ô 68 x 68 mm, cao 17 cm: đầy là khoảng 780 gam
 const float RESERVE_GRAM = 50;         // luôn chừa lại để ống không hút phải không khí
+const float TRAY_GRAM = 300;           // khay rỗng cộng thanh khuấy; máy thật thì cân một lần rồi điền vào
+const float TRAY_MIN_GRAM = 100;       // cân nhẹ hơn mức này là không có khay
+const float TRAY_DIRTY_GRAM = 3;       // nặng hơn khay rỗng quá mức này là còn màu
 const float HX711_PER_GRAM = 0.42;     // load cell 5 kg của Wokwi; máy thật phải hiệu chuẩn lại
 
 // Tiết kiệm điện: lúc rảnh thì đo và gửi thưa hơn
@@ -76,11 +83,11 @@ struct Command {
 };
 
 const Command PRESETS[] = {
-  {"", "Do", {0, 75, 75}},
-  {"", "Xanh la", {75, 0, 75}},
-  {"", "Xanh duong", {75, 75, 0}},
+  {"", "Do", {0, 112.5, 37.5}},
   {"", "Cam", {0, 45, 105}},
-  {"", "Nau", {50, 50, 50}},
+  {"", "Xanh la", {90, 0, 60}},
+  {"", "Tim", {90, 60, 0}},
+  {"", "Nau", {60, 52.5, 37.5}},
 };
 const int PRESET_COUNT = 5;
 int selectedPreset = 0;
@@ -95,6 +102,8 @@ const char *volatile errorText = "";
 volatile float pumped[3] = {0, 0, 0};  // số gam đã bơm
 volatile float weight = 0;             // số cân đang đọc được
 volatile float emptyWeight = 0;        // số cân lúc trừ bì
+volatile bool simTrayAway = false;     // chỉ có trong mô phỏng: khay đang được nhấc ra
+volatile bool simTrayPoured = false;   // chỉ có trong mô phỏng: vừa đổ màu trong khay đi
 volatile int level[3] = {0, 0, 0};     // mức màu còn lại, %
 int pumpSpeed[3] = {0, 0, 0};
 
@@ -103,6 +112,30 @@ WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
 LiquidCrystal_I2C lcd(0x27, 20, 4);
 Preferences flash;
+
+// Nhật ký: in ra Serial, đồng thời cất vào hàng chờ để mqttTask gửi lên web.
+const int MAX_LOGS = 16;
+char logs[MAX_LOGS][120];  // cũ nhất ở vị trí 0
+int logCount = 0;
+SemaphoreHandle_t logLock;
+
+void logLine(const char *format, ...) {
+  char text[100];
+  va_list values;
+  va_start(values, format);
+  vsnprintf(text, sizeof(text), format, values);
+  va_end(values);
+  Serial.println(text);
+
+  xSemaphoreTake(logLock, portMAX_DELAY);
+  if (logCount == MAX_LOGS) {  // đầy thì bỏ dòng cũ nhất
+    memmove(logs[0], logs[1], sizeof(logs[0]) * (MAX_LOGS - 1));
+    logCount--;
+  }
+  snprintf(logs[logCount], sizeof(logs[0]), "[%.1f s] %s", millis() / 1000.0, text);
+  logCount++;
+  xSemaphoreGive(logLock);
+}
 
 // ==================== 3. LƯU KẾT QUẢ VÀO FLASH ====================
 // Mỗi mẻ được lưu lại cho đến khi server xác nhận đã nhận,
@@ -162,6 +195,7 @@ void saveJobStart() {
   resultCount++;
   writeResults();
   xSemaphoreGive(resultLock);
+  logLine("Flash: ghi sẵn bản ghi mất điện");
 }
 
 // Mẻ kết thúc bình thường thì ghi đè bằng kết quả thật.
@@ -198,9 +232,9 @@ int32_t readHx711() {
   return value;
 }
 
-// CHỈ CÓ TRONG MÔ PHỎNG: tính số gam màu đã chảy ra từ tốc độ bơm.
+// CHỈ CÓ TRONG MÔ PHỎNG: khối lượng khay cộng số gam màu đã chảy ra, tính từ tốc độ bơm.
 // Dòng chảy tăng/giảm từ từ, nên tắt bơm rồi màu vẫn chảy thêm một chút như thật.
-float simulatedPaint(float seconds) {
+float simulatedTray(float seconds) {
   static float total = 0;
   static float flow[3] = {0, 0, 0};  // gam/giây
   bool clogged = digitalRead(CLOG_SWITCH);
@@ -208,17 +242,19 @@ float simulatedPaint(float seconds) {
     float targetFlow = pumpSpeed[i] / 255.0 * 10;  // nhanh nhất 10 gam/giây
     if (clogged) targetFlow = 0;
     flow[i] += (targetFlow - flow[i]) * min(1.0f, seconds / 0.3f);
-    total += flow[i] * seconds;
+    if (!simTrayAway) total += flow[i] * seconds;
   }
-  return total;
+  if (simTrayPoured) total = 0;
+  simTrayPoured = false;
+  return simTrayAway ? 0 : TRAY_GRAM + total;
 }
 
-// Số gam trên cân. Làm máy thật thì bỏ phần "+ simulatedPaint(...)".
+// Số gam trên cân. Làm máy thật thì bỏ phần "+ simulatedTray(...)".
 float readScale(float seconds) {
   static float loadCell = 0;
   bool newData = digitalRead(HX711_DATA) == LOW;
   if (newData) loadCell = readHx711() / HX711_PER_GRAM;
-  return loadCell + simulatedPaint(seconds);
+  return loadCell + simulatedTray(seconds);
 }
 
 // Mức màu còn lại (%). Cảm biến ở trên nhìn xuống: 3 cm là đầy, 20 cm là cạn.
@@ -231,6 +267,25 @@ int readLevel(int color) {
   return constrain(percent, 0, 100);
 }
 
+bool trayMissing() {
+  return weight < TRAY_MIN_GRAM;
+}
+
+bool trayDirty() {
+  return weight > TRAY_GRAM + TRAY_DIRTY_GRAM;
+}
+
+// Vừa nhấc khay ra thì mẻ trước coi như xong, màn hình về trạng thái chờ.
+void checkTray() {
+  static bool wasMissing = true;
+  bool justLifted = trayMissing() && !wasMissing;
+  wasMissing = trayMissing();
+  if (!justLifted || busy) return;  // đang pha mà nhấc khay thì controlTask báo lỗi
+  state = "IDLE";
+  errorText = "";
+  for (int i = 0; i < 3; i++) pumped[i] = 0;
+}
+
 void sensorTask(void *) {
   uint32_t lastRead = millis();
   int count = 0;
@@ -239,6 +294,7 @@ void sensorTask(void *) {
     uint32_t now = millis();
     weight = readScale((now - lastRead) / 1000.0);
     lastRead = now;
+    checkTray();
 
     // Cứ 5 lần đọc cân thì đo mức 1 ô, lần lượt để sóng siêu âm không nhiễu nhau
     count++;
@@ -254,8 +310,9 @@ void sensorTask(void *) {
 // ==================== 5. ĐIỀU KHIỂN ====================
 // Các hàm trả về bool: true = làm tiếp, false = dừng mẻ (bấm Dừng hoặc có lỗi).
 
-const char *const PUMP_STATE[3] = {"PUMP_C", "PUMP_M", "PUMP_Y"};
-const char *const LOW_ERROR[3] = {"Thieu mau C", "Thieu mau M", "Thieu mau Y"};
+const char *const PUMP_STATE[3] = {"PUMP_T", "PUMP_H", "PUMP_V"};
+const char *const LOW_ERROR[3] = {"Thieu xanh troi", "Thieu mau hong", "Thieu mau vang"};
+const char *PAINT_NAME[3] = {"xanh trời", "hồng", "vàng"};
 
 void setPump(int color, int speed) {
   pumpSpeed[color] = speed;
@@ -271,11 +328,17 @@ bool stopPressed() {
   return stopRequested || digitalRead(BUTTON_STOP) == LOW;
 }
 
-// Chờ, nhưng bấm Dừng thì thoát ngay.
+// Phải dừng mẻ ngay: bấm Dừng, hoặc khay bị nhấc ra (bơm tiếp là đổ ra bàn).
+bool mustStop() {
+  if (trayMissing()) errorText = "Khay bi nhac ra";
+  return trayMissing() || stopPressed();
+}
+
+// Chờ, nhưng phải dừng thì thoát ngay.
 bool waitMs(uint32_t duration) {
   uint32_t start = millis();
   while (millis() - start < duration) {
-    if (stopPressed()) return false;
+    if (mustStop()) return false;
     vTaskDelay(pdMS_TO_TICKS(20));
   }
   return true;
@@ -296,19 +359,23 @@ bool checkLevels() {
 
 bool pumpColor(int color) {
   float target = job.target[color];
-  if (target <= STOP_EARLY) return true;
+  if (target == 0) return true;  // mẻ này không dùng màu này
+  // Lượng nhỏ thì bơm chưa kịp chảy mạnh, nên màu chảy thêm cũng ít hơn
+  float stopEarly = min(STOP_EARLY, target * 0.6f);
 
   state = PUMP_STATE[color];
+  logLine("GPIO%d BẬT: bơm %s, cần %.1f g", PUMP_PIN[color], PAINT_NAME[color], target);
   float startWeight = weight;
   float lastWeight = weight;       // để phát hiện cân không tăng
   uint32_t lastFlowTime = millis();
 
-  while (pumped[color] < target - STOP_EARLY) {
-    if (stopPressed()) return false;
+  while (pumped[color] < target - stopEarly) {
+    if (mustStop()) return false;
 
     float left = target - pumped[color];
     setPump(color, left > SLOW_WHEN_LEFT ? FAST_SPEED : SLOW_SPEED);
     vTaskDelay(pdMS_TO_TICKS(20));
+    if (trayMissing()) continue;  // vòng sau sẽ dừng
     pumped[color] = weight - startWeight;
 
     if (weight > lastWeight + 1) {
@@ -324,7 +391,8 @@ bool pumpColor(int color) {
   setPump(color, 0);
   state = "SETTLE";
   bool ok = waitMs(SETTLE_MS);
-  pumped[color] = weight - startWeight;  // tính cả phần chảy thêm
+  if (!trayMissing()) pumped[color] = weight - startWeight;  // tính cả phần chảy thêm
+  logLine("GPIO%d TẮT: cân được %.1f g %s", PUMP_PIN[color], (float)pumped[color], PAINT_NAME[color]);
   return ok;
 }
 
@@ -332,9 +400,12 @@ bool runJob() {
   state = "CHECK";
   if (!checkLevels()) return false;
 
+  logLine("Cảm biến mức: trời %d%%, hồng %d%%, vàng %d%%", level[0], level[1], level[2]);
+
   state = "TARE";
   if (!waitMs(1000)) return false;
   emptyWeight = weight;
+  logLine("Trừ bì: khay nặng %.1f g", (float)emptyWeight);
 
   for (int i = 0; i < 3; i++) {
     if (!pumpColor(i)) return false;
@@ -342,6 +413,7 @@ bool runJob() {
 
   state = "STIR";  // khuấy sau cùng, vì rung làm cân đọc sai
   digitalWrite(STIR_PIN, HIGH);
+  logLine("GPIO%d BẬT: khuấy %d giây", STIR_PIN, (int)(STIR_MS / 1000));
   return waitMs(STIR_MS);
 }
 
@@ -350,6 +422,7 @@ void controlTask(void *) {
     xQueueReceive(commandQueue, &job, portMAX_DELAY);  // ngủ đến khi có lệnh
 
     setCpuFrequencyMhz(CPU_BUSY_MHZ);
+    logLine("Nhận lệnh pha %s: trời %.1f, hồng %.1f, vàng %.1f g", job.name, job.target[0], job.target[1], job.target[2]);
     for (int i = 0; i < 3; i++) pumped[i] = 0;
     errorText = "";
     stopRequested = false;
@@ -363,15 +436,16 @@ void controlTask(void *) {
     else if (errorText[0] != '\0') state = "ERROR";
     else state = "STOPPED";
 
-    Serial.printf("[%s] %s C=%.1f M=%.1f Y=%.1f %s\n", job.name, state, pumped[0], pumped[1], pumped[2], errorText);
+    logLine("Tắt hết động cơ. %s %s: trời %.1f, hồng %.1f, vàng %.1f g %s", job.name, state, (float)pumped[0], (float)pumped[1], (float)pumped[2], errorText);
     saveJobEnd();
     setCpuFrequencyMhz(CPU_IDLE_MHZ);
   }
 }
 
 // Gửi lệnh cho controlTask. Đang pha thì bỏ qua, nên bấm hai lần chỉ pha một mẻ.
+// Khay còn màu hoặc chưa có khay cũng bỏ qua, LCD và web đang báo lý do.
 void startJob(const Command &command) {
-  if (busy) return;
+  if (busy || trayDirty() || trayMissing()) return;
   busy = true;
   xQueueSend(commandQueue, &command, 0);
 }
@@ -387,10 +461,10 @@ void handleMix(JsonDocument &doc) {
   if (strcmp(command.id, job.id) == 0) return;  // MQTT QoS 1 có thể gửi trùng
 
   float total = doc["totalGram"];
-  float c = doc["c"], m = doc["m"], y = doc["y"];  // phần trăm
-  command.target[0] = total * c / 100;
-  command.target[1] = total * m / 100;
-  command.target[2] = total * y / 100;
+  float t = doc["t"], h = doc["h"], v = doc["v"];  // phần trăm
+  command.target[0] = total * t / 100;
+  command.target[1] = total * h / 100;
+  command.target[2] = total * v / 100;
   startJob(command);
 }
 
@@ -402,16 +476,28 @@ void handleAck(JsonDocument &doc) {
     removeOldestResult();
     writeResults();
     lastResultSent = 0;  // để gửi ngay kết quả kế tiếp
+    logLine("Server đã lưu mẻ, xóa khỏi flash");
   }
   xSemaphoreGive(resultLock);
+}
+
+// CHỈ CÓ TRONG MÔ PHỎNG: thay tay người. Nó chỉ đổi số trên cân, máy vẫn phải tự đọc cân để biết.
+void moveSimTray(const char *step) {
+  if (strcmp(step, "lift") == 0) simTrayAway = true;
+  if (strcmp(step, "pour") == 0) simTrayPoured = true;
+  if (strcmp(step, "place") == 0) simTrayAway = false;
 }
 
 void onMessage(char *, byte *payload, unsigned int length) {
   JsonDocument doc;
   deserializeJson(doc, payload, length);
   if (doc["action"] == "mix") handleMix(doc);
-  if (doc["action"] == "stop") stopRequested = true;
+  if (doc["action"] == "stop") {
+    stopRequested = true;
+    logLine("Nhận lệnh dừng");
+  }
   if (doc["action"] == "ack") handleAck(doc);
+  if (doc["action"] == "tray") moveSimTray(doc["step"] | "");
 }
 
 void sendJson(const char *topic, JsonDocument &doc) {
@@ -420,12 +506,24 @@ void sendJson(const char *topic, JsonDocument &doc) {
   mqtt.publish(topic, text);
 }
 
+const char *trayState() {
+  if (trayMissing()) return "MISSING";
+  return trayDirty() ? "DIRTY" : "CLEAN";
+}
+
+const char *trayText() {
+  if (trayMissing()) return "chưa có khay";
+  return trayDirty() ? "khay có màu" : "khay trống";
+}
+
 void sendTelemetry() {
   JsonDocument doc;
   doc["commandId"] = job.id;
   doc["label"] = job.name;
   doc["state"] = state;
   doc["error"] = errorText;
+  doc["tray"] = trayState();
+  doc["trayGram"] = weight - TRAY_GRAM;
   doc["weight"] = weight - emptyWeight;
   for (int i = 0; i < 3; i++) {
     doc["gram"][i] = pumped[i];
@@ -460,17 +558,25 @@ void sendOldestResult() {
   sendJson(TOPIC "/result", doc);
 }
 
+// Gửi các dòng nhật ký đang chờ.
+void sendLogs() {
+  xSemaphoreTake(logLock, portMAX_DELAY);
+  for (int i = 0; i < logCount; i++) mqtt.publish(TOPIC "/log", logs[i]);
+  logCount = 0;
+  xSemaphoreGive(logLock);
+}
+
 void connectMqtt() {
   String clientId = "phamau-" + String((uint32_t)esp_random(), HEX);
   // Last Will: ESP32 mất kết nối đột ngột thì broker tự gửi "offline" thay nó
-  bool ok = mqtt.connect(clientId.c_str(), TOPIC "/status", 1, true, "offline");
+  bool ok = mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS, TOPIC "/status", 1, true, "offline");
   if (!ok) {
     vTaskDelay(pdMS_TO_TICKS(2000));  // chờ rồi vòng sau thử lại
     return;
   }
   mqtt.publish(TOPIC "/status", "online", true);
   mqtt.subscribe(TOPIC "/cmd", 1);
-  Serial.println("MQTT OK");
+  logLine("MQTT đã nối, đang nghe %s", TOPIC "/cmd");
 }
 
 void mqttTask(void *) {
@@ -485,6 +591,7 @@ void mqttTask(void *) {
 
   uint32_t lastSent = 0;
   const char *lastState = "";
+  const char *lastTray = "";
   for (;;) {
     if (WiFi.status() == WL_CONNECTED && !mqtt.connected()) connectMqtt();
 
@@ -492,12 +599,15 @@ void mqttTask(void *) {
     if (mqttOnline) {
       mqtt.loop();  // nhận tin mới, gọi onMessage()
       sendOldestResult();
+      sendLogs();
 
       // Đổi trạng thái thì gửi ngay, còn lại gửi theo chu kỳ
       uint32_t period = busy ? SEND_BUSY_MS : SEND_IDLE_MS;
-      if (state != lastState || millis() - lastSent > period) {
+      if (state != lastState || trayState() != lastTray || millis() - lastSent > period) {
         lastSent = millis();
         lastState = state;
+        if (trayState() != lastTray) logLine("Cân %.1f g: %s", (float)weight, trayText());
+        lastTray = trayState();
         sendTelemetry();
       }
     }
@@ -529,9 +639,12 @@ void updateLcd() {
   printLine(0, text);
 
   bool hasError = errorText[0] != '\0';
-  printLine(1, hasError ? errorText : state);
+  const char *line = hasError ? errorText : state;
+  if (!busy && !hasError && trayDirty()) line = "Khay con mau";
+  if (!busy && trayMissing()) line = "Chua dat khay";
+  printLine(1, line);
 
-  snprintf(text, sizeof(text), "C%.0f M%.0f Y%.0f g", pumped[0], pumped[1], pumped[2]);
+  snprintf(text, sizeof(text), "T%.0f H%.0f V%.0f g", pumped[0], pumped[1], pumped[2]);
   printLine(2, text);
 
   snprintf(text, sizeof(text), "Muc %d/%d/%d%%", level[0], level[1], level[2]);
@@ -567,8 +680,12 @@ void setup() {
   lcd.backlight();
   setCpuFrequencyMhz(CPU_IDLE_MHZ);
 
+  // Đo mức màu ngay, để tin đầu tiên gửi lên web đã có số đúng
+  for (int i = 0; i < 3; i++) level[i] = readLevel(i);
+
   loadResults();
   resultLock = xSemaphoreCreateMutex();
+  logLock = xSemaphoreCreateMutex();
   commandQueue = xQueueCreate(1, sizeof(Command));
 
   // Tham số: hàm, tên, bộ nhớ, -, độ ưu tiên, -, lõi CPU
