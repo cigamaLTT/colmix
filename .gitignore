@@ -1,0 +1,32 @@
+# File chưa rõ thuộc phần nào, không đưa lên git
+/leftovers/
+
+# Phần cứng: công cụ cài riêng, log và bản sao firmware gốc
+.venv/
+.venv-compat/
+.cache/
+.arduino/
+.tmp/
+/phan-cung/backups/
+/phan-cung/logs/
+build/
+
+# Dữ liệu lúc chạy
+*.db
+*.db-*
+
+# File sinh ra khi biên dịch LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.xdv
+*.synctex.gz
+
+# LibreOffice
+.~lock.*#
