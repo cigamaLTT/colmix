@@ -5,76 +5,129 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Máy pha màu</title>
     <link rel="stylesheet" href="style.css" />
+    <script type="importmap">{ "imports": { "three": "./three/three.module.min.js" } }</script>
   </head>
   <body>
+    <header>
+      <h1 id="state">Đang kết nối</h1>
+      <span id="online">Máy pha màu</span>
+    </header>
+
     <main>
-      <header>
-        <h1>Máy pha màu</h1>
-        <div id="online">○ Đang kết nối…</div>
-      </header>
+      <!-- Bên phải: chọn màu, chọn cỡ, bấm pha. Đang pha thì chỗ này hiện tiến độ -->
+      <div id="panel">
+        <div id="swap">
+          <div id="choose">
+            <div id="picker">
+              <div id="top">
+                <!-- Mọi màu máy pha được. Bấm hoặc kéo để chọn -->
+                <div id="disc" tabindex="0" role="application">
+                  <canvas id="palette" width="270" height="270"></canvas>
+                  <div id="marker"></div>
+                </div>
+                <div id="side">
+                  <div id="now"></div>
+                  <button type="button" id="undo">Hoàn tác</button>
+                </div>
+              </div>
+              <div id="tune">
+                <div class="row"><span id="left"></span><span id="right"></span><div class="chips" id="hueChips"></div></div>
+                <div class="row"><span>Xỉn hơn</span><span>Rực hơn</span><div class="chips" id="vividChips"></div></div>
+              </div>
+              <p id="greyNote" hidden>Đây là xám. Kéo ra phía nào thì màu ngả về phía đó.</p>
+              <p id="ratio" aria-live="polite"></p>
+            </div>
 
-      <section>
-        <h2>Chọn màu</h2>
-        <div id="recipes"></div>
-        <label
-          >Xanh lơ (C) <input type="range" id="c" max="100" value="0" /><output class="num"></output
-        ></label>
-        <label
-          >Hồng (M) <input type="range" id="m" max="100" value="30" /><output class="num"></output
-        ></label>
-        <label
-          >Vàng (Y) <input type="range" id="y" max="100" value="70" /><output class="num"></output
-        ></label>
-        <div id="swatch"></div>
-        <small>Màu xem trước chỉ là ước lượng.</small>
-        <label style="grid-template-columns: 90px 1fr"
-          >Tổng (gam) <input type="number" id="total" value="150" min="30" max="300"
-        /></label>
-        <label style="grid-template-columns: 90px 1fr"
-          >Tên màu <input type="text" id="name" value="Cam" maxlength="16"
-        /></label>
-        <div class="row">
-          <button class="go" id="mix">Pha màu</button><button class="stop" id="stop">Dừng</button>
+            <div id="saved">
+              <div class="line">
+                <h2>Màu đã lưu</h2>
+                <button type="button" id="save" class="link">Lưu màu này</button>
+                <button type="button" id="remove" class="link"></button>
+              </div>
+              <div id="recipes"></div>
+              <form id="naming" hidden>
+                <input type="text" id="name" maxlength="16" placeholder="Tên màu" aria-label="Tên màu" />
+                <button>Lưu</button>
+                <button type="button" id="cancel">Hủy</button>
+                <p id="nameError" role="alert"></p>
+              </form>
+            </div>
+
+            <div id="sizes">
+              <h2>Cỡ</h2>
+              <button type="button">30</button>
+              <button type="button">100</button>
+              <button type="button">300</button>
+              <input id="gram" type="number" min="30" max="300" aria-label="Số gam, từ 30 đến 300" />
+              <span>g</span>
+            </div>
+          </div>
+
+          <div id="job">
+            <div class="compare">
+              <div id="wanted"></div>
+              <div id="tray"></div>
+            </div>
+            <p id="jobGram"></p>
+            <ol id="steps"></ol>
+            <p id="result"></p>
+            <button type="button" id="other">Chọn màu khác</button>
+          </div>
         </div>
-        <button id="save" style="width: 100%; margin-top: 8px">Lưu công thức</button>
-      </section>
 
-      <section>
-        <h2>Mẻ đang pha <span class="muted" id="label"></span></h2>
-        <div id="state">Chờ dữ liệu</div>
-        <div id="error"></div>
-        <div id="progress"></div>
-        <div id="chartBox">
-          <small>Khối lượng trong khay (gam) theo thời gian (giây)</small><svg id="chart"></svg>
-          <div id="tip"></div>
+        <p id="why" role="alert"></p>
+        <button type="button" id="go"></button>
+      </div>
+
+      <!-- Bên trái: máy đang làm gì -->
+      <div id="live">
+        <!-- Máy 3D, vẽ bằng may-hinh.js -->
+        <div id="machine">
+          <div id="readings">
+            <div id="scale" aria-live="polite"></div>
+            <div id="levels"></div>
+          </div>
+          <div id="tools">
+            <label><input type="checkbox" id="xray" checked /> Nhìn xuyên vỏ</label>
+            <button type="button" id="full">Phóng to</button>
+            <!-- Thay tay người. Máy chỉ biết qua số cân -->
+            <button type="button" id="lift">Nhấc khay</button>
+            <button type="button" id="pour">Đổ màu đi</button>
+            <button type="button" id="place">Đặt khay lại</button>
+          </div>
         </div>
-      </section>
 
-      <section class="wide">
-        <h2>Mức màu trong ngăn chứa</h2>
-        <div id="levels"></div>
-      </section>
+        <!-- Nhật ký: console của ESP32 và các tin MQTT chạy qua -->
+        <div id="consoles">
+          <section>
+            <h2>ESP32 console</h2>
+            <pre id="espLog" tabindex="0" aria-label="Nhật ký ESP32"></pre>
+          </section>
+          <section>
+            <h2>MQTT gửi đi: server → ESP32</h2>
+            <pre id="mqttDown" tabindex="0" aria-label="Tin MQTT gửi xuống ESP32"></pre>
+          </section>
+          <section>
+            <h2>MQTT nhận về: ESP32 → server</h2>
+            <pre id="mqttUp" tabindex="0" aria-label="Tin MQTT ESP32 gửi lên"></pre>
+          </section>
+        </div>
 
-      <section class="wide">
+        <div id="progress" hidden>
+          <div id="grams"></div>
+          <h2>Khối lượng trong khay</h2>
+          <div id="chartBox">
+            <svg id="chart"></svg>
+            <div id="tip"></div>
+          </div>
+        </div>
+
         <h2>Lịch sử pha</h2>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Thời gian</th>
-                <th>Màu</th>
-                <th>Kết quả</th>
-                <th class="num">C (g)</th>
-                <th class="num">M (g)</th>
-                <th class="num">Y (g)</th>
-              </tr>
-            </thead>
-            <tbody id="history"></tbody>
-          </table>
-        </div>
-      </section>
+        <div id="history"></div>
+      </div>
     </main>
 
+    <script src="pha-mau.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
