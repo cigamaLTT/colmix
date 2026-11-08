@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn ghép vỏ máy pha màu</title>
+<style>
+:root { color-scheme: light; --ink: #17212b; --new: #ffc62e; --glue: #e0242b; --paper: #dcebf2; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.5 system-ui, sans-serif; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+section { background: var(--paper); padding: 28px max(20px, calc(50vw - 520px)); border-bottom: 10px solid #fff; }
+h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1.05; font-weight: 800; max-width: 12ch; }
+h2 { font-size: 28px; line-height: 1.2; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { font-family: system-ui, sans-serif; fill: var(--ink); }
+
+#cover { display: grid; grid-template-columns: 1fr 1.1fr; gap: 24px; align-items: center; }
+#cover p { margin-top: 14px; max-width: 44ch; }
+#cover #heroNote { max-width: none; text-align: center; font-size: 15px; }
+.card { background: #fff; border: 2px solid var(--ink); border-radius: 12px; }
+
+#measure { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+#measure h2, #sum { grid-column: 1 / -1; }
+#measure label { display: block; padding: 16px; }
+#measure label b { display: block; font-size: 19px; }
+#measure input { width: 110px; height: 52px; margin: 10px 8px 0 0; padding: 0 12px; font: 700 24px system-ui, sans-serif; border: 2px solid var(--ink); border-radius: 8px; color: inherit; background: #fff; }
+#sum { font-size: 18px; }
+#sum.bad { color: #a3141a; font-weight: 700; }
+
+.grid { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 18px; }
+.tool { width: 128px; padding: 12px; text-align: center; font-size: 15px; line-height: 1.3; }
+.tool svg { width: 64px; margin: 0 auto 8px; }
+.part { padding: 14px 16px; }
+.part strong { font-size: 24px; }
+.part span { display: block; font-variant-numeric: tabular-nums; }
+.part svg { margin-top: 8px; }
+#partsNote { margin-top: 16px; max-width: 70ch; }
+
+.step { display: grid; grid-template-columns: 250px 1fr; gap: 10px 28px; break-inside: avoid; }
+.num { font-size: 84px; line-height: 0.9; font-weight: 800; }
+.need { display: inline-flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; padding: 10px 14px; }
+.need div { text-align: center; font-weight: 700; }
+.need svg { height: 62px; width: auto !important; margin: 0 auto 4px; }
+.step h2 { margin-top: 14px; }
+.step ul { margin-top: 10px; padding-left: 20px; }
+.step li { margin-top: 6px; }
+.pic { align-self: center; }
+.pic svg { max-height: 560px; }
+.done { display: inline-flex; gap: 10px; align-items: center; margin-top: 16px; min-height: 44px; cursor: pointer; font-weight: 650; }
+.done input { width: 26px; height: 26px; accent-color: #1d7a3a; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; }
+.legend i { display: inline-block; width: 26px; height: 14px; margin-right: 8px; border: 1px solid var(--ink); vertical-align: -1px; }
+.legend i.line { height: 5px; border: 0; background: var(--glue); vertical-align: 4px; }
+#end ul { margin-top: 12px; padding-left: 22px; max-width: 75ch; }
+#end li { margin-top: 8px; }
+#end h2:not(:first-child) { margin-top: 26px; }
+
+#full img { display: block; width: 100%; margin-top: 14px; }
+#full a { color: inherit; font-weight: 650; }
+
+@media (max-width: 720px) {
+  #cover, #measure, .step { grid-template-columns: minmax(0, 1fr); }
+  .num { font-size: 64px; }
+}
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { font-size: 13px; }
+  section { padding: 14px; border: 0; margin-bottom: 8px; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: avoid; }
+  .step { grid-template-columns: 210px 1fr; }
+  .pic svg { max-height: 105mm; }
+  .part { padding: 8px 10px; }
+  .part svg { zoom: 0.68; }
+  .tool { width: 104px; padding: 8px; }
+}
+</style>
+</head>
+<body>
+
+<section id="cover">
+  <div>
+    <h1>Ghép vỏ máy pha màu</h1>
+    <p>Hộp bìa có ba ngăn, mỗi ngăn đựng một chai Aquafina hoặc Dasani đã cắt cổ. Làm lần lượt từ bước 1, mỗi bước chỉ thêm vài mảnh.</p>
+    <div class="legend">
+      <span><i style="background:var(--new)"></i>mảnh vừa thêm</span>
+      <span><i style="background:#d3a673"></i>đã ghép xong</span>
+      <span><i class="line"></i>chỗ bắn keo</span>
+    </div>
+  </div>
+  <div>
+    <div id="hero"></div>
+    <p id="heroNote">Mặt trước vẽ trong suốt cho dễ nhìn. Chai thấp hơn miệng hộp khoảng 5 cm.</p>
+  </div>
+</section>
+
+<section id="measure">
+  <h2>Đo hai thứ này trước</h2>
+  <label class="card"><b>Độ dày bìa</b>Chồng 10 miếng lên nhau, đo rồi chia 10.<br>
+    <input id="t" type="number" min="1.5" max="6" step="0.1" value="3">mm</label>
+  <label class="card"><b>Đường kính chai</b>Đo chỗ thân to nhất, chai loại 500 ml.<br>
+    <input id="d" type="number" min="50" max="80" step="0.5" value="65">mm</label>
+  <p id="sum" role="status"></p>
+</section>
+
+<section>
+  <h2>Đồ nghề</h2>
+  <div class="grid" id="tools"></div>
+</section>
+
+<section>
+  <h2>Cắt các mảnh này</h2>
+  <div class="grid" id="parts"></div>
+  <p id="partsNote">Các vạch mờ là chiều của sóng bìa. Mảnh đứng thì sóng phải chạy từ trên xuống, để ngang là bìa dễ gập. Tránh nếp gấp của thùng. Cắt xong viết chữ cái lên từng mảnh.</p>
+</section>
+
+<div id="steps"></div>
+
+<section id="full">
+  <h2>Khi lắp đủ đồ</h2>
+  <p>Vỏ hộp là phần đầu. Sau đó bơm, cảm biến, cân và khay lắp vào như hình. <a href="mo-hinh-day-du.html">Mở mô hình 3D để xoay xem</a></p>
+  <a href="mo-hinh-day-du.html"><img src="day-du.png" alt="Máy pha màu lắp đủ đồ, nhìn từ ngoài và nhìn xuyên vỏ"></a>
+  <p>1 chai màu, 2 cảm biến mức màu, 3 bơm, 4 ống dẫn, 5 giá vòi, 6 khay và motor khuấy, 7 cân, 8 màn hình và nút, 9 mạch điện.</p>
+</section>
+
+<section id="end">
+  <h2>Kiểm tra lần cuối</h2>
+  <ul>
+    <li>Đặt hộp lên bàn, ấn từng góc: không bập bênh.</li>
+    <li>Cả ba chai nhấc ra, thả vào nhẹ nhàng, không bị kẹt.</li>
+    <li>Miệng chai thấp hơn miệng hộp khoảng 5 cm, chừa chỗ cho cảm biến đo mức màu.</li>
+    <li>Đổ nước vào từng chai để thử 10 phút <b>bên ngoài hộp</b>, không rỉ rồi mới dùng.</li>
+  </ul>
+  <h2>Chưa cắt vội</h2>
+  <p>Giá cảm biến, đế bơm, bàn cân và khay (trang 11 đến 15 trong file mẫu cắt PDF): đợi có linh kiện thật để ướm.<span id="wide"></span></p>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const num = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+const HIGH = 198; // chiều cao vách, mm
+const BOTTLE = 150; // chai cắt còn cao 150 mm
+
+// ==================== KÍCH THƯỚC ====================
+// Hộp cố định 250 x 150. Ngăn rộng thêm nếu chai to.
+// x: trái sang phải, y: trước ra sau, z: dưới lên trên. z = 0 là mặt trên của đáy.
+function sizes(t, d) {
+  const cell = Math.max(68, Math.ceil(d + 3));
+  const wide = 3 * cell + 4 * t;
+  return { t, d, cell, wide, side: 150 - 2 * t, left: (250 - wide) / 2, divider: 150 - 2 * t - cell };
+}
+
+// ==================== HÌNH KHỐI 3D ====================
+// Nhìn từ phía trước, bên phải, trên cao
+const AZ = (28 * Math.PI) / 180;
+const EL = (38 * Math.PI) / 180;
+function project([x, y, z]) {
+  const back = -x * Math.sin(AZ) + y * Math.cos(AZ);
+  return [x * Math.cos(AZ) + y * Math.sin(AZ), -(z * Math.cos(EL) + back * Math.sin(EL))];
+}
+const OLD_COLORS = ['#d3a673', '#b98a57', '#e6c497'];
+const NEW_COLORS = ['#ffc62e', '#e3a410', '#ffe08a'];
+
+// at: góc nhỏ nhất, size: kích thước ba chiều, from: đang ở xa bao nhiêu so với chỗ sẽ lắp
+const box = (name, at, size, options = {}) => ({ name, at, size, ...options });
+
+class Scene {
+  constructor() { this.points = []; this.svg = ''; }
+  p(point) { const q = project(point); this.points.push(q); return q; }
+  poly(points, style) {
+    this.svg += `<polygon points="${points.map((v) => this.p(v).map((n) => n.toFixed(1)).join()).join(' ')}" ${style}/>`;
+  }
+  line(a, b, style) {
+    const [p, q] = [this.p(a), this.p(b)];
+    this.svg += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" ${style}/>`;
+  }
+  // Chữ nằm trên mặt: origin là tâm, u là hướng chữ chạy, v là hướng lên
+  label(text, origin, u, v, size) {
+    const o = project(origin);
+    const a = project(u); const b = project(v);
+    this.svg += `<text transform="matrix(${a[0]} ${a[1]} ${-b[0]} ${-b[1]} ${o[0]} ${o[1]})" text-anchor="middle" dominant-baseline="central" font-size="${size}" font-weight="800">${text}</text>`;
+  }
+  box({ name, at, size, from = [0, 0, 0], isNew, holes, grain = 'z', glass }) {
+    const [x, y, z] = at.map((v, i) => v + from[i]);
+    const [w, l, h] = size;
+    const [front, right, top] = isNew ? NEW_COLORS : OLD_COLORS;
+    const edge = 'stroke="#17212b" stroke-width="1.1" stroke-linejoin="round"' + (glass ? ' fill-opacity=".22"' : '');
+    this.poly([[x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]], `fill="${front}" ${edge}`);
+    this.poly([[x + w, y, z], [x + w, y + l, z], [x + w, y + l, z + h], [x + w, y, z + h]], `fill="${right}" ${edge}`);
+    this.poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + l, z + h], [x, y + l, z + h]], `fill="${top}" ${edge}`);
+    const faint = 'stroke="#17212b" stroke-width="0.5" opacity="0.2"';
+    if (h > 50 && w > 20 && !glass) for (let i = 10; i < w; i += 10) this.line([x + i, y, z], [x + i, y, z + h], faint);
+    if (h > 50 && l > 20 && !glass) for (let i = 10; i < l; i += 10) this.line([x + w, y + i, z], [x + w, y + i, z + h], faint);
+    if (h < 50 && grain === 'x') for (let i = 10; i < l; i += 10) this.line([x, y + i, z + h], [x + w, y + i, z + h], faint);
+    if (h < 50 && grain === 'y') for (let i = 10; i < w; i += 10) this.line([x + i, y, z + h], [x + i, y + l, z + h], faint);
+    for (const hole of holes ?? []) {
+      const ring = Array.from({ length: 16 }, (_, i) => [x + hole + 5 * Math.cos((i * Math.PI) / 8), y, z + 48 + 5 * Math.sin((i * Math.PI) / 8)]);
+      this.poly(ring, 'fill="#17212b"');
+    }
+    if (!name || !isNew) return;
+    if (h < 50) this.label(name, [x + w * 0.25, y + l * 0.45, z + h], [1, 0, 0], [0, 1, 0], 34);
+    else if (w > l) this.label(name, [x + w / 2, y, z + h * 0.55], [1, 0, 0], [0, 0, 1], 44);
+    else this.label(name, [x + w, y + l / 2, z + h * 0.55], [0, 1, 0], [0, 0, 1], 38);
+  }
+  bottle({ at, size, from = [0, 0, 0] }) {
+    const r = size[0] / 2;
+    const c = [at[0] + from[0] + r, at[1] + from[1] + r];
+    const z = at[2] + from[2];
+    const [bx, by] = this.p([...c, z]); const [tx, ty] = this.p([...c, z + size[2]]);
+    const ry = r * Math.sin(EL);
+    this.p([c[0] - r, c[1], z]); this.p([c[0] + r, c[1], z + size[2] + 20]);
+    this.svg += `<path d="M${tx - r} ${ty}V${by}A${r} ${ry} 0 0 0 ${bx + r} ${by}V${ty}Z" fill="#8fd3f0" fill-opacity=".75" stroke="#17212b" stroke-width="1.1"/>
+      <ellipse cx="${tx}" cy="${ty}" rx="${r}" ry="${ry}" fill="#d9f1fb" stroke="#17212b" stroke-width="1.1"/>
+      <path d="M${tx - r} ${ty}A${r} ${ry} 0 0 0 ${tx + r} ${ty}v9A${r} ${ry} 0 0 1 ${tx - r} ${ty + 9}Z" fill="#fff" stroke="#17212b" stroke-width=".8"/>`;
+  }
+  arrow(a, b) {
+    const [p, q] = [this.p(a), this.p(b)];
+    const angle = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    const n = [q[0] - 16 * Math.cos(angle), q[1] - 16 * Math.sin(angle)];
+    const wing = (s) => [n[0] + s * 10 * Math.sin(angle), n[1] - s * 10 * Math.cos(angle)].join();
+    for (const [color, width] of [['#fff', 11], ['#17212b', 6]]) {
+      this.svg += `<g stroke="${color}" fill="${color}" stroke-linejoin="round"><line x1="${p[0]}" y1="${p[1]}" x2="${n[0]}" y2="${n[1]}" stroke-width="${width}"/><polygon points="${q.join()} ${wing(1)} ${wing(-1)}" stroke-width="${width - 5}"/></g>`;
+    }
+  }
+  // Vẽ khối ở xa trước, khối ở gần sau
+  draw(items) {
+    const range = (it, i) => { const v = it.at[i] + (it.from?.[i] ?? 0); return [v, v + it.size[i]]; };
+    const E = 0.01;
+    const behind = (p, q) =>
+      range(p, 1)[0] >= range(q, 1)[1] - E || range(p, 0)[1] <= range(q, 0)[0] + E || range(p, 2)[1] <= range(q, 2)[0] + E;
+    const left = [...items];
+    while (left.length) {
+      let k = left.findIndex((p) => left.every((q) => q === p || !(behind(q, p) && !behind(p, q))));
+      if (k < 0) k = 0;
+      const [it] = left.splice(k, 1);
+      if (it.round) this.bottle(it); else this.box(it);
+    }
+  }
+  html(label) {
+    const xs = this.points.map((p) => p[0]); const ys = this.points.map((p) => p[1]);
+    const [x, y] = [Math.min(...xs) - 8, Math.min(...ys) - 8];
+    return `<svg viewBox="${x} ${y} ${Math.max(...xs) - x + 8} ${Math.max(...ys) - y + 8}" role="img" aria-label="${label}">${this.svg}</svg>`;
+  }
+}
+
+function model(s) {
+  const { t, cell, wide, side, left, divider, d } = s;
+  const slot = (i) => left + t + i * (cell + t);
+  const gap = (cell - d) / 2;
+  return {
+    A: [box('A', [0, 0, -t], [250, 150, t], { grain: 'x' }), box('A', [0, 0, -2 * t], [250, 150, t], { grain: 'y' })],
+    B: [box('B', [0, 0, 0], [250, t, HIGH], { holes: [55, 125, 195] })],
+    C: [box('C', [0, 150 - t, 0], [250, t, HIGH])],
+    D: [box('D', [left, divider - t, 0], [wide, t, HIGH])],
+    E: [0, 1, 2, 3].map((i) => box('E', [left + i * (cell + t), divider, 0], [t, cell, HIGH])),
+    F: [box('F', [0, t, 0], [t, side, HIGH]), box('F', [250 - t, t, 0], [t, side, HIGH])],
+    bottles: [0, 1, 2].map((i) => ({ round: true, at: [slot(i) + gap, divider + gap, 0], size: [d, d, BOTTLE] })),
+  };
+}
+
+// Hình một bước: phần đã xong, đường keo, rồi mảnh mới bay vào theo mũi tên
+function picture(old, fresh, from, glue, label, stopAt = 0.12) {
+  const scene = new Scene();
+  const moved = fresh.map((b) => ({ ...b, from, isNew: true }));
+  // Keo nằm trên phần đã xong, nên vẽ phần cũ trước. Mảnh mới luôn ở phía trên hoặc phía trước.
+  scene.draw(old);
+  for (const [a, b] of glue) scene.line(a, b, 'stroke="#e0242b" stroke-width="4.5" stroke-linecap="round"');
+  scene.draw(moved);
+  for (const b of fresh) {
+    const c = [b.at[0] + b.size[0] / 2, b.at[1] + b.size[1] / 2, b.at[2]];
+    const start = c.map((v, i) => v + from[i]);
+    if (from[1] < 0) { start[2] += 20; c[2] += 20; start[1] += b.size[1]; }
+    const end = c.map((v, i) => v + from[i] * stopAt);
+    scene.arrow(start, end);
+  }
+  return scene.html(label);
+}
+
+// ==================== HÌNH PHẲNG ====================
+// Mảnh nhìn thẳng, kèm chiều sóng bìa và số đo
+function flat(w, h, { name = '', grain = 'y', holes = [], dims = true, fill = '#e6c497', scale = 0.9 } = {}) {
+  let lines = '';
+  if (grain === 'y') for (let i = 10; i < w; i += 10) lines += `M${i} 0V${h}`;
+  else for (let i = 10; i < h; i += 10) lines += `M0 ${i}H${w}`;
+  const pad = dims ? 22 : 2;
+  return `<svg viewBox="${-pad} -2 ${w + pad + 2} ${h + pad + 2}" style="width:${(w + pad) * scale}px;max-width:100%" aria-hidden="true">
+    <rect width="${w}" height="${h}" fill="${fill}" stroke="#17212b" stroke-width="1.5"/>
+    <path d="${lines}" stroke="#17212b" stroke-width=".6" opacity=".25"/>
+    ${holes.map((x) => `<circle cx="${x}" cy="${h - 48}" r="4" fill="#17212b"/>`).join('')}
+    <text x="${w / 2}" y="${h * 0.42}" text-anchor="middle" font-size="${Math.min(46, w * 0.45)}" font-weight="800">${name}</text>
+    ${dims ? `<text x="${w / 2}" y="${h + 17}" text-anchor="middle" font-size="15" font-weight="650">${num(w)}</text>
+    <text transform="translate(-8 ${h / 2}) rotate(-90)" text-anchor="middle" font-size="15" font-weight="650">${num(h)}</text>` : ''}</svg>`;
+}
+const ruler = (x1, y1, x2, y2, text, dx = 0, dy = 0) => `
+  <path d="M${x1} ${y1}L${x2} ${y2}" stroke="#0b5f8a" stroke-width="1.4" marker-start="url(#m)" marker-end="url(#m)"/>
+  <text x="${(x1 + x2) / 2 + dx}" y="${(y1 + y2) / 2 + dy}" text-anchor="middle" font-size="11" font-weight="700" style="fill:#0b5f8a;stroke:#fff;stroke-width:3;paint-order:stroke">${text}</text>`;
+const MARK = '<defs><marker id="m" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6"><circle cx="4" cy="4" r="3" fill="#0b5f8a"/></marker></defs>';
+
+// Đáy nhìn từ trên xuống: mép sau ở trên
+function floorPlan({ t, cell, wide, left }, tape) {
+  const rows = [t, t + cell, 2 * t + cell];
+  const walls = [0, 1, 2, 3].map((i) => left + i * (cell + t));
+  let body = '';
+  if (tape) {
+    for (let i = 0; i < 3; i++) body += `<rect x="${walls[i] + t + (cell - 48) / 2}" y="${t + (cell - 48) / 2}" width="48" height="48" fill="#ffc62e" fill-opacity=".85" stroke="#17212b"/>`;
+    body += `<rect x="20" y="${150 - t - 56}" width="210" height="48" fill="#ffc62e" fill-opacity=".85" stroke="#17212b"/>`;
+  }
+  const pen = 'fill="none" stroke="#17212b" stroke-width="1.1" stroke-dasharray="4 3"';
+  body += `<path d="M0 ${rows[0]}H250M${left} ${rows[1]}H${left + wide}V${rows[2]}H${left}Z" ${pen}/>`;
+  body += walls.map((x) => `<rect x="${x}" y="${rows[0]}" width="${t}" height="${cell}" ${pen}/>`).join('');
+  body += `<path d="M${t} ${t}V${150 - t}M${250 - t} ${t}V${150 - t}M0 ${150 - t}H250" ${pen}/>`;
+  if (!tape) {
+    body += walls.map((x, i) => ruler(0, -10 - (3 - i) * 15, x, -10 - (3 - i) * 15, num(x), i ? x / 2 - (cell + t) / 2 : 0, -4)).join('');
+    body += walls.map((x, i) => `<path d="M${x} 0V${-10 - (3 - i) * 15}" stroke="#0b5f8a" stroke-width=".6"/>`).join('');
+    body += ruler(262, 0, 262, rows[1], num(rows[1]), 16, 4) + ruler(290, 0, 290, rows[2], num(rows[2]), 16, 4);
+    body += `<path d="M${left + wide} ${rows[1]}H262M${left + wide} ${rows[2]}H290" stroke="#0b5f8a" stroke-width=".6"/>`;
+    [0, 1, 2].forEach((i) => { body += `<text x="${walls[i] + t + cell / 2}" y="${t + cell / 2 + 4}" text-anchor="middle" font-size="12">chai ${i + 1}</text>`; });
+  } else {
+    [0, 1, 2].forEach((i) => { body += `<text x="${walls[i] + t + cell / 2}" y="${t + cell / 2 + 4}" text-anchor="middle" font-size="10" font-weight="700">băng keo</text>`; });
+    body += `<text x="125" y="${150 - t - 28}" text-anchor="middle" font-size="10" font-weight="700">băng keo</text>`;
+  }
+  const top = tape ? 16 : 74;
+  return `<svg viewBox="-6 ${-top} ${tape ? 262 : 330} ${top + 172}" role="img" aria-label="Đáy nhìn từ trên">${MARK}
+    <rect width="250" height="150" fill="#e6c497" stroke="#17212b" stroke-width="1.5"/>${body}
+    <text x="125" y="165" text-anchor="middle" font-size="11" font-weight="700">MÉP TRƯỚC</text>
+    ${tape ? '<text x="125" y="-5" text-anchor="middle" font-size="11" font-weight="700">MÉP SAU</text>' : ''}</svg>`;
+}
+
+function holePlan() {
+  return `<svg viewBox="-30 -8 300 250" role="img" aria-label="Vị trí ba lỗ trên mảnh B">${MARK}
+    <rect width="250" height="198" fill="#ffc62e" stroke="#17212b" stroke-width="1.5"/>
+    <text x="125" y="75" text-anchor="middle" font-size="44" font-weight="800">B</text>
+    ${[55, 125, 195].map((x) => `<circle cx="${x}" cy="150" r="3" fill="#17212b"/><circle cx="${x}" cy="150" r="8" fill="none" stroke="#e0242b" stroke-width="1.6"/>`).join('')}
+    ${ruler(0, 128, 55, 128, '55', 0, -5)}${ruler(55, 128, 125, 128, '70', 0, -5)}${ruler(125, 128, 195, 128, '70', 0, -5)}${ruler(195, 128, 250, 128, '55', 0, -5)}
+    ${ruler(125, 150, 125, 198, '48', 14, 4)}
+    <text x="125" y="214" text-anchor="middle" font-size="11" font-weight="700">MÉP DƯỚI</text></svg>`;
+}
+
+function bottleCut() {
+  const whole = (x) => `<path d="M${x} 210V75q0-18 14-34q8-10 8-22v-3h22v3q0 12 8 22q14 16 14 34v135q0 8-8 8H${x + 8}q-8 0-8-8Z" fill="#8fd3f0" fill-opacity=".7" stroke="#17212b" stroke-width="1.5"/><rect x="${x + 20}" y="2" width="26" height="15" rx="3" fill="#1c6fa8" stroke="#17212b" stroke-width="1.5"/>`;
+  const cup = (x) => `<path d="M${x} 210V78h66v132q0 8-8 8H${x + 8}q-8 0-8-8Z" fill="#8fd3f0" fill-opacity=".7" stroke="#17212b" stroke-width="1.5"/>`;
+  const caption = (x, text) => `<text x="${x}" y="240" text-anchor="middle" font-size="12" font-weight="700">${text}</text>`;
+  const next = (x) => `<path d="M${x} 140h16m-7-8l8 8l-8 8" fill="none" stroke="#17212b" stroke-width="4"/>`;
+  return `<svg viewBox="0 -4 386 250" role="img" aria-label="Cắt chai">${MARK}
+    ${whole(34)}<path d="M28 78H106" stroke="#e0242b" stroke-width="2.5" stroke-dasharray="6 4"/>${ruler(18, 78, 18, 218, '150', 0, -76)}${caption(67, 'Kẻ vạch')}${next(122)}
+    ${cup(162)}<g transform="translate(0 -14)"><path d="M162 75q0-18 14-34q8-10 8-22v-3h22v3q0 12 8 22q14 16 14 34Z" fill="#8fd3f0" fill-opacity=".45" stroke="#17212b" stroke-width="1.5" stroke-dasharray="4 3"/></g><path d="M156 78H236" stroke="#e0242b" stroke-width="2.5"/>${caption(195, 'Cắt, bỏ cổ')}${next(250)}
+    ${cup(294)}<rect x="291" y="73" width="72" height="16" rx="3" fill="#fff" stroke="#17212b" stroke-width="1.5"/>${caption(327, 'Quấn băng keo')}</svg>`;
+}
+
+// ==================== ĐỒ NGHỀ ====================
+const ink = 'fill="none" stroke="#17212b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const TOOLS = [
+  ['Thùng mì tôm, 2 cái', `<path d="M8 22L32 12L56 22V48L32 58L8 48ZM8 22L32 32L56 22M32 32V58" ${ink} style="fill:#e6c497"/>`],
+  ['Chai Aquafina hoặc Dasani 500 ml, 3 cái', `<path d="M26 6h12v8q0 5 5 9q3 4 3 9v23q0 4-4 4H22q-4 0-4-4V32q0-5 3-9q5-4 5-9Z" ${ink} style="fill:#8fd3f0"/>`],
+  ['Súng bắn keo và keo nến', `<path d="M8 18H44L56 24L44 30H36L40 56H26L22 30H8Z" ${ink} style="fill:#ffc62e"/><path d="M24 38q-6 2-4 8" ${ink}/>`],
+  ['Dao rọc giấy', `<path d="M8 50L30 28L38 36L16 58H8ZM30 28L48 10L56 10V18L38 36Z" ${ink} style="fill:#dfe6ea"/>`],
+  ['Kéo', `<circle cx="18" cy="50" r="8" ${ink} style="fill:#ffc62e"/><circle cx="46" cy="50" r="8" ${ink} style="fill:#ffc62e"/><path d="M22 43L44 6M42 43L20 6" ${ink}/>`],
+  ['Thước sắt', `<path d="M6 42L42 6L58 22L22 58ZM16 32l5 5M24 24l8 8M32 16l5 5" ${ink} style="fill:#dfe6ea"/>`],
+  ['Băng keo trong', `<circle cx="32" cy="32" r="24" ${ink} style="fill:#fff"/><circle cx="32" cy="32" r="11" ${ink} style="fill:#dcebf2"/><path d="M32 56H58" ${ink}/>`],
+  ['Băng dính giấy và bút', `<circle cx="24" cy="36" r="18" ${ink} style="fill:#f5e6b8"/><circle cx="24" cy="36" r="8" ${ink} style="fill:#dcebf2"/><path d="M58 8L42 40l-1 8l6-5L62 12Z" ${ink} style="fill:#ffc62e"/>`],
+];
+$('tools').innerHTML = TOOLS.map(([name, art]) => `<div class="tool card"><svg viewBox="0 0 64 64" aria-hidden="true">${art}</svg>${name}</div>`).join('');
+
+// ==================== CÁC BƯỚC ====================
+function build(s) {
+  const { t, cell, wide, side, left, divider } = s;
+  const m = model(s);
+  const PARTS = {
+    A: [250, 150, 2], B: [250, HIGH, 1], C: [250, HIGH, 1], D: [wide, HIGH, 1], E: [cell, HIGH, 4], F: [side, HIGH, 2],
+  };
+  $('parts').innerHTML = Object.entries(PARTS).map(([name, [w, h, count]]) => {
+    const what = { A: 'đáy, hai lớp', B: 'mặt trước', C: 'mặt sau', D: 'vách ngang', E: 'vách ngăn', F: 'hông' }[name];
+    const art = name === 'A'
+      ? flat(w, h, { name: 'A1', grain: 'x' }) + flat(w, h, { name: 'A2', grain: 'y' })
+      : flat(w, h, { name });
+    return `<div class="part card"><strong>${count}× ${name}</strong><span>${what}, ${num(w)} × ${num(h)} mm</span>${art}</div>`;
+  }).join('');
+
+  const thumb = (name, count = PARTS[name][2]) => {
+    const [w, h] = PARTS[name];
+    return `<div>${flat(w, h, { name, dims: false, fill: '#ffc62e' })}${count}×</div>`;
+  };
+  const up = [0, 0, 135];
+  const floor = (x1, y1, x2, y2) => [[x1, y1, 0], [x2, y2, 0]];
+  const post = (x, y) => [[x, y, 2], [x, y, HIGH - 2]];
+  const walls = [0, 1, 2, 3].map((i) => left + i * (cell + t) + t / 2);
+  const middle = 150 - t; // mặt trước của mảnh C
+  const old = (...names) => names.flatMap((n) => m[n]);
+
+  const steps = [
+    { title: 'Dán hai lớp đáy', need: thumb('A'), art: picture([m.A[1]], [m.A[0]], [0, 0, 110], [15, 55, 95, 135, 175, 215, 238].map((x) => [[x, 10, -t], [x, 140, -t]]), 'Dán A1 lên A2'),
+      text: ['Ướm hai mảnh cho trùng mép, sóng hai lớp phải <b>vuông góc</b> nhau thì đáy mới cứng.', 'Bắn các đường keo <b>mảnh</b>, cách nhau khoảng 4 cm. Keo dày sẽ làm đáy bị cộm.', 'Keo nguội rất nhanh nên làm <b>từng nửa</b>: dán nửa trái, ép xuống, rồi lật nửa phải lên bắn tiếp.', 'Đè sách nặng lên 5 phút.'] },
+    { title: 'Kẻ vạch lên đáy', art: floorPlan(s, false),
+      text: ['Đo từ <b>mép trái</b> và <b>mép sau</b>, đơn vị mm.', `Mỗi vách kẻ hai nét cách nhau ${num(t)} mm, bằng độ dày bìa.`, 'Sau này đặt vách đúng vào giữa hai nét là thẳng.'] },
+    { title: 'Đục ba lỗ ống', need: thumb('B'), art: holePlan(),
+      text: ['Đục trước khi ghép, ghép rồi rất khó đục.', 'Mỗi lỗ rộng 6 mm. Xoay cây bút chì cho lỗ tròn dần.', 'Có ống thật thì ướm thử, vừa khít là được.'] },
+    { title: 'Dán băng keo chống ẩm', art: floorPlan(s, true),
+      text: ['Dán băng keo trong vào bốn ô màu vàng.', '<b>Chừa các vạch ra</b>, vì keo nến bám băng keo rất kém.'] },
+    { title: 'Ráp thử, chưa bắn keo', art: (() => { const sc = new Scene(); sc.draw(old('A', 'B', 'C', 'D', 'E', 'F')); return sc.html('Hộp ráp thử'); })(),
+      text: ['Dựng cả hộp bằng <b>băng dính giấy</b>.', 'Mảnh nào cấn thì gọt bớt. Thả thử một chai vào ngăn.', 'Vừa hết rồi thì tháo ra, cắm súng keo chờ 5 phút cho nóng.'] },
+    { title: 'Dựng mặt sau', need: thumb('C'), art: picture(old('A'), m.C, up, [floor(6, middle + t / 2, 244, middle + t / 2)], 'Dựng C lên mép sau của đáy'),
+      text: ['Bắn keo dọc mép sau của đáy, đặt C lên ngay.', 'Giữ thẳng đứng 30 giây.', 'Keo rất nóng, đừng miết bằng tay.'] },
+    { title: 'Bốn vách ngăn', need: thumb('E'), art: picture(old('A', 'C'), m.E, up, walls.flatMap((x) => [floor(x, divider + 3, x, middle - 3), post(x, middle)]), 'Đặt bốn vách E'),
+      text: ['Dán <b>từng vách một</b>, từ trái sang phải.', 'Mỗi vách bắn keo hai chỗ: mép dưới và mép áp vào C.', `Kẹp một mẩu bìa rộng ${num(cell)} mm giữa hai vách khi chờ keo nguội, ngăn sẽ đều.`] },
+    { title: 'Vách ngang', need: thumb('D'), art: picture(old('A', 'C', 'E'), m.D, [0, -75, 0], [floor(left + 4, divider - t / 2, left + wide - 4, divider - t / 2), ...walls.map((x) => post(x, divider))], 'Áp D vào bốn vách E'),
+      text: ['Bắn keo lên cạnh trước của cả bốn vách E và vạch trên đáy.', 'Làm nhanh tay, rồi áp D vào và ép đều.', 'Xong bước này là có ba ngăn đựng chai.'] },
+    { title: 'Hai bên hông', need: thumb('F'), art: picture(old('A', 'C', 'D', 'E'), m.F, up, [floor(t / 2, t + 4, t / 2, middle - 4), floor(250 - t / 2, t + 4, 250 - t / 2, middle - 4), post(t / 2, middle), post(250 - t / 2, middle)], 'Đặt hai hông F'),
+      text: [`F đứng sát mép đáy, tì vào C. Phía trước <b>chừa ${num(t)} mm</b> cho mảnh B.`, 'Bắn thêm một đường keo dọc các góc trong cho chắc. Giờ còn thò tay vào được.'] },
+    { title: 'Mặt trước', need: thumb('B'), art: picture(old('A', 'C', 'D', 'E', 'F'), m.B, [0, -95, 0], [floor(6, t / 2, 244, t / 2), post(t / 2, t), post(250 - t / 2, t)], 'Áp B vào phía trước'),
+      text: ['Kiểm tra ba lỗ nằm <b>phía dưới</b> rồi mới dán.', 'Bắn keo mép trước của đáy và cạnh hai hông, áp B vào.', 'Vỏ hộp xong.'] },
+    { title: 'Cắt ba chai', art: bottleCut(),
+      text: ['Rửa sạch, để khô. Kẻ vạch cách đáy chai <b>150 mm</b>.', 'Vạch phải nằm ở đoạn thân còn thẳng. Chai bắt đầu thót lại sớm hơn thì cắt thấp xuống một chút.', 'Lấy dao rạch một khe nhỏ, rồi dùng kéo cắt vòng quanh.', 'Quấn băng keo quanh miệng cho khỏi đứt tay và đỡ móp.'] },
+    { title: 'Thả chai vào', art: picture(old('A', 'B', 'C', 'D', 'E', 'F'), m.bottles, [0, 0, 270], [], 'Thả ba chai vào ba ngăn', 0.66),
+      text: ['Mỗi ngăn một chai: xanh lơ, hồng, vàng, từ trái sang phải.', '<b>Không dán keo</b> vào chai, để còn nhấc ra rửa và đổ thêm màu.'] },
+  ];
+  const ticked = JSON.parse(localStorage.getItem('buoc-xong') ?? '[]');
+  $('steps').innerHTML = steps.map((step, i) => `
+    <section class="step">
+      <div>
+        <div class="num">${i + 1}</div>
+        ${step.need ? `<div class="need card">${step.need}</div>` : ''}
+        <h2>${step.title}</h2>
+        <ul>${step.text.map((line) => `<li>${line}</li>`).join('')}</ul>
+        <label class="done"><input type="checkbox" value="${i}" ${ticked.includes(i) ? 'checked' : ''}>Xong</label>
+      </div>
+      <div class="pic">${step.art}</div>
+    </section>`).join('');
+
+  const hero = new Scene();
+  // Chai nằm ở đúng chỗ thật. Mặt trước và vách ngang vẽ trong suốt để nhìn thấy chai.
+  hero.draw([...old('A', 'C', 'E', 'F'), ...old('B', 'D').map((b) => ({ ...b, glass: true })), ...m.bottles]);
+  $('hero').innerHTML = hero.html('Hộp ba ngăn đã ghép xong');
+}
+
+$('steps').onchange = () => {
+  const done = [...document.querySelectorAll('.done input:checked')].map((box) => Number(box.value));
+  localStorage.setItem('buoc-xong', JSON.stringify(done));
+};
+
+// Đổi số đo thì tính và vẽ lại hết
+function update() {
+  const t = Number($('t').value);
+  const d = Number($('d').value);
+  const s = sizes(t, d);
+  const fits = t >= 1.5 && t <= 6 && d >= 50 && s.left >= t + 1;
+  $('sum').className = fits ? '' : 'bad';
+  if (!fits) {
+    $('sum').textContent = 'Số đo này không xếp vừa hộp 250 mm. Đo lại, hoặc dùng bìa mỏng hơn, chai nhỏ hơn.';
+    return;
+  }
+  $('sum').innerHTML = `Mỗi ngăn rộng <b>${num(s.cell)} mm</b>. Mọi số đo bên dưới đã tính theo hai số này.`;
+  $('wide').textContent = s.cell > 68 ? ' Ngăn của bạn rộng hơn 68 mm nên giá cảm biến trang 11 cũng phải cắt rộng thêm.' : '';
+  localStorage.setItem('so-do', JSON.stringify([t, d]));
+  build(s);
+}
+const saved = JSON.parse(localStorage.getItem('so-do') ?? 'null');
+if (saved) [$('t').value, $('d').value] = saved;
+$('t').oninput = update;
+$('d').oninput = update;
+build(sizes(3, 65));
+update();
+</script>
+</body>
+</html>
