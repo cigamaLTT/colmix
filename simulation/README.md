@@ -1,6 +1,6 @@
 # Máy pha màu IoT – bản mô phỏng
 
-Máy tự pha màu từ 3 màu gốc xanh lơ (C), hồng (M), vàng (Y). Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. ESP32 chạy mô phỏng trên Wokwi nên không cần phần cứng.
+Máy tự pha màu từ 3 lọ gouache CHINJOO: xanh trời (T), hồng cánh sen (H), vàng chanh (V). Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. ESP32 chạy mô phỏng trên Wokwi nên không cần phần cứng.
 
 | Dashboard | Mạch trên Wokwi |
 |---|---|
@@ -16,17 +16,27 @@ Dashboard ─HTTP/WebSocket─ Server Go ─MQTT─ Broker ─MQTT qua Wi-Fi─ 
 
 | Tầng | Thư mục | Ngôn ngữ |
 |---|---|---|
-| Cảm nhận | `wokwi/` | C++ (Arduino, FreeRTOS) |
-| Mạng | Wi-Fi, MQTT broker `broker.hivemq.com` | – |
-| Trung gian | `server/*.go` | Go, SQL (SQLite) |
-| Ứng dụng | `server/web/` | HTML, CSS, JavaScript |
+| Perception | `wokwi/` | C++ (Arduino, FreeRTOS) |
+| Network | Wi-Fi, MQTT broker `broker.hivemq.com` | – |
+| Middleware | `server/*.go` | Go, SQL (SQLite) |
+| Application | `server/web/` | HTML, CSS, JavaScript |
 
 ## Đọc code theo thứ tự nào
 
 1. `wokwi/sketch.ino`: đọc phần giới thiệu đầu file, rồi `runJob()` và `pumpColor()`. Đây là toàn bộ quy trình pha.
 2. `server/main.go`: đầu file có danh sách các file còn lại làm gì.
 3. `server/mqtt.go`: lệnh đi xuống và trạng thái đi lên như thế nào.
-4. `server/web/app.js`: `connect()` và `showStatus()`.
+4. `server/web/app.js`: `connect()`, `render()` và `renderMachine()`.
+5. `server/web/pha-mau.js`: số liệu ba màu và cách tính màu khi trộn (Kubelka-Munk).
+6. `server/web/may-hinh.js`: dựng máy 3D.
+
+## Chạy nhanh, không cần Wokwi
+
+```bash
+cd may-ao && ./chay.sh   # đăng nhập web: admin / admin
+```
+
+Lệnh này biên dịch đúng file `wokwi/sketch.ino` để chạy trên máy tính Linux, kèm một MQTT broker nội bộ và server, rồi mở http://localhost:8080. Không cần mạng. Phần cứng (cân, cảm biến, bơm, LCD) là giả lập trong `may-ao/phan-cung-gia`. Gõ `nghet 1`, `vang 19`, `wifi 0` vào terminal để thử các lỗi. Cần có `g++` và Go.
 
 ## Chạy
 
@@ -34,7 +44,7 @@ Dashboard ─HTTP/WebSocket─ Server Go ─MQTT─ Broker ─MQTT qua Wi-Fi─ 
 
 ```
 git clone https://github.com/cigamaLTT/may-pha-mau-iot.git
-cd may-pha-mau-iot/server
+cd may-pha-mau-iot/simulation/server
 go run .
 ```
 
@@ -45,18 +55,18 @@ Mở http://localhost:8080.
 1. Mở https://wokwi.com/projects/new/esp32
 2. Dán `wokwi/sketch.ino` vào tab `sketch.ino`, `wokwi/diagram.json` vào tab `diagram.json`.
 3. Bấm mũi tên cạnh tab `Library Manager`, chọn **Upload file(s)...**, chọn `wokwi/libraries.txt`.
-4. Bấm nút chạy màu xanh. Serial hiện `MQTT OK` là đã kết nối, dashboard chuyển sang "ESP32 trực tuyến".
+4. Bấm nút chạy màu xanh. Serial hiện `MQTT OK` là đã kết nối, dashboard chuyển sang "Trực tuyến".
 5. Đăng nhập Wokwi rồi bấm Save để có link nộp bài.
 
 Phải giữ tab Wokwi hiển thị, vì trình duyệt làm chậm tab chạy ngầm.
 
 ## Kịch bản demo
 
-1. Chọn **Cam**, bấm **Pha màu**: kiểm tra mức → trừ bì → bơm M 45 g → bơm Y 105 g → khuấy → xong.
-2. Pha lại rồi bấm **Dừng** (trên web hoặc nút đỏ): mọi động cơ tắt.
-3. Bấm vào cảm biến Y, kéo khoảng cách lên 19 cm, pha lại: báo "Thiếu màu vàng", không bơm.
-4. Trả cảm biến về 5 cm, gạt công tắc "nghẹt ống", pha lại: sau khoảng 3 giây báo lỗi và tắt bơm.
-5. Pha bằng nút trên mạch (Chọn màu, Bắt đầu): mẻ vẫn hiện trong lịch sử trên web.
+1. Chọn **Cam**, cỡ **30** g, bấm **Pha 30 g Cam**: kiểm tra mức → trừ bì → bơm H 9 g → bơm V 21 g → khuấy → xong.
+2. Dưới hình máy, bấm **Nhấc khay**, **Đổ màu đi**, **Đặt khay lại** (thay cho tay người): cân tự thấy khay trống và mở khóa nút Pha. Pha mẻ nữa rồi bấm **Dừng** (trên web hoặc nút đỏ): mọi động cơ tắt.
+3. Bấm vào cảm biến ngăn vàng, kéo khoảng cách lên 19 cm: web báo "Không đủ vàng" và khóa nút Pha.
+4. Trả cảm biến về 5 cm, gạt công tắc "nghẹt ống", đổ khay, pha lại: sau khoảng 3 giây báo lỗi và tắt bơm.
+5. Đổ khay, rồi pha bằng nút trên mạch (Chọn màu, Bắt đầu): mẻ vẫn hiện trong lịch sử trên web.
 
 ## Topic MQTT
 
@@ -64,7 +74,7 @@ Tiền tố `phamau-k7q2x9/01`. Đổi thì sửa cả `TOPIC` trong `sketch.ino
 
 | Topic | Hướng | QoS | Nội dung |
 |---|---|---|---|
-| `/cmd` | server → ESP32 | 1 | `{"commandId","action":"mix","label","c","m","y","totalGram"}` hoặc `{"action":"stop"}` hoặc `{"action":"ack","commandId"}` |
+| `/cmd` | server → ESP32 | 1 | `{"commandId","action":"mix","label","t","h","v","totalGram"}` hoặc `{"action":"stop"}` hoặc `{"action":"tray","step":"lift"/"pour"/"place"}` (chỉ trong mô phỏng, thay tay người) hoặc `{"action":"ack","commandId"}` |
 | `/telemetry` | ESP32 → server | 0 | trạng thái, số gam, mức màu, mỗi 0,5 giây khi pha, 5 giây khi rảnh, và ngay khi đổi trạng thái |
 | `/result` | ESP32 → server | 0, gửi lại mỗi 3 giây đến khi có `ack` | kết quả khi mẻ kết thúc |
 | `/status` | ESP32 / broker | retained, Last Will QoS 1 | `online` / `offline` |
@@ -107,4 +117,4 @@ CPU 80 MHz thay vì 240, Wi-Fi modem sleep, đo và gửi thưa hơn, tắt đè
 - Cân = số đọc HX711 (kéo tay trên Wokwi) + lượng màu giả lập trong `simulatedPaint()`, vì cân của Wokwi không tự tăng khi bơm chạy. Máy thật bỏ phần giả lập và hiệu chuẩn lại `HX711_PER_GRAM`.
 - Mức màu lấy từ cảm biến kéo tay nên không tự giảm khi bơm.
 - Echo của HC-SR04 thật là 5 V, phải qua cầu phân áp xuống 3,3 V.
-- Broker công cộng không có mật khẩu, ai biết topic cũng gửi lệnh được. Máy thật nên dùng broker riêng có tài khoản và TLS; server đã hỗ trợ qua `MQTT_URL=ssl://...`, còn firmware cần đổi sang `WiFiClientSecure`.
+- Bản chạy trên máy (`may-ao`) có tài khoản MQTT và phân quyền topic. Bản Wokwi dùng broker công cộng không có mật khẩu, ai biết topic cũng gửi lệnh được. Máy thật nên dùng broker riêng có tài khoản và TLS; server đã hỗ trợ qua `MQTT_URL=ssl://...`, còn firmware cần đổi sang `WiFiClientSecure`.
