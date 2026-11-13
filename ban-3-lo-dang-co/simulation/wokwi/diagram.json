@@ -1,0 +1,593 @@
+{
+  "version": 1,
+  "author": "Nhom May Pha Mau",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledC",
+      "top": -20,
+      "left": -260,
+      "attrs": {
+        "color": "blue",
+        "label": "Bom T"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rC",
+      "top": 30,
+      "left": -180,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledM",
+      "top": 50,
+      "left": -260,
+      "attrs": {
+        "color": "orange",
+        "label": "Bom D"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rM",
+      "top": 100,
+      "left": -180,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledY",
+      "top": 120,
+      "left": -260,
+      "attrs": {
+        "color": "green",
+        "label": "Bom L"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rY",
+      "top": 170,
+      "left": -180,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledKhuay",
+      "top": 190,
+      "left": -260,
+      "attrs": {
+        "color": "white",
+        "label": "Khuay"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rKhuay",
+      "top": 240,
+      "left": -180,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "sonarC",
+      "top": -260,
+      "left": -300,
+      "attrs": {
+        "distance": "5"
+      }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "sonarM",
+      "top": -260,
+      "left": -80,
+      "attrs": {
+        "distance": "5"
+      }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "sonarY",
+      "top": -260,
+      "left": 140,
+      "attrs": {
+        "distance": "5"
+      }
+    },
+    {
+      "type": "wokwi-lcd2004",
+      "id": "lcd",
+      "top": -20,
+      "left": 220,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnSelect",
+      "top": 260,
+      "left": 200,
+      "attrs": {
+        "color": "blue",
+        "label": "Chon mau"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnStart",
+      "top": 260,
+      "left": 310,
+      "attrs": {
+        "color": "green",
+        "label": "Bat dau"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnStop",
+      "top": 260,
+      "left": 420,
+      "attrs": {
+        "color": "red",
+        "label": "DUNG"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "clog",
+      "top": 270,
+      "left": -120,
+      "attrs": {
+        "value": ""
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "clogText",
+      "top": 310,
+      "left": -160,
+      "attrs": {
+        "text": "Gat phai = nghet ong"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "scale",
+      "top": 290,
+      "left": 10,
+      "attrs": {
+        "type": "5kg"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "rC:2",
+      "esp:25",
+      "orange",
+      [
+        "*",
+        "h-10"
+      ]
+    ],
+    [
+      "rC:1",
+      "ledC:A",
+      "orange",
+      []
+    ],
+    [
+      "ledC:C",
+      "esp:GND.1",
+      "black",
+      [
+        "v8",
+        "*",
+        "h-17"
+      ]
+    ],
+    [
+      "rM:2",
+      "esp:27",
+      "orange",
+      [
+        "*",
+        "h-24"
+      ]
+    ],
+    [
+      "rM:1",
+      "ledM:A",
+      "orange",
+      []
+    ],
+    [
+      "ledM:C",
+      "esp:GND.1",
+      "black",
+      [
+        "v8",
+        "*",
+        "h-17"
+      ]
+    ],
+    [
+      "rY:2",
+      "esp:32",
+      "orange",
+      [
+        "*",
+        "h-31"
+      ]
+    ],
+    [
+      "rY:1",
+      "ledY:A",
+      "orange",
+      []
+    ],
+    [
+      "ledY:C",
+      "esp:GND.1",
+      "black",
+      [
+        "v8",
+        "*",
+        "h-17"
+      ]
+    ],
+    [
+      "rKhuay:2",
+      "esp:33",
+      "orange",
+      [
+        "*",
+        "h-38"
+      ]
+    ],
+    [
+      "rKhuay:1",
+      "ledKhuay:A",
+      "orange",
+      []
+    ],
+    [
+      "ledKhuay:C",
+      "esp:GND.1",
+      "black",
+      [
+        "v8",
+        "*",
+        "h-17"
+      ]
+    ],
+    [
+      "sonarC:VCC",
+      "esp:5V",
+      "red",
+      [
+        "v12",
+        "*",
+        "h-45"
+      ]
+    ],
+    [
+      "sonarC:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v20",
+        "*",
+        "h10"
+      ]
+    ],
+    [
+      "sonarC:TRIG",
+      "esp:16",
+      "blue",
+      [
+        "v28",
+        "*",
+        "h17"
+      ]
+    ],
+    [
+      "sonarC:ECHO",
+      "esp:34",
+      "purple",
+      [
+        "v36",
+        "*",
+        "h-52"
+      ]
+    ],
+    [
+      "sonarM:VCC",
+      "esp:5V",
+      "red",
+      [
+        "v12",
+        "*",
+        "h-45"
+      ]
+    ],
+    [
+      "sonarM:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v20",
+        "*",
+        "h10"
+      ]
+    ],
+    [
+      "sonarM:TRIG",
+      "esp:17",
+      "blue",
+      [
+        "v44",
+        "*",
+        "h24"
+      ]
+    ],
+    [
+      "sonarM:ECHO",
+      "esp:35",
+      "purple",
+      [
+        "v52",
+        "*",
+        "h-59"
+      ]
+    ],
+    [
+      "sonarY:VCC",
+      "esp:5V",
+      "red",
+      [
+        "v12",
+        "*",
+        "h-45"
+      ]
+    ],
+    [
+      "sonarY:GND",
+      "esp:GND.2",
+      "black",
+      [
+        "v20",
+        "*",
+        "h10"
+      ]
+    ],
+    [
+      "sonarY:TRIG",
+      "esp:18",
+      "blue",
+      [
+        "v60",
+        "*",
+        "h31"
+      ]
+    ],
+    [
+      "sonarY:ECHO",
+      "esp:VP",
+      "purple",
+      [
+        "v68",
+        "*",
+        "h-66"
+      ]
+    ],
+    [
+      "lcd:GND",
+      "esp:GND.3",
+      "black",
+      [
+        "*",
+        "h38"
+      ]
+    ],
+    [
+      "lcd:VCC",
+      "esp:5V",
+      "red",
+      [
+        "*",
+        "h-45"
+      ]
+    ],
+    [
+      "lcd:SDA",
+      "esp:21",
+      "green",
+      [
+        "*",
+        "h45"
+      ]
+    ],
+    [
+      "lcd:SCL",
+      "esp:22",
+      "gold",
+      [
+        "*",
+        "h52"
+      ]
+    ],
+    [
+      "btnSelect:1.l",
+      "esp:13",
+      "green",
+      [
+        "h-10",
+        "v-30",
+        "*",
+        "h-73"
+      ]
+    ],
+    [
+      "btnSelect:2.l",
+      "esp:GND.3",
+      "black",
+      [
+        "h-10",
+        "v40",
+        "*",
+        "h38"
+      ]
+    ],
+    [
+      "btnStart:1.l",
+      "esp:14",
+      "green",
+      [
+        "h-10",
+        "v-38",
+        "*",
+        "h-80"
+      ]
+    ],
+    [
+      "btnStart:2.l",
+      "esp:GND.3",
+      "black",
+      [
+        "h-10",
+        "v40",
+        "*",
+        "h38"
+      ]
+    ],
+    [
+      "btnStop:1.l",
+      "esp:4",
+      "green",
+      [
+        "h-10",
+        "v-46",
+        "*",
+        "h59"
+      ]
+    ],
+    [
+      "btnStop:2.l",
+      "esp:GND.3",
+      "black",
+      [
+        "h-10",
+        "v40",
+        "*",
+        "h38"
+      ]
+    ],
+    [
+      "clog:1",
+      "esp:GND.1",
+      "black",
+      [
+        "v18",
+        "*",
+        "h-17"
+      ]
+    ],
+    [
+      "clog:2",
+      "esp:VN",
+      "green",
+      [
+        "v26",
+        "*",
+        "h-87"
+      ]
+    ],
+    [
+      "clog:3",
+      "esp:3V3",
+      "red",
+      [
+        "v34",
+        "*",
+        "h-94"
+      ]
+    ],
+    [
+      "scale:VCC",
+      "esp:3V3",
+      "red",
+      [
+        "h-20",
+        "*",
+        "h-66"
+      ]
+    ],
+    [
+      "scale:GND",
+      "esp:GND.3",
+      "black",
+      [
+        "h-32",
+        "v-50",
+        "*",
+        "h24"
+      ]
+    ],
+    [
+      "scale:DT",
+      "esp:19",
+      "green",
+      [
+        "h-26",
+        "v-64",
+        "*",
+        "h66"
+      ]
+    ],
+    [
+      "scale:SCK",
+      "esp:23",
+      "gold",
+      [
+        "h-14",
+        "v-86",
+        "*",
+        "h73"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}
