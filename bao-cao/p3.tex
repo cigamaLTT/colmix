@@ -1,0 +1,161 @@
+\chapter{Server IoT}
+\section{Vai trò}
+Trình duyệt không nói chuyện trực tiếp với ESP32. Server đứng giữa để:
+\begin{itemize}
+\item nhận lệnh từ web và gửi xuống ESP32;
+\item nhận trạng thái từ ESP32 và đẩy lên mọi trình duyệt đang mở;
+\item lưu công thức và lịch sử;
+\item kiểm tra đăng nhập, để tài khoản MQTT không phải đưa ra trình duyệt.
+\end{itemize}
+
+\section{Ngôn ngữ Go}
+Go biên dịch ra một file chạy duy nhất, không cần cài thêm môi trường. Hai đặc điểm hợp với server IoT:
+\begin{itemize}
+\item \textbf{Goroutine:} luồng rất nhẹ do Go quản lý. Mỗi yêu cầu HTTP và mỗi kết nối WebSocket chạy trên một goroutine riêng, nên một trình duyệt chậm không giữ chỗ của trình duyệt khác.
+\item \textbf{Thư viện chuẩn có sẵn} HTTP server, JSON, nén gzip và mã băm, nên ít phụ thuộc bên ngoài.
+\end{itemize}
+
+\begin{tabular}{@{}L{2.6cm}rL{10cm}@{}}\toprule File & Dòng & Nhiệm vụ\\ \midrule
+\code{main.go} & 41 & đọc cấu hình, nối các phần với nhau\\
+\code{mqtt.go} & 109 & nhận tin từ ESP32, gửi lệnh xuống\\
+\code{api.go} & 104 & các địa chỉ REST và đăng nhập\\
+\code{hub.go} & 90 & đẩy dữ liệu qua WebSocket\\
+\code{store.go} & 154 & đọc ghi SQLite\\
+\code{web.go} & 69 & trả giao diện, quản lý cache\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+\section{HTTP và REST API}
+\textbf{HTTP} là giao thức hỏi và đáp: trình duyệt gửi yêu cầu, server trả lời. \textbf{REST} là cách tổ chức API trên HTTP, trong đó mỗi địa chỉ là một tài nguyên và phương thức cho biết hành động: \code{GET} để đọc, \code{POST} để tạo hoặc ra lệnh, \code{DELETE} để xóa.
+
+\begin{longtable}{@{}L{5.6cm}L{9.3cm}@{}}\toprule Địa chỉ & Việc làm\\ \midrule\endhead
+\code{GET /api/recipes} & lấy danh sách màu đã lưu\\
+\code{POST /api/recipes} & lưu màu; trùng tên thì cập nhật\\
+\code{DELETE /api/recipes/{id}} & xóa một màu\\
+\code{GET /api/batches} & lấy 50 mẻ gần nhất\\
+\code{POST /api/mix} & ra lệnh pha\\
+\code{POST /api/stop} & ra lệnh dừng\\
+\code{POST /api/tray} & nhấc, đổ, đặt khay; chỉ có trong mô phỏng\\
+\code{GET /ws} & mở kênh WebSocket\\ \bottomrule\end{longtable}
+
+Khi nhận \code{POST /api/mix}, server tạo mã mẻ từ thời gian hiện tại (dạng \code{web-1a2aa802f07}) rồi gửi lệnh qua MQTT. Mã này đi theo mẻ từ lệnh, trạng thái đến bản ghi trong cơ sở dữ liệu. Nếu server chưa nối được broker, API trả mã 503.
+
+\section{WebSocket: dữ liệu thời gian thực}
+Với REST, trình duyệt phải hỏi thì mới có câu trả lời. Số gam đổi liên tục nên nếu dùng REST thì phải hỏi vài lần mỗi giây. \textbf{WebSocket} giải quyết việc này: nó bắt đầu bằng một yêu cầu HTTP xin nâng cấp, sau đó kết nối được giữ mở và server chủ động gửi bất cứ lúc nào.
+
+Hệ thống dùng cả hai, mỗi thứ một việc:
+\begin{itemize}
+\item \textbf{REST} cho hành động có kết quả rõ ràng: lưu màu, lấy lịch sử, ra lệnh.
+\item \textbf{WebSocket} cho dữ liệu chảy liên tục từ máy lên web.
+\end{itemize}
+
+\code{hub.go} giữ danh sách trình duyệt đang mở. Trình duyệt vừa kết nối nhận ngay trạng thái mới nhất và tối đa 100 dòng gần nhất của mỗi khung nhật ký, không phải đợi tin kế tiếp. Mỗi lần gửi có hạn 2 giây; trình duyệt nào quá hạn thì bị ngắt để không làm chậm các trình duyệt khác. Phía web, nếu mất kết nối thì 2 giây sau tự nối lại.
+
+\section{SQLite}
+SQLite là cơ sở dữ liệu quan hệ nằm trong một file, không cần chạy dịch vụ riêng. Với một máy pha và vài người dùng, SQLite đủ dùng và dễ sao lưu. Nếu có nhiều máy ghi đồng thời thì nên chuyển sang PostgreSQL.
+
+\begin{minipage}[t]{0.42\textwidth}\small\textbf{Bảng \code{recipes}}\par
+\begin{tabular}{@{}L{1.6cm}L{4.2cm}@{}}\toprule Cột & Ý nghĩa\\ \midrule \code{id} & khóa chính\\\code{name} & tên màu, không trùng\\\code{t, h, v} & phần trăm ba màu\\ \bottomrule\end{tabular}\end{minipage}\hfill
+\begin{minipage}[t]{0.54\textwidth}\small\textbf{Bảng \code{batches}}\par
+\begin{tabular}{@{}L{3.1cm}L{4.4cm}@{}}\toprule Cột & Ý nghĩa\\ \midrule \code{command_id} & mã mẻ, khóa chính\\\code{label} & tên màu\\\code{state, error} & kết quả và lỗi\\\code{target_t, _h, _v} & số gam cần\\\code{gram_t, _h, _v} & số gam thực tế\\\code{finished_at} & thời điểm kết thúc\\ \bottomrule\end{tabular}\end{minipage}
+
+\vspace{8pt}
+\textbf{Chống ghi trùng.} ESP32 có thể gửi cùng một kết quả nhiều lần. \code{command_id} là khóa chính và câu lệnh là \code{INSERT OR IGNORE}, nên gửi lại bao nhiêu lần cũng chỉ có một dòng. Tính chất này gọi là \textbf{idempotent}. Nếu ghi lỗi, server không gửi \code{ack}, ESP32 sẽ gửi lại sau.
+
+\textbf{Chống chèn mã SQL.} Mọi giá trị được truyền qua tham số \code{?}, không ghép chuỗi vào câu lệnh.
+
+\section{Trả giao diện và quản lý cache}
+Các file HTML, CSS, JavaScript được nhúng thẳng vào file chạy bằng \code{go:embed}. Server nén sẵn bằng \textbf{gzip} lúc khởi động để gửi nhanh hơn.
+
+Trình duyệt nên giữ lại file đã tải để lần sau mở nhanh, nhưng khi có bản mới thì phải tải lại. Cách làm:
+\begin{enumerate}
+\item Server tính mã băm \textbf{SHA-256} từ nội dung tất cả file, lấy phần đầu làm mã phiên bản. Mã băm là chuỗi ngắn tính từ nội dung; nội dung đổi một ký tự thì mã đổi hẳn.
+\item Địa chỉ file chứa mã đó: \code{/v/<mã>/app.js}, cho phép trình duyệt giữ một năm.
+\item Riêng trang chủ luôn phải hỏi lại server (\code{no-cache}), vì nó chứa mã phiên bản hiện tại.
+\end{enumerate}
+Khi sửa bất kỳ file nào, mã đổi, địa chỉ đổi, trình duyệt buộc phải tải bản mới.
+
+\chapter{Từ màu ra số gam}
+\section{Màu nào máy pha được}
+Máy có ba màu gốc nên mỗi màu pha được là một tỉ lệ T : H : V có tổng 100\%. Dashboard không cho nhập mã RGB bất kỳ, mà hiện một \textbf{đĩa màu} chỉ gồm những màu máy pha được. Nhờ vậy không cần bài toán ngược từ RGB ra tỉ lệ: mỗi điểm trên đĩa \textbf{đã là} một tỉ lệ.
+
+Vị trí trên đĩa gồm góc và khoảng cách tới tâm:
+\begin{itemize}
+\item \textbf{Góc} chọn tông, đi qua 6 mốc: hồng, cam, vàng, xanh lá, xanh dương, tím. Giữa hai mốc thì nội suy tuyến tính.
+\item \textbf{Khoảng cách} chọn độ rực: mép đĩa là hỗn hợp chỉ gồm một hoặc hai màu gốc, tâm là xám với tỉ lệ 72 : 17 : 11.
+\end{itemize}
+\[ \text{tỉ lệ} = (1-r)\cdot\text{xám} + r\cdot\text{màu ở mép} \qquad (0\le r\le1) \]
+Sau đó phần nhỏ hơn 2\% bị bỏ, còn lại làm tròn thành số nguyên có tổng đúng 100. Có 4.854 tỉ lệ thỏa điều kiện này. Do vậy máy \textbf{không} pha được mọi màu trong số khoảng 16,7 triệu mã RGB.
+
+\section{Từ tỉ lệ ra số gam}
+\[ m_i = M\times\frac{p_i}{100} \]
+với $M$ là khối lượng mẻ, $p_i$ là phần trăm màu thứ $i$. Mẻ 150 g cam (0 : 30 : 70) cần 0 g xanh trời, 45 g hồng, 105 g vàng. Phép tính này chạy trên ESP32.
+
+\section{Ước lượng màu sau khi trộn}
+Không thể lấy trung bình RGB của ba màu. RGB mô tả ánh sáng phát ra, còn màu vẽ thì \textbf{hấp thụ và tán xạ} ánh sáng chiếu vào. Trộn xanh trời với vàng ra xanh lá, trong khi trung bình RGB cho màu xám nhạt.
+
+\subsection{Lý thuyết Kubelka--Munk}
+Với lớp màu đục, độ phản xạ $R$ ở mỗi bước sóng phụ thuộc vào tỉ số giữa hấp thụ $K$ và tán xạ $S$:
+\[ \frac{K}{S}=\frac{(1-R)^2}{2R}\qquad\qquad R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}} \]
+Khi trộn, $K$ và $S$ của các màu cộng lại theo lượng $c_i$:
+\[ \left(\frac{K}{S}\right)_{\text{hỗn hợp}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i} \]
+
+\subsection{Các bước tính}
+\begin{enumerate}
+\item Mỗi màu gốc có một \textbf{đường phản xạ}: độ phản xạ tại 16 bước sóng từ 400 đến 700 nm.
+\item Đổi $R$ sang $K/S$, trộn theo công thức trên, rồi đổi ngược ra $R$ của hỗn hợp, riêng cho từng bước sóng.
+\item Nhân với độ nhạy của mắt theo chuẩn \textbf{CIE 1931} dưới ánh sáng ban ngày \textbf{D65} để ra ba giá trị đỏ, lục, lam.
+\item Áp đường cong \textbf{sRGB}, vì màn hình không hiển thị độ sáng theo tỉ lệ thẳng, rồi nhân 255.
+\end{enumerate}
+
+\subsection{Ví dụ: màu cam 0 : 30 : 70}
+Độ tán xạ trong code là $S_H=0{,}203$ và $S_V=1$, nên trọng số là $30\times0{,}203=6{,}09$ và $70\times1=70$.
+
+\begin{tabular}{@{}lrrrrrr@{}}\toprule Bước sóng & $R_H$ & $R_V$ & $(K/S)_H$ & $(K/S)_V$ & $(K/S)$ hỗn hợp & $R$ hỗn hợp\\ \midrule
+500 nm (xanh) & 0,033 & 0,361 & 14,03 & 0,564 & 1,642 & \textbf{0,20}\\
+620 nm (đỏ) & 0,638 & 0,851 & 0,103 & 0,013 & 0,020 & \textbf{0,82}\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+Hỗn hợp phản xạ 82\% ánh sáng đỏ nhưng chỉ 20\% ánh sáng xanh, nên mắt thấy màu cam. Tính đủ 16 bước sóng ra RGB (241, 138, 68).
+
+\subsection{Kết quả với 12 màu có sẵn}
+\begin{tabular}{@{}lccl@{\hspace{1.2cm}}lccl@{}}\toprule Màu & T : H : V & & RGB & Màu & T : H : V & & RGB\\ \midrule
+Đỏ & 0 : 75 : 25 & \mau{223;green,78;blue,76} & 223, 78, 76 & Chàm & 85 : 15 : 0 & \mau{89;green,87;blue,151} & 89, 87, 151\\
+Cam & 0 : 30 : 70 & \mau{241;green,138;blue,68} & 241, 138, 68 & Tím & 60 : 40 : 0 & \mau{107;green,67;blue,129} & 107, 67, 129\\
+Vàng nghệ & 0 : 10 : 90 & \mau{247;green,178;blue,60} & 247, 178, 60 & Mận & 25 : 75 : 0 & \mau{135;green,53;blue,110} & 135, 53, 110\\
+Xanh cốm & 20 : 0 : 80 & \mau{186;green,198;blue,65} & 186, 198, 65 & Nâu & 40 : 35 : 25 & \mau{144;green,103;blue,87} & 144, 103, 87\\
+Xanh lá & 60 : 0 : 40 & \mau{119;green,164;blue,87} & 119, 164, 87 & Rêu & 40 : 8 : 52 & \mau{155;green,155;blue,80} & 155, 155, 80\\
+Lục lam & 85 : 0 : 15 & \mau{78;green,140;blue,108} & 78, 140, 108 & Xám & 72 : 17 : 11 & \mau{104;green,105;blue,105} & 104, 105, 105\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+\textbf{Độ tin cậy.} Màu trên web là ước lượng. Màu xanh trời lấy từ ảnh sản phẩm; hồng, vàng và cả ba hệ số tán xạ là giá trị giả định. Muốn khớp với màu thật phải pha thử, đo lại rồi chỉnh các số này. Phần \textbf{số gam} không phụ thuộc vào ước lượng đó.
+
+\chapter{Dashboard}
+\section{Giao diện}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{hinh/chon-mau.png}\caption{Lúc rảnh: chọn màu, chọn cỡ, bấm Pha}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{hinh/dang-bom.png}\caption{Đang bơm: tiến độ, số cân, mức màu, nhật ký ESP32 và tin MQTT hai chiều}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.86\textwidth]{hinh/bieu-do.png}\caption{Số gam từng màu, biểu đồ khối lượng trong khay và lịch sử, sau một mẻ Nâu 100 g}\end{figure}
+
+\section{Công nghệ}
+Dashboard viết bằng HTML, CSS và JavaScript thuần, không dùng framework, nên không cần bước đóng gói và mở là chạy.
+
+\begin{itemize}
+\item \textbf{HTML} mô tả nội dung, \textbf{CSS} mô tả cách trình bày. \textbf{Media query} đổi bố cục theo bề rộng màn hình, nên dùng được trên điện thoại (Hình \ref{fig:dt}).
+\item \textbf{Canvas} là vùng vẽ theo từng điểm ảnh. Đĩa màu $270\times270$ được tô bằng cách tính Kubelka--Munk cho mỗi điểm.
+\item \textbf{SVG} là hình vẽ bằng đường nét, phóng to không vỡ. Biểu đồ khối lượng dùng SVG và tô nền theo màu đang bơm.
+\item \textbf{Three.js} là thư viện 3D chạy trên \textbf{WebGL}, giao diện cho phép trình duyệt vẽ bằng card đồ họa. Hình máy dựng theo kích thước bản vẽ; mức màu, dòng chảy, khay và LCD thay đổi theo telemetry.
+\item \textbf{Fetch} gọi REST API, \textbf{WebSocket} nhận dữ liệu trực tiếp.
+\end{itemize}
+
+\section{Cập nhật màn hình}
+Toàn bộ trạng thái nằm trong vài biến: màu đang chọn, số gam, trạng thái máy. Mỗi khi có thay đổi, hàm \code{render()} vẽ lại các phần từ những biến này. Cách làm này giữ cho các phần của màn hình không mâu thuẫn nhau.
+
+\begin{minipage}{0.62\textwidth}
+Trước khi cho bấm Pha, hàm \code{findProblem()} kiểm tra lần lượt:
+\begin{enumerate}
+\item còn kết nối với server và máy không;
+\item đã có khay và khay trống chưa;
+\item khối lượng có trong khoảng 30 đến 300 g không;
+\item mỗi màu có đủ cho mẻ này không.
+\end{enumerate}
+Có vấn đề thì nút Pha bị khóa và lý do hiện ngay phía trên nút. Nếu bấm Pha mà 8 giây máy chưa bắt đầu, web báo để bấm lại.
+
+Web kiểm tra để người dùng biết sớm. ESP32 vẫn tự kiểm tra khay và mức màu, vì nó là nơi quyết định cuối cùng.
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}\centering\includegraphics[width=0.92\linewidth]{hinh/dien-thoai.png}\captionof{figure}{Trên điện thoại}\label{fig:dt}\end{minipage}

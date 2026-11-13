@@ -1,0 +1,84 @@
+% !TeX program = xelatex
+% Biên dịch: latexmk -xelatex bao-cao.tex
+\documentclass[12pt,a4paper]{report}
+\usepackage[left=3cm,right=2cm,top=2.3cm,bottom=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\setmainfont{Liberation Serif}
+\setsansfont{Liberation Sans}
+\setmonofont[Scale=0.82]{DejaVu Sans Mono}
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\usepackage{graphicx,xcolor,booktabs,array,longtable,enumitem,float,caption,setspace,fancyhdr,titlesec}
+\usepackage{fvextra}
+\usepackage{pgfplots}\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={Báo cáo bài tập lớn: Máy pha màu IoT},pdfauthor={Nhóm TankSchordinger}}
+
+\definecolor{hust}{HTML}{B5121B}
+\definecolor{pc}{HTML}{3774AE}\definecolor{pm}{HTML}{CD1E62}\definecolor{py}{HTML}{FADE28}
+\definecolor{nen}{HTML}{F5F5F3}\definecolor{xam}{HTML}{6B6B6B}
+
+\onehalfspacing
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{4em}
+\setlist{itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.25}
+\setcounter{secnumdepth}{2}\setcounter{tocdepth}{1}
+\captionsetup{font=small,labelfont=bf}
+\titleformat{\chapter}{\LARGE\bfseries\color{hust}}{Chương \thechapter.}{0.4em}{}
+\titlespacing*{\chapter}{0pt}{-10pt}{16pt}
+\titleformat{\section}{\Large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{xam}Máy pha màu IoT}\fancyhead[R]{\small\color{xam}Nhóm TankSchordinger}
+\fancyfoot[C]{\thepage}\setlength{\headheight}{15pt}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\DefineVerbatimEnvironment{ma}{Verbatim}{breaklines,breakanywhere,breaksymbolleft={},breakanywheresymbolpre={},fontsize=\footnotesize,frame=leftline,framerule=1.5pt,rulecolor=\color{hust},framesep=8pt,baselinestretch=1.05}
+\newcommand{\mau}[1]{\tikz[baseline=-0.6ex]\fill[draw=black!40,fill={rgb,255:red,#1}] (0,-0.13) rectangle (0.6,0.17);}
+\tikzset{
+  n/.style={draw=#1,line width=1pt,fill=white,rounded corners=4pt,align=center,font=\small,inner sep=5pt,minimum height=0.95cm},
+  n/.default=black!55,
+  m/.style={-{Stealth[length=6pt]},line width=1pt,draw=#1},m/.default=hust,
+  mm/.style={{Stealth[length=6pt]}-{Stealth[length=6pt]},line width=1pt,draw=#1},mm/.default=hust,
+  c/.style={font=\footnotesize,text=black!70,align=center}}
+
+\begin{document}
+\begin{titlepage}
+\centering
+{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI\par}
+\vspace{1.2cm}\includegraphics[height=3.4cm]{hinh/logo.png}\par
+\vspace{1.6cm}{\Large BÁO CÁO BÀI TẬP LỚN\par}
+\vspace{0.2cm}{\large IT4735 -- IoT và Ứng dụng\par}
+\vspace{1.3cm}{\Huge\bfseries\color{hust} MÁY PHA MÀU IoT\par}
+\vspace{0.4cm}{\large Bản mô phỏng: firmware ESP32, MQTT, server và dashboard web\par}
+\vspace{2cm}{\large\textbf{Nhóm TankSchordinger}\par}\vspace{0.3cm}
+\begin{tabular}{ll}
+Lê Thành Trung & 202400076\\ Trần Tuấn Anh & 202416124\\ Nguyễn Tuấn Long & 202416269
+\end{tabular}
+\vfill{\large Hà Nội, tháng 12 năm 2026\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+Máy pha màu IoT nhận một màu người dùng chọn trên web, đổi màu đó thành số gam của ba màu gốc (xanh trời, hồng, vàng), rồi tự bơm từng màu vào khay theo số cân đo được và khuấy đều. Trạng thái được cập nhật liên tục lên web, kết quả mỗi mẻ được lưu vào cơ sở dữ liệu.
+
+Hệ thống gồm bốn phần: firmware ESP32 viết bằng C++ trên FreeRTOS, MQTT broker có tài khoản và phân quyền, server viết bằng Go với cơ sở dữ liệu SQLite, và dashboard viết bằng HTML, CSS, JavaScript.
+
+\textbf{Phạm vi.} Đây là bản mô phỏng. Firmware viết cho ESP32 được biên dịch để chạy trên máy tính; cân, cảm biến, bơm, màn hình là giả lập. Phần mạng, MQTT, server, cơ sở dữ liệu và web chạy thật. Các số đo trong báo cáo lấy từ bản mô phỏng này, không phải từ máy thật.
+
+\textbf{Kết quả.} Trong 8 mẻ hoàn thành khi kiểm thử, cỡ từ 30 đến 300 g, sai lệch lớn nhất của mỗi màu là 0,2 g. Hệ thống xử lý đúng các tình huống nghẹt ống, thiếu màu, nhấc khay giữa mẻ, mất mạng, mất điện và bấm Dừng.
+
+\begingroup\setstretch{1.1}\tableofcontents\endgroup
+\clearpage\pagenumbering{arabic}
+
+\input{p1}
+\input{p2}
+\input{p3}
+\input{p4}
+\input{p5}
+\end{document}
