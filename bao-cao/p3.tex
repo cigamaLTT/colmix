@@ -90,30 +90,122 @@ Sau đó phần nhỏ hơn 2\% bị bỏ, còn lại làm tròn thành số nguy
 với $M$ là khối lượng mẻ, $p_i$ là phần trăm màu thứ $i$. Mẻ 150 g cam (0 : 30 : 70) cần 0 g xanh trời, 45 g hồng, 105 g vàng. Phép tính này chạy trên ESP32.
 
 \section{Ước lượng màu sau khi trộn}
-Không thể lấy trung bình RGB của ba màu. RGB mô tả ánh sáng phát ra, còn màu vẽ thì \textbf{hấp thụ và tán xạ} ánh sáng chiếu vào. Trộn xanh trời với vàng ra xanh lá, trong khi trung bình RGB cho màu xám nhạt.
+Dashboard cần hiện trước màu sẽ pha ra. Phần này đi theo một ví dụ từ đầu đến cuối: \textbf{30 phần hồng trộn với 70 phần vàng}, vì sao ra màu cam và vì sao mã của nó là RGB (241, 138, 68). Mã nguồn nằm trong \code{pha-mau.js}.
+
+\subsection{Độ phản xạ: vì sao mắt thấy màu}
+Ánh sáng trắng gồm nhiều bước sóng, từ tím (400 nm) đến đỏ (700 nm). Khi chiếu vào lớp màu, một phần bị hút, phần còn lại dội về mắt. \textbf{Độ phản xạ $R$} là tỉ lệ dội lại: 0 là hút hết, 1 là dội lại hết. Mỗi màu vẽ có $R$ khác nhau ở từng bước sóng.
+
+\begin{figure}[H]\centering\hinhbalo{12.5cm}{6.6cm}
+\caption{Độ phản xạ của ba màu gốc. Dải màu sát trục ngang cho biết bước sóng đó là ánh sáng gì.}\end{figure}
+
+Lọ vàng chỉ dội 5\% ánh sáng tím nhưng dội 85\% ánh sáng đỏ. Nó dội cả lục lẫn đỏ và hút tím, lam, nên mắt thấy màu vàng. Trong code, mỗi đường trên hình được lưu bằng 16 số, cách nhau 20 nm (hằng số \code{REFLECTANCE}).
+
+\subsection{Vì sao không lấy trung bình RGB}
+RGB mô tả ánh sáng do màn hình phát ra, còn màu vẽ thì hút bớt ánh sáng chiếu vào. Hình \ref{fig:dai} so sánh hai cách tính khi trộn xanh trời với vàng. Trung bình RGB cho màu xanh lá xám và đục hơn: ở tỉ lệ 60 : 40, nó cho (133, 158, 120), còn cách tính trong bài cho (119, 164, 87).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=0.92cm,y=0.72cm]
+\foreach \i in {0,2,...,10} \node[c] at (\i+0.5,1.35) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
+\daiTV\node[c,anchor=east] at (-0.15,0.5){xanh trời};\node[c,anchor=west] at (11.15,0.5){vàng};\node[c,anchor=west] at (0,-0.35){Kubelka--Munk (cách dùng trong bài)};
+\begin{scope}[yshift=-1.35cm]\daiTVtb\node[c,anchor=east] at (-0.15,0.5){xanh trời};\node[c,anchor=west] at (11.15,0.5){vàng};\node[c,anchor=west] at (0,-0.35){trung bình RGB};\end{scope}
+\end{tikzpicture}
+\caption{Trộn xanh trời với vàng ở các tỉ lệ từ 100 : 0 đến 0 : 100, tính theo hai cách}\label{fig:dai}\end{figure}
 
 \subsection{Lý thuyết Kubelka--Munk}
-Với lớp màu đục, độ phản xạ $R$ ở mỗi bước sóng phụ thuộc vào tỉ số giữa hấp thụ $K$ và tán xạ $S$:
-\[ \frac{K}{S}=\frac{(1-R)^2}{2R}\qquad\qquad R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}} \]
-Khi trộn, $K$ và $S$ của các màu cộng lại theo lượng $c_i$:
-\[ \left(\frac{K}{S}\right)_{\text{hỗn hợp}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i} \]
+Độ phản xạ $R$ không cộng được khi trộn. Thứ cộng được là hai tính chất của màu vẽ:
+\begin{itemize}
+\item \textbf{$K$, độ hấp thụ:} màu hút ánh sáng mạnh đến đâu.
+\item \textbf{$S$, độ tán xạ:} màu hắt ánh sáng ngược ra mạnh đến đâu.
+\end{itemize}
+Với lớp màu đục và đủ dày, Kubelka và Munk (1931) cho biết quan hệ giữa $R$ và tỉ số $K/S$. Tỉ số này càng lớn thì màu càng tối:
+\[ \frac{K}{S}=\frac{(1-R)^2}{2R} \]
+Khi trộn, mỗi màu góp phần theo lượng $c_i$ và độ tán xạ $S_i$ của nó:
+\[ \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i} \]
+Đặt $a=K/S$ của hỗn hợp. Công thức đầu trở thành phương trình bậc hai $R^2-2(1+a)R+1=0$. Lấy nghiệm nằm trong khoảng 0 đến 1 thì được độ phản xạ của hỗn hợp:
+\[ R=1+a-\sqrt{a^2+2a} \]
 
-\subsection{Các bước tính}
+\subsection{Ví dụ, phần 1: một bước sóng}
+Xét ánh sáng lục lam 500 nm. Hệ số tán xạ trong code (\code{SCATTER}) là 0,203 cho hồng và 1 cho vàng.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\foreach \x/\t in {0.9/{1. Phản xạ $R$},4.7/{2. Đổi ra $K/S$},8.4/{3. Trộn},12.2/{4. Đổi ra $R$}}\node[font=\small\bfseries,text=hust] at (\x,1.8){\t};
+\fill[pm,rounded corners=3pt](-0.6,0.45) rectangle ++(0.7,0.7);\fill[py,rounded corners=3pt](-0.6,-1.15) rectangle ++(0.7,0.7);
+\node[font=\small,anchor=west] at (0.2,0.8){hồng \textbf{0,033}};\node[font=\small,anchor=west] at (0.2,-0.8){vàng \textbf{0,361}};
+\node[n=pm,minimum width=1.6cm](h) at (4.7,0.8){\textbf{14,03}};\node[n=py,minimum width=1.6cm](v) at (4.7,-0.8){\textbf{0,564}};
+\node[n,minimum width=1.6cm](t) at (8.4,0){\textbf{1,642}};
+\fill[cam,rounded corners=3pt](11.1,-0.35) rectangle ++(0.7,0.7);\node[font=\small,anchor=west] at (11.9,0){cam \textbf{0,197}};
+\draw[m](2.35,0.8)--(h);\draw[m](2.35,-0.8)--(v);
+\draw[m=pm](h.east)--node[c,above,sloped]{30 $\times$ 0,203}(t.west|-0,0.15);\draw[m=py!90!black](v.east)--node[c,below,sloped]{70 $\times$ 1}(t.west|-0,-0.15);\draw[m](t)--(10.95,0);
+\end{tikzpicture}
+\caption{Trộn 30 hồng và 70 vàng, tính riêng cho ánh sáng 500 nm}\end{figure}
+
 \begin{enumerate}
-\item Mỗi màu gốc có một \textbf{đường phản xạ}: độ phản xạ tại 16 bước sóng từ 400 đến 700 nm.
-\item Đổi $R$ sang $K/S$, trộn theo công thức trên, rồi đổi ngược ra $R$ của hỗn hợp, riêng cho từng bước sóng.
-\item Nhân với độ nhạy của mắt theo chuẩn \textbf{CIE 1931} dưới ánh sáng ban ngày \textbf{D65} để ra ba giá trị đỏ, lục, lam.
-\item Áp đường cong \textbf{sRGB}, vì màn hình không hiển thị độ sáng theo tỉ lệ thẳng, rồi nhân 255.
+\item Tra độ phản xạ: hồng 0,033, vàng 0,361.
+\item Đổi ra $K/S$. Với vàng: $(1-0{,}361)^2/(2\times0{,}361)=0{,}564$. Hồng ra 14,03, tức là hút ánh sáng này rất mạnh.
+\item Trộn. Phần góp của hồng là $30\times0{,}203=6{,}09$, của vàng là $70\times1=70$:
+\[ \frac{6{,}09\times14{,}03+70\times0{,}564}{6{,}09+70}=1{,}642 \]
+\item Đổi ngược: $R=1+1{,}642-\sqrt{1{,}642^2+2\times1{,}642}=0{,}197$.
 \end{enumerate}
+Vậy hỗn hợp dội lại khoảng 20\% ánh sáng 500 nm. Vàng nguyên chất dội 36\%, nên một ít hồng đã làm phần này tối đi rõ rệt.
 
-\subsection{Ví dụ: màu cam 0 : 30 : 70}
-Độ tán xạ trong code là $S_H=0{,}203$ và $S_V=1$, nên trọng số là $30\times0{,}203=6{,}09$ và $70\times1=70$.
+\subsection{Ví dụ, phần 2: đủ 16 bước sóng}
+Lặp lại bốn bước trên cho cả 16 bước sóng thì được đường phản xạ của màu cam.
 
-\begin{tabular}{@{}lrrrrrr@{}}\toprule Bước sóng & $R_H$ & $R_V$ & $(K/S)_H$ & $(K/S)_V$ & $(K/S)$ hỗn hợp & $R$ hỗn hợp\\ \midrule
-500 nm (xanh) & 0,033 & 0,361 & 14,03 & 0,564 & 1,642 & \textbf{0,20}\\
-620 nm (đỏ) & 0,638 & 0,851 & 0,103 & 0,013 & 0,020 & \textbf{0,82}\\ \bottomrule\end{tabular}\par\vspace{8pt}
+\begin{figure}[H]\centering\hinhracam{12.5cm}{6.6cm}
+\caption{Đường phản xạ của hỗn hợp 30 hồng và 70 vàng. Chấm tròn là kết quả của phần 1.}\end{figure}
 
-Hỗn hợp phản xạ 82\% ánh sáng đỏ nhưng chỉ 20\% ánh sáng xanh, nên mắt thấy màu cam. Tính đủ 16 bước sóng ra RGB (241, 138, 68).
+Ở vùng lam và lục, ít nhất một trong hai màu hút mạnh, nên hỗn hợp dội lại ít. Ở vùng đỏ, cả hai cùng dội nhiều, nên hỗn hợp dội hơn 80\%. Nhiều đỏ, ít lục, rất ít lam: mắt thấy màu cam.
+
+\subsection{Ví dụ, phần 3: từ đường phản xạ ra mã RGB}
+Màn hình chỉ có ba kênh đỏ, lục, lam, nên phải gom 16 số thành ba số. Mỗi bước sóng góp vào từng kênh theo một hệ số cố định (\code{TO_RGB}), tính từ chuẩn \textbf{CIE 1931} về độ nhạy của mắt, dưới ánh sáng ban ngày \textbf{D65}. Lấy $R$ nhân hệ số rồi cộng lại:
+
+\begin{center}\small\begin{tabular}{@{}lrrrr@{}}\toprule
+Bước sóng & $R$ của cam & Góp vào đỏ & Góp vào lục & Góp vào lam\\ \midrule
+440 nm (lam) & 0,064 & 0,003 & $-0{,}003$ & 0,022\\
+500 nm (lục lam) & 0,197 & $-0{,}026$ & 0,026 & 0,010\\
+540 nm (lục) & 0,214 & $-0{,}022$ & 0,063 & $-0{,}007$\\
+600 nm (cam) & 0,700 & 0,286 & 0,021 & $-0{,}008$\\
+620 nm (đỏ cam) & 0,818 & 0,289 & $-0{,}013$ & $-0{,}004$\\
+11 bước sóng còn lại & & 0,350 & 0,161 & 0,045\\ \midrule
+\textbf{Tổng} & & \textbf{0,880} & \textbf{0,256} & \textbf{0,058}\\ \bottomrule\end{tabular}\end{center}
+
+\begin{figure}[H]\centering
+\hinhkenh{5.6cm}{4.6cm}{do}{red!80!black}{Đỏ: tổng 0,880}\hfill\hinhkenh{5.6cm}{4.6cm}{luc}{green!55!black}{Lục: tổng 0,256}\hfill\hinhkenh{5.6cm}{4.6cm}{lam}{blue!75!black}{Lam: tổng 0,058}
+\caption{Phần góp của từng bước sóng vào ba kênh, với màu cam}\end{figure}
+
+Một số hệ số âm, vì có những màu thuần nằm ngoài khả năng hiển thị của màn hình nên phải trừ bớt ở kênh khác để bù.
+
+Ba tổng này là độ sáng thật $x$, từ 0 đến 1. Màn hình lưu độ sáng theo đường cong \textbf{sRGB}, vì mắt phân biệt vùng tối tốt hơn vùng sáng:
+\[ \text{giá trị}=255\times\begin{cases}12{,}92\,x & x\le0{,}0031308\\ 1{,}055\,x^{1/2{,}4}-0{,}055 & x>0{,}0031308\end{cases} \]
+
+\begin{minipage}{0.47\textwidth}\centering
+\begin{tikzpicture}\begin{axis}[width=7cm,height=5.4cm,axis lines=left,xmin=0,xmax=1.05,ymin=0,ymax=275,xlabel={độ sáng thật $x$},ylabel={giá trị kênh màu},xtick={0,0.5,1},xticklabels={0,{0,5},1},ytick={0,68,138,241},tick label style={font=\scriptsize},label style={font=\scriptsize},clip=false]
+\addplot[line width=1.4pt,black!70,domain=0.0031308:1,samples=120]{255*(1.055*x^(1/2.4)-0.055)};
+\addplot[black!35,dashed,domain=0:1,samples=2]{255*x};
+\addplot[only marks,mark=*,mark size=2.6pt,red!80!black]coordinates{(0.880,241)};\addplot[only marks,mark=*,mark size=2.6pt,green!55!black]coordinates{(0.256,138)};\addplot[only marks,mark=*,mark size=2.6pt,blue!75!black]coordinates{(0.058,68)};
+\end{axis}\end{tikzpicture}
+\captionof{figure}{Đường cong sRGB và ba kênh của màu cam. Đường đứt là tỉ lệ thẳng.}\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}\centering\small
+\begin{tabular}{@{}lrr@{}}\toprule Kênh & Độ sáng thật & Giá trị\\ \midrule Đỏ & 0,880 & 241\\ Lục & 0,256 & 138\\ Lam & 0,058 & 68\\ \bottomrule\end{tabular}
+
+\vspace{10pt}\tikz\fill[cam,rounded corners=4pt](0,0) rectangle (3.2,1.3);
+
+RGB (241, 138, 68)\end{minipage}
+
+\vspace{8pt}
+Các số 12,92; 1,055; 0,055; 2,4 và 0,0031308 đều do chuẩn sRGB (IEC 61966-2-1) quy định.
+
+\subsection{Đổi tỉ lệ thì màu đổi thế nào}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=0.92cm,y=0.72cm]
+\foreach \i in {0,2,...,10} \node[c] at (\i+0.5,1.35) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
+\daiHV\node[c,anchor=east] at (-0.15,0.5){hồng};\node[c,anchor=west] at (11.15,0.5){vàng};
+\begin{scope}[yshift=-0.9cm]\daiTH\node[c,anchor=east] at (-0.15,0.5){xanh trời};\node[c,anchor=west] at (11.15,0.5){hồng};\end{scope}
+\begin{scope}[yshift=-1.8cm]\daiTV\node[c,anchor=east] at (-0.15,0.5){xanh trời};\node[c,anchor=west] at (11.15,0.5){vàng};\end{scope}
+\end{tikzpicture}
+\caption{Màu tính được khi trộn từng cặp màu gốc. Mỗi ô cách nhau 10\%.}\end{figure}
+Vàng tán xạ mạnh nhất nên nếu chỉ xét $S$ thì nó lấn hai màu kia. Nhưng hồng và xanh trời hút ánh sáng mạnh ở vùng của mình, nên chỉ cần 10 đến 20\% là màu vàng đã đổi rõ.
 
 \subsection{Kết quả với 12 màu có sẵn}
 \begin{tabular}{@{}lccl@{\hspace{1.2cm}}lccl@{}}\toprule Màu & T : H : V & & RGB & Màu & T : H : V & & RGB\\ \midrule
@@ -124,7 +216,16 @@ Xanh cốm & 20 : 0 : 80 & \mau{186;green,198;blue,65} & 186, 198, 65 & Nâu & 4
 Xanh lá & 60 : 0 : 40 & \mau{119;green,164;blue,87} & 119, 164, 87 & Rêu & 40 : 8 : 52 & \mau{155;green,155;blue,80} & 155, 155, 80\\
 Lục lam & 85 : 0 : 15 & \mau{78;green,140;blue,108} & 78, 140, 108 & Xám & 72 : 17 : 11 & \mau{104;green,105;blue,105} & 104, 105, 105\\ \bottomrule\end{tabular}\par\vspace{8pt}
 
-\textbf{Độ tin cậy.} Màu trên web là ước lượng. Màu xanh trời lấy từ ảnh sản phẩm; hồng, vàng và cả ba hệ số tán xạ là giá trị giả định. Muốn khớp với màu thật phải pha thử, đo lại rồi chỉnh các số này. Phần \textbf{số gam} không phụ thuộc vào ước lượng đó.
+\subsection{Độ tin cậy và cách đo màu thật}
+Màu trên web là \textbf{ước lượng}. Mã RGB của xanh trời lấy từ ảnh sản phẩm; mã của hồng, vàng và cả ba hệ số tán xạ là giá trị giả định. Vì chưa có số đo, 16 giá trị phản xạ của mỗi màu được suy ngược từ mã RGB, bằng cách chọn đường cong trơn nhất cho ra đúng mã đó (phương pháp Burns). Phần \textbf{số gam} không phụ thuộc vào các ước lượng này.
+
+Khi có màu thật, cần làm các bước sau:
+\begin{enumerate}
+\item Quét từng màu lên giấy trắng, đủ dày để không lộ nền, để khô.
+\item Đo độ phản xạ bằng máy đo quang phổ rồi điền vào \code{REFLECTANCE}. Không có máy thì chụp ảnh cạnh tờ giấy trắng, cân bằng trắng, lấy mã RGB rồi suy ngược như hiện nay, kém chính xác hơn.
+\item Cân 10 g hồng và 10 g vàng, trộn, để khô, đo màu. So với màu tính ở tỉ lệ 50 : 50 rồi chỉnh \code{SCATTER} của hồng đến khi khớp. Làm tương tự với xanh trời; vàng giữ bằng 1 để làm mốc.
+\item Pha thử vài tỉ lệ khác, ví dụ 30 : 70, để kiểm tra lại.
+\end{enumerate}
 
 \chapter{Dashboard}
 \section{Giao diện}
