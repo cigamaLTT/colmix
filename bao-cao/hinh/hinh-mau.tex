@@ -1,0 +1,46 @@
+% Hình minh họa phần trộn màu, dùng chung cho slides và báo cáo.
+\definecolor{cam}{HTML}{F18A44}
+\definecolor{chuy}{HTML}{6B6B6B}
+\input{\thumucmau dai-mau.tex}
+\foreach \x/\c in {400/6A1B9A,420/5E22B5,440/3F35D0,460/1F5BE0,480/0A8FDC,500/00A890,520/18AE3A,540/55BB1C,560/98C60E,580/E0C800,600/F59A00,620/F06010,640/E23418,660/CC1F1C,680/B0181A,700/961418}{\xglobal\definecolor{song\x}{HTML}{\c}}
+\pgfplotsset{
+  pho/.style={xmin=395, xmax=705, ymin=-0.11, ymax=1, axis lines=left, ytick={0,0.5,1}, yticklabels={0,{0,5},1},
+    xtick={400,500,600,700}, xlabel={bước sóng (nm)}, ylabel={độ phản xạ $R$}, ymajorgrids, grid style={black!10},
+    tick label style={font=\scriptsize}, label style={font=\scriptsize}, clip=false},
+  duong/.style={line width=1.8pt, smooth, no marks}}
+% Dải màu của ánh sáng, nằm sát trục ngang
+\newcommand{\caucvong}{%
+  \foreach \x/\c in {400/6A1B9A,420/5E22B5,440/3F35D0,460/1F5BE0,480/0A8FDC,500/00A890,520/18AE3A,540/55BB1C,560/98C60E,580/E0C800,600/F59A00,620/F06010,640/E23418,660/CC1F1C,680/B0181A,700/961418}{%
+    \edef\ve{\noexpand\fill[song\x] (axis cs:\the\numexpr\x-5\relax,-0.1) rectangle (axis cs:\ifnum\x=700 705\else\the\numexpr\x+15\relax\fi,-0.025);}\ve}}
+% #1 rộng, #2 cao
+\newcommand{\hinhbalo}[2]{\begin{tikzpicture}\begin{axis}[pho, width=#1, height=#2]
+  \caucvong
+  \addplot[duong, pc] table[x=nm, y=t] {\thumucmau tron-mau.dat};
+  \addplot[duong, pm] table[x=nm, y=h] {\thumucmau tron-mau.dat};
+  \addplot[duong, py!88!black] table[x=nm, y=v] {\thumucmau tron-mau.dat};
+  \node[font=\scriptsize\bfseries, text=pc, anchor=south] at (axis cs:437,0.44) {xanh trời};
+  \node[font=\scriptsize\bfseries, text=pm, anchor=north west] at (axis cs:618,0.60) {hồng};
+  \node[font=\scriptsize\bfseries, text=py!60!black, anchor=south] at (axis cs:555,0.86) {vàng};
+\end{axis}\end{tikzpicture}}
+\newcommand{\hinhracam}[2]{\begin{tikzpicture}\begin{axis}[pho, width=#1, height=#2]
+  \caucvong
+  \draw[black!45, dashed] (axis cs:500,0) -- (axis cs:500,0.92);
+  \addplot[duong, pm] table[x=nm, y=h] {\thumucmau tron-mau.dat};
+  \addplot[duong, py!88!black] table[x=nm, y=v] {\thumucmau tron-mau.dat};
+  \addplot[duong, cam, line width=3pt] table[x=nm, y=cam] {\thumucmau tron-mau.dat};
+  \fill[cam, draw=white, line width=0.8pt] (axis cs:500,0.197) circle[radius=3pt];
+  \node[font=\scriptsize, text=chuy, anchor=south] at (axis cs:500,0.92) {500 nm};
+  \node[font=\scriptsize\bfseries, text=py!60!black, anchor=south] at (axis cs:555,0.86) {vàng};
+  \node[font=\scriptsize\bfseries, text=pm, anchor=north west] at (axis cs:618,0.60) {hồng};
+  \node[font=\scriptsize\bfseries, text=cam!85!black, anchor=east] at (axis cs:581,0.53) {cam};
+\end{axis}\end{tikzpicture}}
+% Đóng góp của từng bước sóng vào một kênh. #1 rộng, #2 cao, #3 cột dữ liệu, #4 màu, #5 tiêu đề
+\newcommand{\hinhkenh}[5]{\begin{tikzpicture}\begin{axis}[width=#1, height=#2, ybar, bar width=0.034*#1, xmin=388, xmax=712, ymin=-0.06, ymax=0.31,
+    axis x line=middle, axis y line=left, axis line style={-}, xtick=\empty, ytick={0,0.1,0.2,0.3}, yticklabels={0,{0,1},{0,2},{0,3}},
+    tick label style={font=\scriptsize}, title={#5}, title style={font=\footnotesize\bfseries, yshift=-4pt}, clip=false]
+  \addplot[fill=#4, draw=none] table[x=nm, y=#3] {\thumucmau tron-mau.dat};
+  \node[font=\tiny, text=chuy] at (axis cs:410,-0.085) {400 nm};
+  \node[font=\tiny, text=chuy] at (axis cs:690,-0.085) {700 nm};
+\end{axis}\end{tikzpicture}}
+% Một dải 11 ô. #1 lệnh dải, #2 rộng mỗi ô, #3 cao
+\newcommand{\motdai}[3]{\begin{tikzpicture}[x=#2, y=#3]#1\end{tikzpicture}}
