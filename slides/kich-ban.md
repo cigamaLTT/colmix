@@ -51,15 +51,15 @@ Tiếp theo bạn Tuấn Anh trình bày phần máy và firmware. **[→]**
 
 **13. Từ màu ra số gam.** Mỗi điểm trên đĩa màu là một tỉ lệ ba màu. Nhân với cỡ mẻ thì ra số gam. Đĩa chỉ có những màu máy pha được. **[→]**
 
-**14. Màu nào thì phản xạ ánh sáng nấy.** Độ phản xạ R là phần ánh sáng dội lại mắt. Đường màu vàng: ánh sáng tím chỉ dội 5%, ánh sáng đỏ dội 85%, nên mắt thấy màu vàng. **[→]**
+**14. Màu nào thì phản xạ ánh sáng nấy.** Độ phản xạ R là phần ánh sáng dội lại mắt. Đường màu vàng: ánh sáng tím chỉ dội 5%, ánh sáng đỏ dội 89%, nên mắt thấy màu vàng. **[→]**
 
-**15. Trộn ở một bước sóng.** Ví dụ trộn 30 hồng với 70 vàng, xét ánh sáng 500 nm. R không cộng được khi trộn, nên em đổi sang K/S là hấp thụ trên tán xạ. Trộn theo lượng từng màu ra 1,64, rồi đổi ngược lại được R của màu cam là 0,20. **[→]**
+**15. Trộn ở một bước sóng.** Ví dụ trộn 30 hồng với 70 vàng, xét ánh sáng 500 nm. R không cộng được khi trộn, nên em đổi sang K/S là hấp thụ trên tán xạ. Trộn theo lượng từng màu ra 1,60, rồi đổi ngược lại được R của màu cam là 0,20. **[→]**
 
 **16. Đủ 16 bước sóng.** Làm như vậy cho 16 bước sóng thì được đường màu cam. Vùng lam và lục bị hút nhiều, vùng đỏ dội hơn 80%, nên mắt thấy màu cam. **[→]**
 
-**17. Ra mã RGB.** Mỗi bước sóng góp vào ba kênh đỏ, lục, lam theo chuẩn CIE 1931. Cộng lại rồi đổi sang thang sRGB thì ra 241, 138, 68. **[→]**
+**17. Ra mã RGB.** Mỗi bước sóng góp vào ba kênh đỏ, lục, lam theo chuẩn CIE 1931. Cộng lại rồi đổi sang thang sRGB thì ra 245, 138, 63. **[→]**
 
-**18. Đổi tỉ lệ.** Đây là màu tính được khi trộn từng cặp. Dải cuối chỉ lấy trung bình RGB nên bị xám, đục hơn. Các màu này là ước lượng, còn số gam bơm thì không phụ thuộc vào đây. **[→]**
+**18. Đổi tỉ lệ.** Đây là màu tính được khi trộn từng cặp. Dải cuối chỉ lấy trung bình RGB nên nhạt, kém rực hơn. Các màu này là ước lượng, còn số gam bơm thì không phụ thuộc vào đây. **[→]**
 
 **19. Quy trình.** Máy kiểm tra mức màu, trừ bì, bơm lần lượt từng màu rồi khuấy. Phải bơm lần lượt vì chỉ có một cân. **[→]**
 
@@ -139,7 +139,7 @@ Bấm sang trang cuối: **Phần trình bày của nhóm em đến đây là h�
 | Sao cần FreeRTOS, sao chia hai lõi? | Để mạng chậm không làm bơm tắt trễ. | 20 |
 | Hai task cùng sửa một biến thì sao? | Lệnh đi qua hàng đợi, danh sách có mutex. Số cân chỉ do sensorTask ghi, task khác chỉ đọc. | 21 |
 | R, K, S là gì? | R là phần ánh sáng dội lại. K là độ hấp thụ, S là độ tán xạ của màu vẽ. | 14, 15 |
-| Sao không lấy trung bình RGB? | RGB tả ánh sáng phát ra, còn màu vẽ hút ánh sáng. Lấy trung bình thì màu bị xám, đục. | 18 |
+| Sao không lấy trung bình RGB? | RGB tả ánh sáng phát ra, còn màu vẽ hút ánh sáng. Lấy trung bình thì màu nhạt, kém rực. | 18 |
 | Có màu thật thì đo thế nào? | Quét mẫu, để khô, đo R bằng máy đo quang phổ, rồi pha thử vài tỉ lệ đã cân để chỉnh hệ số tán xạ. | 18 |
 | Có pha được mọi màu RGB không? | Không, chỉ những màu trộn được từ ba lọ này. | 13 |
 | Màu trên web có đúng màu thật không? | Gần đúng. Số liệu ba màu là ước lượng, muốn chuẩn phải pha thử rồi đo. | 18 |
