@@ -12,7 +12,7 @@ const LEFT = (250 - (3 * CELL + 4 * T)) / 2;
 const DIVIDER = 150 - T - CELL;
 const SLOT = [0, 1, 2].map((i) => LEFT + T + CELL / 2 + i * (CELL + T)); // tâm từng ngăn
 const PUMP = [55, 125, 195];
-const COLORS = [0x3774ae, 0xcd1e62, 0xfade28]; // xanh trời, hồng cánh sen, vàng chanh
+const COLORS = [0x008bc6, 0xd41478, 0xffe114]; // C (xanh lơ), M (hồng), Y (vàng), giống PAINTS trong pha-mau.js
 const BOTTLE = 140; // chiều cao màu khi chai đầy
 const TRAY = [125, -127];
 const TRAY_FLOOR = 24;

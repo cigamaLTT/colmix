@@ -10,14 +10,14 @@ import (
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
-// MixCommand là lệnh pha gửi xuống ESP32. T (xanh trời), H (hồng), V (vàng) tính bằng phần trăm.
+// MixCommand là lệnh pha gửi xuống ESP32. C (xanh lơ), M (hồng), Y (vàng) tính bằng phần trăm.
 type MixCommand struct {
 	CommandID string  `json:"commandId"`
 	Action    string  `json:"action"`
 	Label     string  `json:"label"`
-	T         float64 `json:"t"`
-	H         float64 `json:"h"`
-	V         float64 `json:"v"`
+	C         float64 `json:"c"`
+	M         float64 `json:"m"`
+	Y         float64 `json:"y"`
 	TotalGram float64 `json:"totalGram"`
 }
 

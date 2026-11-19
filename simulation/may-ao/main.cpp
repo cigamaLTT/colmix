@@ -34,7 +34,7 @@ void drainBottles() {
 const char *HELP =
     "\nGõ lệnh rồi Enter:\n"
     "  nghet 1     ống bị nghẹt        nghet 0     hết nghẹt\n"
-    "  vang 19     vàng gần cạn        vang 5      vàng gần đầy (cũng có: troi, hong)\n"
+    "  vang 19     vàng gần cạn        vang 5      vàng gần đầy (cũng có: xanh, hong)\n"
     "  wifi 0      rút mạng            wifi 1      có mạng lại\n"
     "  Ctrl+C      tắt máy\n";
 
@@ -55,7 +55,7 @@ int main() {
     if (!(words >> name)) continue;
     if (!(words >> value)) puts(HELP);
     else if (name == "nghet") pinv[CLOG_SWITCH] = value;
-    else if (name == "troi") cm[0] = value;
+    else if (name == "xanh") cm[0] = value;
     else if (name == "hong") cm[1] = value;
     else if (name == "vang") cm[2] = value;
     else if (name == "wifi") wifiUp = value;

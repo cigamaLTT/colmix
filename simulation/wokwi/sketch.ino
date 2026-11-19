@@ -2,7 +2,7 @@
   MÁY PHA MÀU IoT - ESP32 (Arduino + FreeRTOS), bản mô phỏng Wokwi
 
   Quy trình một mẻ:
-    kiểm tra mức màu -> trừ bì -> bơm T -> bơm H -> bơm V -> khuấy -> xong
+    kiểm tra mức màu -> trừ bì -> bơm C -> bơm M -> bơm Y -> khuấy -> xong
   Cân tự biết chưa có khay, khay trống, hay khay còn màu. Chỉ khay trống mới pha được.
 
   Có 3 task chạy song song, cộng với loop():
@@ -35,7 +35,7 @@ const char *MQTT_USER = nullptr;  // broker công cộng không cần tài kho�
 const char *MQTT_PASS = nullptr;
 #define TOPIC "phamau-k7q2x9/01"  // phải trùng với TOPIC của server
 
-// Mảng 3 phần tử luôn theo thứ tự: T (xanh trời), H (hồng cánh sen), V (vàng chanh)
+// Mảng 3 phần tử luôn theo thứ tự: C (xanh lơ), M (hồng), Y (vàng)
 const int PUMP_PIN[3] = {25, 27, 32};
 const int TRIG_PIN[3] = {16, 17, 18};
 const int ECHO_PIN[3] = {34, 35, 36};
@@ -310,9 +310,9 @@ void sensorTask(void *) {
 // ==================== 5. ĐIỀU KHIỂN ====================
 // Các hàm trả về bool: true = làm tiếp, false = dừng mẻ (bấm Dừng hoặc có lỗi).
 
-const char *const PUMP_STATE[3] = {"PUMP_T", "PUMP_H", "PUMP_V"};
-const char *const LOW_ERROR[3] = {"Thieu xanh troi", "Thieu mau hong", "Thieu mau vang"};
-const char *PAINT_NAME[3] = {"xanh trời", "hồng", "vàng"};
+const char *const PUMP_STATE[3] = {"PUMP_C", "PUMP_M", "PUMP_Y"};
+const char *const LOW_ERROR[3] = {"Thieu xanh lo", "Thieu mau hong", "Thieu mau vang"};
+const char *PAINT_NAME[3] = {"xanh lơ", "hồng", "vàng"};
 
 void setPump(int color, int speed) {
   pumpSpeed[color] = speed;
@@ -400,7 +400,7 @@ bool runJob() {
   state = "CHECK";
   if (!checkLevels()) return false;
 
-  logLine("Cảm biến mức: trời %d%%, hồng %d%%, vàng %d%%", level[0], level[1], level[2]);
+  logLine("Cảm biến mức: xanh lơ %d%%, hồng %d%%, vàng %d%%", level[0], level[1], level[2]);
 
   state = "TARE";
   if (!waitMs(1000)) return false;
@@ -422,7 +422,7 @@ void controlTask(void *) {
     xQueueReceive(commandQueue, &job, portMAX_DELAY);  // ngủ đến khi có lệnh
 
     setCpuFrequencyMhz(CPU_BUSY_MHZ);
-    logLine("Nhận lệnh pha %s: trời %.1f, hồng %.1f, vàng %.1f g", job.name, job.target[0], job.target[1], job.target[2]);
+    logLine("Nhận lệnh pha %s: xanh lơ %.1f, hồng %.1f, vàng %.1f g", job.name, job.target[0], job.target[1], job.target[2]);
     for (int i = 0; i < 3; i++) pumped[i] = 0;
     errorText = "";
     stopRequested = false;
@@ -436,7 +436,7 @@ void controlTask(void *) {
     else if (errorText[0] != '\0') state = "ERROR";
     else state = "STOPPED";
 
-    logLine("Tắt hết động cơ. %s %s: trời %.1f, hồng %.1f, vàng %.1f g %s", job.name, state, (float)pumped[0], (float)pumped[1], (float)pumped[2], errorText);
+    logLine("Tắt hết động cơ. %s %s: xanh lơ %.1f, hồng %.1f, vàng %.1f g %s", job.name, state, (float)pumped[0], (float)pumped[1], (float)pumped[2], errorText);
     saveJobEnd();
     setCpuFrequencyMhz(CPU_IDLE_MHZ);
   }
@@ -461,10 +461,10 @@ void handleMix(JsonDocument &doc) {
   if (strcmp(command.id, job.id) == 0) return;  // MQTT QoS 1 có thể gửi trùng
 
   float total = doc["totalGram"];
-  float t = doc["t"], h = doc["h"], v = doc["v"];  // phần trăm
-  command.target[0] = total * t / 100;
-  command.target[1] = total * h / 100;
-  command.target[2] = total * v / 100;
+  float c = doc["c"], m = doc["m"], y = doc["y"];  // phần trăm
+  command.target[0] = total * c / 100;
+  command.target[1] = total * m / 100;
+  command.target[2] = total * y / 100;
   startJob(command);
 }
 
@@ -644,7 +644,7 @@ void updateLcd() {
   if (!busy && trayMissing()) line = "Chua dat khay";
   printLine(1, line);
 
-  snprintf(text, sizeof(text), "T%.0f H%.0f V%.0f g", pumped[0], pumped[1], pumped[2]);
+  snprintf(text, sizeof(text), "C%.0f M%.0f Y%.0f g", pumped[0], pumped[1], pumped[2]);
   printLine(2, text);
 
   snprintf(text, sizeof(text), "Muc %d/%d/%d%%", level[0], level[1], level[2]);

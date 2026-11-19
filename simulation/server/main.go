@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	store, err := openStore(env("DB", "gouache-thv.db"))
+	store, err := openStore(env("DB", "gouache-cmy.db"))
 	if err != nil {
 		log.Fatal(err)
 	}

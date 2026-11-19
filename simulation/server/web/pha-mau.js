@@ -1,28 +1,28 @@
-// Tính màu khi trộn ba màu gouache CHINJOO: xanh trời (035), hồng cánh sen, vàng chanh.
-// Mảng 3 phần tử trong cả dự án luôn theo thứ tự này: T (trời), H (hồng), V (vàng).
+// Tính màu khi trộn ba màu gốc C, M, Y (cyan, magenta, yellow): xanh lơ, hồng, vàng.
+// Mảng 3 phần tử trong cả dự án luôn theo thứ tự C, M, Y.
 //
 // Gouache là màu đục: ánh sáng vừa bị hút (K) vừa bị tán xạ (S). Lý thuyết Kubelka-Munk (1931)
 // cho biết K/S của từng màu theo độ phản xạ R, rồi cộng được theo lượng màu:
 //   K/S = (1 - R)² / 2R        R = 1 + K/S - √((K/S)² + 2·K/S)
 // Phải tính riêng ở từng bước sóng thì trộn mới ra màu giống thật.
 //
-// Hãng không công bố số đo. Xanh trời lấy từ ảnh sản phẩm; hồng cánh sen và vàng chanh là
-// giá trị ước lượng vì chưa có lọ. Có lọ thật thì đo lại PAINTS rồi tính lại REFLECTANCE.
+// PAINTS là mã RGB của từng lọ. Đây là giá trị ước lượng, chưa đo trên lọ thật.
+// Đo được thì sửa PAINTS, chạy  node simulation/tinh-phan-xa.js  rồi chép REFLECTANCE và SCATTER vào đây.
 const PAINTS = [
-  [55, 116, 174],
-  [205, 30, 98],
-  [250, 222, 40],
+  [0, 139, 198],
+  [212, 20, 120],
+  [255, 225, 20],
 ];
 
 // Độ phản xạ của từng màu ở 400, 420, ..., 700 nm: đường trơn nhất cho đúng màu ở trên (Burns 2017)
 const REFLECTANCE = [
-  [0.429, 0.4283, 0.4209, 0.395, 0.3474, 0.2889, 0.2292, 0.1758, 0.1347, 0.1071, 0.0908, 0.0825, 0.0792, 0.0781, 0.0779, 0.0778],
-  [0.1962, 0.1928, 0.1636, 0.1017, 0.0552, 0.0333, 0.0252, 0.0268, 0.0426, 0.1054, 0.3367, 0.6381, 0.7545, 0.7871, 0.795, 0.7964],
-  [0.0548, 0.0553, 0.0609, 0.0857, 0.1655, 0.3614, 0.6159, 0.7667, 0.8281, 0.8486, 0.8521, 0.8506, 0.8491, 0.8485, 0.8483, 0.8483],
+  [0.5502, 0.5498, 0.5459, 0.5297, 0.4927, 0.4333, 0.3522, 0.2586, 0.1787, 0.1263, 0.0977, 0.0842, 0.079, 0.0773, 0.0768, 0.0768],
+  [0.3148, 0.3086, 0.2547, 0.1421, 0.0668, 0.036, 0.0255, 0.0264, 0.0423, 0.1098, 0.3732, 0.6847, 0.7915, 0.8202, 0.8271, 0.8283],
+  [0.0468, 0.0473, 0.0524, 0.075, 0.1517, 0.357, 0.6353, 0.7935, 0.8562, 0.8792, 0.8863, 0.8879, 0.888, 0.8879, 0.8879, 0.8879],
 ];
-// Độ tán xạ so với vàng chanh. Màu càng sáng thì tán xạ càng mạnh.
+// Độ tán xạ so với vàng. Màu càng sáng thì tán xạ càng mạnh.
 // Đây là giả định (lấy theo độ sáng), muốn chính xác phải pha thử rồi chỉnh.
-const SCATTER = [0.225, 0.203, 1];
+const SCATTER = [0.3, 0.211, 1];
 // Từ độ phản xạ đổi ra đỏ, lục, lam dưới ánh sáng ban ngày D65 (CIE 1931)
 const TO_RGB = [
   [0.0025, 0.01997, 0.03894, 0.00214, -0.0651, -0.12965, -0.17613, -0.10119, 0.07727, 0.2848, 0.40807, 0.35316, 0.18868, 0.07155, 0.02037, 0.00464],

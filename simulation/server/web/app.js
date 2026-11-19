@@ -9,16 +9,16 @@
 
 // ==================== 1. HẰNG SỐ VÀ HÀM NHỎ ====================
 
-// Mảng 3 phần tử luôn theo thứ tự: T (xanh trời), H (hồng cánh sen), V (vàng chanh).
+// Mảng 3 phần tử luôn theo thứ tự: C (xanh lơ), M (hồng), Y (vàng).
 // Số đo ba màu và cách tính màu khi trộn (PAINTS, mixColor) nằm trong pha-mau.js.
-const NAMES = ['Xanh trời', 'Hồng', 'Vàng'];
+const NAMES = ['Xanh lơ', 'Hồng', 'Vàng'];
 const STATES = {
   IDLE: 'Sẵn sàng',
   CHECK: 'Kiểm tra mức màu',
   TARE: 'Trừ bì',
-  PUMP_T: 'Đang bơm xanh trời',
-  PUMP_H: 'Đang bơm hồng',
-  PUMP_V: 'Đang bơm vàng',
+  PUMP_C: 'Đang bơm xanh lơ',
+  PUMP_M: 'Đang bơm hồng',
+  PUMP_Y: 'Đang bơm vàng',
   SETTLE: 'Chờ cân ổn định',
   STIR: 'Đang khuấy',
   DONE: 'Hoàn thành',
@@ -27,13 +27,13 @@ const STATES = {
   POWER_LOSS: 'Mất điện giữa mẻ',
 };
 const ERRORS = {
-  'Thieu xanh troi': 'Thiếu xanh trời',
+  'Thieu xanh lo': 'Thiếu xanh lơ',
   'Thieu mau hong': 'Thiếu hồng',
   'Thieu mau vang': 'Thiếu vàng',
   'Nghet ong/het mau': 'Nghẹt ống hoặc hết màu',
   'Khay bi nhac ra': 'Khay bị nhấc ra',
 };
-const PUMP_STATES = ['PUMP_T', 'PUMP_H', 'PUMP_V'];
+const PUMP_STATES = ['PUMP_C', 'PUMP_M', 'PUMP_Y'];
 const REST_STATES = ['IDLE', 'DONE', 'STOPPED', 'ERROR'];
 
 // Hai số này phải giống trong sketch.ino, để báo thiếu màu trước khi bấm pha
@@ -99,10 +99,10 @@ const HUES = [
   { name: 'cam', ratio: [0, 30, 70] },
   { name: 'vàng', ratio: [0, 0, 100] },
   { name: 'xanh lá', ratio: [65, 0, 35] },
-  { name: 'xanh dương', ratio: [100, 0, 0] },
+  { name: 'xanh lơ', ratio: [100, 0, 0] },
   { name: 'tím', ratio: [60, 40, 0] },
 ];
-const GREY = [72, 17, 11]; // tỉ lệ trộn ra màu xám, tìm bằng mixColor
+const GREY = [64, 24, 12]; // tỉ lệ trộn ra màu xám, tìm bằng mixColor
 
 const blend = (a, b, share) => a.map((v, i) => v * (1 - share) + b[i] * share);
 
@@ -287,12 +287,12 @@ function fullName(label) {
 
 async function loadRecipes() {
   recipes = await api('GET', 'recipes');
-  const tiles = recipes.map(({ name, t, h, v }) => {
+  const tiles = recipes.map(({ name, c, m, y }) => {
     const tile = newButton('');
     tile.title = name;
     tile.ariaLabel = name;
-    tile.style.background = css(rgbOf(fromRatio([t, h, v])));
-    tile.onclick = () => selectColor(name, [t, h, v]);
+    tile.style.background = css(rgbOf(fromRatio([c, m, y])));
+    tile.onclick = () => selectColor(name, [c, m, y]);
     return tile;
   });
   if (tiles.length === 0) tiles.push(el('p', '', 'Chưa có màu nào.'));
@@ -320,7 +320,7 @@ $('naming').onsubmit = async (event) => {
     return;
   }
   const ratio = recipeOf(color);
-  await api('POST', 'recipes', { name, t: ratio[0], h: ratio[1], v: ratio[2] });
+  await api('POST', 'recipes', { name, c: ratio[0], m: ratio[1], y: ratio[2] });
   openNaming(false);
   selectColor(name, ratio);
   loadRecipes();
@@ -405,8 +405,8 @@ $('go').onclick = async () => {
     message = 'Máy chưa trả lời, hãy bấm lại.';
     render();
   }, 8000);
-  const [t, h, v] = recipeOf(color);
-  await api('POST', 'mix', { label: removeAccents(color.name ?? CUSTOM), t, h, v, totalGram: gram });
+  const [c, m, y] = recipeOf(color);
+  await api('POST', 'mix', { label: removeAccents(color.name ?? CUSTOM), c, m, y, totalGram: gram });
 };
 $('other').onclick = () => {
   showJob = false;
@@ -479,7 +479,7 @@ function pressButton(name) {
   if (name === 'next' && !mixing && !sending && recipes.length) {
     const next = recipes[(recipes.findIndex((recipe) => recipe.name === color.name) + 1) % recipes.length];
     showJob = false;
-    selectColor(next.name, [next.t, next.h, next.v]);
+    selectColor(next.name, [next.c, next.m, next.y]);
   }
 }
 
@@ -539,7 +539,7 @@ function renderMachine() {
   machine.writeLcd([
     `${name.slice(0, 11).padEnd(11)} ${online ? 'ONLINE' : 'OFFLINE'}`,
     status.tray === 'MISSING' ? 'Chua dat khay' : status.error || (status.tray === 'DIRTY' && !isMixing() ? 'Khay con mau' : status.state),
-    `T${gram[0].toFixed(0)} H${gram[1].toFixed(0)} V${gram[2].toFixed(0)} g`,
+    `C${gram[0].toFixed(0)} M${gram[1].toFixed(0)} Y${gram[2].toFixed(0)} g`,
     `Muc ${status.level.join('/')}%`,
   ]);
 }
