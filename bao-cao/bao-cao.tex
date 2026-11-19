@@ -17,7 +17,7 @@
 \hypersetup{pdftitle={Báo cáo bài tập lớn: Máy pha màu IoT},pdfauthor={Nhóm TankSchordinger}}
 
 \definecolor{hust}{HTML}{B5121B}
-\definecolor{pc}{HTML}{3774AE}\definecolor{pm}{HTML}{CD1E62}\definecolor{py}{HTML}{FADE28}
+\definecolor{pc}{HTML}{008BC6}\definecolor{pm}{HTML}{D41478}\definecolor{py}{HTML}{FFE114}
 \definecolor{nen}{HTML}{F5F5F3}\definecolor{xam}{HTML}{6B6B6B}
 
 \onehalfspacing
@@ -68,7 +68,7 @@ Lê Thành Trung & 202400076\\ Trần Tuấn Anh & 202416124\\ Nguyễn Tuấn L
 \pagenumbering{roman}
 \chapter*{Tóm tắt}
 \addcontentsline{toc}{chapter}{Tóm tắt}
-Máy pha màu IoT nhận một màu người dùng chọn trên web, đổi màu đó thành số gam của ba màu gốc (xanh trời, hồng, vàng), rồi tự bơm từng màu vào khay theo số cân đo được và khuấy đều. Trạng thái được cập nhật liên tục lên web, kết quả mỗi mẻ được lưu vào cơ sở dữ liệu.
+Máy pha màu IoT nhận một màu người dùng chọn trên web, đổi màu đó thành số gam của ba màu gốc C, M, Y (xanh lơ, hồng, vàng), rồi tự bơm từng màu vào khay theo số cân đo được và khuấy đều. Trạng thái được cập nhật liên tục lên web, kết quả mỗi mẻ được lưu vào cơ sở dữ liệu.
 
 Hệ thống gồm bốn phần: firmware ESP32 viết bằng C++ trên FreeRTOS, MQTT broker có tài khoản và phân quyền, server viết bằng Go với cơ sở dữ liệu SQLite, và dashboard viết bằng HTML, CSS, JavaScript.
 

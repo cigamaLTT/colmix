@@ -2,7 +2,7 @@
 Các phép thử chạy ngày 25/12/2026 trên bản mô phỏng ở máy tính. Mỗi nhóm phép thử dùng một bản riêng với broker, server và cơ sở dữ liệu riêng. Lệnh gửi qua REST API, kết quả đọc lại từ cơ sở dữ liệu.
 
 \section{Độ chính xác}
-\begin{longtable}{@{}lrlllr@{}}\toprule Màu & Cỡ & Cần T / H / V (g) & Được T / H / V (g) & Lệch lớn nhất & Thời gian\\ \midrule\endhead
+\begin{longtable}{@{}lrlllr@{}}\toprule Màu & Cỡ & Cần C / M / Y (g) & Được C / M / Y (g) & Lệch lớn nhất & Thời gian\\ \midrule\endhead
 Cam & 30 g & 0 / 9 / 21 & 0 / 8,8 / 20,8 & 0,2 g & 25,8 s\\
 Lục lam & 30 g & 25,5 / 0 / 4,5 & 25,3 / 0 / 4,3 & 0,2 g & 25,5 s\\
 Rêu & 30 g & 12 / 2,4 / 15,6 & 11,8 / 2,2 / 15,4 & 0,2 g & 28,0 s\\
@@ -18,7 +18,7 @@ Các số này cho thấy thuật toán đúng với mô hình dòng chảy gi�
 
 \begin{figure}[H]\centering\begin{tikzpicture}\begin{axis}[width=0.95\textwidth,height=5.6cm,xlabel={Thời gian (giây)},ylabel={Khối lượng màu trong khay (g)},xmin=0,xmax=36,ymin=0,ymax=110,axis lines=left,ymajorgrids,grid style={black!12},tick label style={font=\small},label style={font=\small},clip=false]
 \addplot[line width=1.6pt,hust] table[x=t,y=g]{hinh/can.dat};
-\node[font=\small,anchor=west] at (axis cs:5.6,26){bơm xanh trời 40 g};\node[font=\small,anchor=west] at (axis cs:11.9,60){bơm hồng 35 g};\node[font=\small,anchor=west] at (axis cs:17.6,88){bơm vàng 25 g};\node[font=\small] at (axis cs:28,105){khuấy 15 giây};
+\node[font=\small,anchor=west] at (axis cs:5.6,26){bơm xanh lơ 40 g};\node[font=\small,anchor=west] at (axis cs:11.9,60){bơm hồng 35 g};\node[font=\small,anchor=west] at (axis cs:17.6,88){bơm vàng 25 g};\node[font=\small] at (axis cs:28,105){khuấy 15 giây};
 \end{axis}\end{tikzpicture}\caption{Số cân ESP32 gửi về trong một mẻ Nâu 100 g. Các đoạn ngang là lúc chờ cân ổn định.}\end{figure}
 
 \section{Tình huống lỗi}
@@ -88,7 +88,7 @@ Mở \code{http://localhost:8080} và đăng nhập bằng tài khoản mà term
 
 \begin{tabular}{@{}L{4cm}L{10cm}@{}}\toprule Lệnh & Tác dụng\\ \midrule
 \code{nghet 1} / \code{nghet 0} & làm nghẹt ống / hết nghẹt\\
-\code{vang 19} / \code{vang 5} & vàng gần cạn / gần đầy (tương tự với \code{troi}, \code{hong})\\
+\code{vang 19} / \code{vang 5} & vàng gần cạn / gần đầy (tương tự với \code{xanh}, \code{hong})\\
 \code{wifi 0} / \code{wifi 1} & rút mạng / có mạng lại\\ \bottomrule\end{tabular}\par\vspace{8pt}
 
 Cấu hình server qua biến môi trường: \code{ADDR} (địa chỉ web), \code{PASSWORD} (mật khẩu web), \code{DB} (file dữ liệu), \code{TOPIC}, \code{MQTT_URL}, \code{MQTT_USER}, \code{MQTT_PASS}.
