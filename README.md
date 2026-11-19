@@ -2,7 +2,7 @@
 
 Bài tập lớn IT4735 – IoT và Ứng dụng, nhóm TankSchordinger.
 
-Chọn một màu trên web, ESP32 bơm ba màu gốc vào khay theo số gam cân được rồi khuấy đều. Phần pha màu hiện chạy bằng mô phỏng, chưa có máy thật.
+Chọn một màu trên web, ESP32 bơm ba màu gốc C, M, Y (xanh lơ, hồng, vàng) vào khay theo số gam cân được rồi khuấy đều. Phần pha màu hiện chạy bằng mô phỏng, chưa có máy thật.
 
 ![Dashboard](simulation/docs/dashboard.png)
 
@@ -37,7 +37,7 @@ cd bao-cao && latexmk -xelatex bao-cao.tex
 cd slides && latexmk -xelatex slides.tex
 ```
 
-Hình minh họa phần trộn màu lấy số từ `pha-mau.js`. Sửa file đó thì chạy `node slides/tao-hinh-mau.js` trước khi biên dịch lại.
+Số liệu ba màu nằm trong `simulation/server/web/pha-mau.js`. Đo lại màu thì sửa `PAINTS`, chạy `node simulation/tinh-phan-xa.js` để tính các số còn lại, rồi chạy `node slides/tao-hinh-mau.js` để tạo lại hình trong slide và báo cáo.
 
 Các lệnh trong `phan-cung/` chạy từ chính thư mục đó, ví dụ `./check.sh build`. Lần đầu cần cài Arduino core cho ESP32:
 

@@ -1,6 +1,6 @@
 # Máy pha màu IoT – bản mô phỏng
 
-Máy tự pha màu từ 3 lọ gouache CHINJOO: xanh trời (T), hồng cánh sen (H), vàng chanh (V). Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. ESP32 chạy mô phỏng trên Wokwi nên không cần phần cứng.
+Máy tự pha màu từ 3 lọ màu C, M, Y: xanh lơ (C), hồng (M), vàng (Y). Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. ESP32 chạy mô phỏng trên Wokwi nên không cần phần cứng.
 
 | Dashboard | Mạch trên Wokwi |
 |---|---|
@@ -62,7 +62,7 @@ Phải giữ tab Wokwi hiển thị, vì trình duyệt làm chậm tab chạy n
 
 ## Kịch bản demo
 
-1. Chọn **Cam**, cỡ **30** g, bấm **Pha 30 g Cam**: kiểm tra mức → trừ bì → bơm H 9 g → bơm V 21 g → khuấy → xong.
+1. Chọn **Cam**, cỡ **30** g, bấm **Pha 30 g Cam**: kiểm tra mức → trừ bì → bơm M 9 g → bơm Y 21 g → khuấy → xong.
 2. Dưới hình máy, bấm **Nhấc khay**, **Đổ màu đi**, **Đặt khay lại** (thay cho tay người): cân tự thấy khay trống và mở khóa nút Pha. Pha mẻ nữa rồi bấm **Dừng** (trên web hoặc nút đỏ): mọi động cơ tắt.
 3. Bấm vào cảm biến ngăn vàng, kéo khoảng cách lên 19 cm: web báo "Không đủ vàng" và khóa nút Pha.
 4. Trả cảm biến về 5 cm, gạt công tắc "nghẹt ống", đổ khay, pha lại: sau khoảng 3 giây báo lỗi và tắt bơm.
@@ -74,7 +74,7 @@ Tiền tố `phamau-k7q2x9/01`. Đổi thì sửa cả `TOPIC` trong `sketch.ino
 
 | Topic | Hướng | QoS | Nội dung |
 |---|---|---|---|
-| `/cmd` | server → ESP32 | 1 | `{"commandId","action":"mix","label","t","h","v","totalGram"}` hoặc `{"action":"stop"}` hoặc `{"action":"tray","step":"lift"/"pour"/"place"}` (chỉ trong mô phỏng, thay tay người) hoặc `{"action":"ack","commandId"}` |
+| `/cmd` | server → ESP32 | 1 | `{"commandId","action":"mix","label","c","m","y","totalGram"}` hoặc `{"action":"stop"}` hoặc `{"action":"tray","step":"lift"/"pour"/"place"}` (chỉ trong mô phỏng, thay tay người) hoặc `{"action":"ack","commandId"}` |
 | `/telemetry` | ESP32 → server | 0 | trạng thái, số gam, mức màu, mỗi 0,5 giây khi pha, 5 giây khi rảnh, và ngay khi đổi trạng thái |
 | `/result` | ESP32 → server | 0, gửi lại mỗi 3 giây đến khi có `ack` | kết quả khi mẻ kết thúc |
 | `/status` | ESP32 / broker | retained, Last Will QoS 1 | `online` / `offline` |
