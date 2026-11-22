@@ -1,4 +1,4 @@
-# Máy pha màu IoT
+# COLMIX: máy pha màu IoT
 
 Bài tập lớn IT4735 – IoT và Ứng dụng, nhóm TankSchordinger.
 

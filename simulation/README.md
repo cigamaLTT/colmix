@@ -1,4 +1,4 @@
-# Máy pha màu IoT – bản mô phỏng
+# COLMIX: máy pha màu IoT, bản mô phỏng
 
 Máy tự pha màu từ 3 lọ màu C, M, Y: xanh lơ (C), hồng (M), vàng (Y). Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. ESP32 chạy mô phỏng trên Wokwi nên không cần phần cứng.
 
@@ -43,8 +43,8 @@ Lệnh này biên dịch đúng file `wokwi/sketch.ino` để chạy trên máy 
 **1. Server** (cần [Go](https://go.dev/dl/)):
 
 ```
-git clone https://github.com/cigamaLTT/may-pha-mau-iot.git
-cd may-pha-mau-iot/simulation/server
+git clone https://github.com/cigamaLTT/colmix.git
+cd colmix/simulation/server
 go run .
 ```
 
