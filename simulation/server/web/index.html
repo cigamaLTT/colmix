@@ -3,19 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Máy pha màu</title>
+    <title>COLMIX</title>
+    <meta name="theme-color" content="#476a58" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23476a58'/%3E%3Cpath d='M17 17v22a8 8 0 0 0 16 0V25a7 7 0 0 1 14 0v22M11 25h12m18 14h12' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="style.css" />
     <script type="importmap">{ "imports": { "three": "./three/three.module.min.js" } }</script>
   </head>
   <body>
-    <header>
+    <aside id="sidebar">
+      <a id="brand" href="#pha">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 9v15a6 6 0 0 0 12 0V16a5 5 0 0 1 10 0v15M5 15h8m14 10h8" /></svg>
+        <span>COLMIX<small>Máy pha màu IoT</small></span>
+      </a>
+      <nav aria-label="Các phần của trang">
+        <a href="#pha"><svg viewBox="0 0 24 24"><path d="M12 3S5 10.2 5 15a7 7 0 0 0 14 0c0-4.8-7-12-7-12Z" /></svg>Pha màu</a>
+        <a href="#nhatKy"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>Nhật ký</a>
+        <a href="#lichSu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>Lịch sử</a>
+      </nav>
+    </aside>
+
+    <header id="pha">
       <h1 id="state">Đang kết nối</h1>
-      <span id="online">Máy pha màu</span>
+      <span id="online">Đang kết nối</span>
     </header>
 
     <main>
       <!-- Bên phải: chọn màu, chọn cỡ, bấm pha. Đang pha thì chỗ này hiện tiến độ -->
-      <div id="panel">
+      <div id="panel" class="card">
         <div id="swap">
           <div id="choose">
             <div id="picker">
@@ -81,8 +95,16 @@
 
       <!-- Bên trái: máy đang làm gì -->
       <div id="live">
+        <!-- Số liệu lúc này -->
+        <div id="metrics">
+          <div class="card"><span>Trong khay</span><b id="mTray"></b></div>
+          <div class="card"><span>Mẻ hiện tại</span><b id="mTarget"></b></div>
+          <div class="card"><span>Đã bơm</span><b id="mPumped"></b><i id="mBar"></i></div>
+          <div class="card"><span>Mức màu</span><div id="mLevels"></div></div>
+        </div>
+
         <!-- Máy 3D, vẽ bằng may-hinh.js -->
-        <div id="machine">
+        <div id="machine" class="card">
           <div id="readings">
             <div id="scale" aria-live="polite"></div>
             <div id="levels"></div>
@@ -96,24 +118,26 @@
             <button type="button" id="place">Đặt khay lại</button>
           </div>
         </div>
+      </div>
 
-        <!-- Nhật ký: console của ESP32 và các tin MQTT chạy qua -->
-        <div id="consoles">
-          <section>
-            <h2>ESP32 console</h2>
-            <pre id="espLog" tabindex="0" aria-label="Nhật ký ESP32"></pre>
-          </section>
-          <section>
-            <h2>MQTT gửi đi: server → ESP32</h2>
-            <pre id="mqttDown" tabindex="0" aria-label="Tin MQTT gửi xuống ESP32"></pre>
-          </section>
-          <section>
-            <h2>MQTT nhận về: ESP32 → server</h2>
-            <pre id="mqttUp" tabindex="0" aria-label="Tin MQTT ESP32 gửi lên"></pre>
-          </section>
-        </div>
+      <!-- Nhật ký: console của ESP32 và các tin MQTT chạy qua -->
+      <div id="nhatKy">
+        <section class="card">
+          <h2>ESP32 console</h2>
+          <pre id="espLog" tabindex="0" aria-label="Nhật ký ESP32"></pre>
+        </section>
+        <section class="card">
+          <h2>MQTT gửi đi: server → ESP32</h2>
+          <pre id="mqttDown" tabindex="0" aria-label="Tin MQTT gửi xuống ESP32"></pre>
+        </section>
+        <section class="card">
+          <h2>MQTT nhận về: ESP32 → server</h2>
+          <pre id="mqttUp" tabindex="0" aria-label="Tin MQTT ESP32 gửi lên"></pre>
+        </section>
+      </div>
 
-        <div id="progress" hidden>
+      <div id="ketQua">
+        <div id="progress" class="card" hidden>
           <div id="grams"></div>
           <h2>Khối lượng trong khay</h2>
           <div id="chartBox">
@@ -122,8 +146,10 @@
           </div>
         </div>
 
-        <h2>Lịch sử pha</h2>
-        <div id="history"></div>
+        <section id="lichSu" class="card">
+          <h2>Lịch sử pha</h2>
+          <div id="history"></div>
+        </section>
       </div>
     </main>
 

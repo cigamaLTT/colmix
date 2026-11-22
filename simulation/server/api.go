@@ -93,7 +93,7 @@ func requireLogin(password string, next http.Handler) http.Handler {
 			if typed {
 				time.Sleep(time.Second) // chậm lại để khó dò mật khẩu
 			}
-			w.Header().Set("WWW-Authenticate", `Basic realm="May pha mau"`)
+			w.Header().Set("WWW-Authenticate", `Basic realm="COLMIX"`)
 			http.Error(w, "cần đăng nhập", http.StatusUnauthorized)
 			return
 		}

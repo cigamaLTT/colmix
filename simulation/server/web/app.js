@@ -1,5 +1,5 @@
 /*
-  Giao diện máy pha màu. Thứ tự trong file:
+  Giao diện COLMIX. Thứ tự trong file:
     1. Hằng số và hàm nhỏ     2. Đổi vị trí trên đĩa màu thành tỉ lệ pha
     3. Chọn màu               4. Màu đã lưu
     5. Chọn cỡ, bấm pha       6. Hình cái máy
@@ -492,6 +492,32 @@ const gramTexts = NAMES.map((name) => {
   return { value, bar };
 });
 
+// Thẻ "Mức màu": mỗi màu một thanh
+const levelBars = PAINTS.map((paint, i) => {
+  const box = el('div', '');
+  const bar = el('i', '');
+  const value = document.createTextNode('');
+  bar.style.color = css(paint);
+  box.title = NAMES[i];
+  box.append(bar, value);
+  $('mLevels').append(box);
+  return { value, bar };
+});
+
+function renderMetrics() {
+  const total = sum(status?.target ?? [0]);
+  const pumped = sum(status?.gram ?? [0]);
+  $('mTray').textContent =
+    !status ? '–' : status.tray === 'MISSING' ? 'Chưa có khay' : `${oneDigit(Math.max(0, status.trayGram))} g`;
+  $('mTarget').textContent = total ? `${fullName(status.label) ?? CUSTOM}, ${Math.round(total)} g` : 'Chưa có';
+  $('mPumped').textContent = total ? `${oneDigit(pumped)} g` : '–';
+  $('mBar').style.setProperty('--done', total ? Math.min(1, pumped / total) : 0);
+  levelBars.forEach(({ value, bar }, i) => {
+    value.data = status ? `${status.level[i]}%` : '–';
+    bar.style.setProperty('--done', (status?.level[i] ?? 0) / 100);
+  });
+}
+
 let paintInTray = 0; // gam màu trong khay, theo cân
 $('lift').onclick = () => api('POST', 'tray', { step: 'lift' });
 $('place').onclick = () => api('POST', 'tray', { step: 'place' });
@@ -513,7 +539,7 @@ function renderMachine() {
   });
 
   if (!machine) return;
-  if (!status) return machine.writeLcd(['May pha mau', 'Cho ESP32...']);
+  if (!status) return machine.writeLcd(['COLMIX', 'Cho ESP32...']);
   const { goal } = machine;
   goal.pump = online ? PUMP_STATES.indexOf(status.state) : -1;
   goal.flowing = Date.now() - lastRise < 1500;
@@ -704,6 +730,7 @@ function render() {
   renderState();
   renderPicker();
   renderRecipes();
+  renderMetrics();
   renderMachine();
   if (showJob) renderJob();
   $('choose').classList.toggle('off', showJob);

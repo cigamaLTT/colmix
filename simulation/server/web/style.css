@@ -1,9 +1,19 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fff, #161615);
-  --ink: light-dark(#111, #f3f3f0);
-  --line: light-dark(#c9c7c0, #4a4945);
-  --stage: light-dark(#cdcdcd, #333); /* xám trung tính, để mắt không bị màu nền làm lệch */
+  --page: light-dark(#f6f7f4, #151a17);
+  --bg: light-dark(#fff, #1e2521);
+  --ink: light-dark(#24332c, #e8eee9);
+  --muted: light-dark(#5f6b63, #a3afa7);
+  --line: light-dark(#dde2d8, #39443d);
+  --stage: light-dark(#f8faf5, #252d28);
+  --green: light-dark(#476a58, #8fbaa2); /* màu chính của COLMIX */
+  --on-green: light-dark(#fff, #14201a);
+  --soft: light-dark(#edf3ec, #2a372f);
+  --side: 212px; /* bề rộng menu bên trái */
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 76px;
 }
 * {
   box-sizing: border-box;
@@ -11,11 +21,13 @@
 }
 body {
   margin: 0;
-  padding: 12px max(16px, calc(50vw - 700px)) 40px;
-  background: var(--stage);
+  padding: 0 0 40px var(--side);
+  background: var(--page);
   color: var(--ink);
   font:
-    16px/1.4 system-ui,
+    16px/1.4 Inter,
+    'Be Vietnam Pro',
+    system-ui,
     sans-serif;
 }
 h1,
@@ -40,13 +52,13 @@ button {
   cursor: pointer;
 }
 button:hover:enabled {
-  border-color: var(--ink);
+  border-color: var(--green);
 }
 button:disabled {
   cursor: default;
 }
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--green);
   outline-offset: 2px;
 }
 [hidden] {
@@ -54,84 +66,291 @@ button:disabled {
 }
 
 /* ---------- Bố cục ---------- */
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+#sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  width: var(--side);
+  padding: 18px 14px;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+}
+#sidebar a {
+  color: inherit;
+  text-decoration: none;
+}
+#brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 6px;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+#brand svg {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 3px;
+  background: #476a58;
+  border-radius: 12px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+#brand small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+nav {
+  display: grid;
+  gap: 4px;
+  margin-top: 30px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 15px;
+}
+nav a:hover {
+  background: var(--soft);
+}
+nav svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  height: 48px;
+  height: 60px;
+  padding: 0 24px;
+  background: var(--page);
+  border-bottom: 1px solid var(--line);
 }
 #state {
-  font-size: clamp(22px, 4vw, 34px);
+  font-size: clamp(20px, 3vw, 27px);
+  letter-spacing: -0.5px;
   line-height: 1.1;
 }
 #online {
+  padding: 5px 13px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  font-size: 14px;
   white-space: nowrap;
 }
 #online::before {
   content: '';
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   margin-right: 8px;
-  border: 2px solid;
+  border: 2px solid #b3261e;
   border-radius: 50%;
 }
 #online.on::before {
-  background: currentColor;
+  background: var(--green);
+  border-color: var(--green);
 }
 main {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 20px clamp(16px, 3vw, 40px);
+  grid-template-columns: minmax(0, 1fr) 342px;
+  gap: 16px;
+  align-items: start;
+  max-width: 1500px;
+  margin: auto;
+  padding: 14px 24px 0;
+}
+#panel {
+  order: 1;
+}
+#nhatKy,
+#ketQua {
+  order: 2;
+  grid-column: 1 / -1;
+}
+/* Biểu đồ và lịch sử nằm cạnh nhau nếu đủ rộng */
+#ketQua {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 14px;
   align-items: start;
 }
-@media (min-width: 691px) {
-  main {
-    grid-template-columns: minmax(0, 1fr) 340px;
+#live {
+  display: grid;
+  gap: 14px;
+}
+
+/* Màn hình vừa: menu thu thành một hàng ở trên cùng */
+@media (max-width: 1100px) {
+  body {
+    padding-left: 0;
   }
-  #panel {
-    order: 1;
+  #sidebar {
+    position: static;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: auto;
+    padding: 8px 24px;
+    border: 0;
+  }
+  nav {
+    display: flex;
+    margin: 0;
   }
 }
 @media (max-width: 690px) {
   main {
     grid-template-columns: minmax(0, 1fr);
+    padding: 12px 12px 0;
+  }
+  #panel,
+  #nhatKy,
+  #ketQua {
+    order: 0;
+  }
+  #sidebar,
+  header {
+    padding-inline: 14px;
+  }
+  nav svg {
+    display: none;
+  }
+  nav a {
+    padding: 0 7px;
+    font-size: 14px;
+  }
+  #brand {
+    gap: 8px;
+    padding: 0;
+    font-size: 18px;
+  }
+  #brand svg {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  #brand small {
+    display: none;
   }
 }
-#live h2 {
-  margin: 20px 0 6px;
+
+/* ---------- Số liệu ---------- */
+#metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  #metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#metrics .card {
+  position: relative;
+  height: 88px;
+  padding: 11px 14px;
+}
+#metrics span {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+#metrics b {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: 23px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mBar {
+  position: absolute;
+  inset: auto 14px 10px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(var(--green), var(--green)) no-repeat left / calc(var(--done, 0) * 100%) var(--soft);
+}
+#mLevels {
+  display: grid;
+  gap: 3px;
+  margin-top: 5px;
+}
+#mLevels div {
+  display: grid;
+  grid-template-columns: 1fr 34px;
+  gap: 8px;
+  align-items: center;
+  height: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#mLevels i {
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(currentColor, currentColor) no-repeat left / calc(var(--done) * 100%) var(--soft);
 }
 
 /* ---------- Máy 3D ---------- */
 #machine {
   position: relative;
-  height: clamp(300px, 100vh - 330px, 640px);
+  height: clamp(300px, 100vh - 200px, 545px);
   overflow: hidden;
   background: var(--stage);
-  border-radius: 20px;
 }
 #machine canvas {
   display: block;
 }
 #tools {
   position: absolute;
-  left: 0;
-  bottom: 0;
+  left: 12px;
+  bottom: 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-/* Số đo của cân và ba cảm biến mức, ở góc trên hình máy */
+/* Số đo của cân và ba cảm biến mức. Chỉ hiện khi phóng to, vì lúc đó không thấy các thẻ số liệu */
 #readings {
+  display: none;
   position: absolute;
-  left: 2px;
-  top: 10px;
+  left: 16px;
+  top: 16px;
   font-weight: 650;
 }
 #machine:fullscreen #readings {
-  left: 16px;
-  top: 16px;
+  display: block;
 }
 #tools label,
 #tools button {
@@ -141,11 +360,12 @@ main {
   min-height: 44px;
   padding: 0 14px;
   background: var(--bg);
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: 10px;
   cursor: pointer;
 }
 #tools input {
+  accent-color: var(--green);
   width: 18px;
   height: 18px;
 }
@@ -160,26 +380,30 @@ main {
 }
 
 /* ---------- Nhật ký ---------- */
-#consoles {
+#nhatKy {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 @media (max-width: 1000px) {
-  #consoles {
+  #nhatKy {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-#live #consoles h2 {
-  margin: 12px 0 6px;
+#nhatKy section {
+  padding: 12px;
 }
-#consoles pre {
+#nhatKy h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+#nhatKy pre {
   height: 190px;
   margin: 0;
   padding: 10px 12px;
   overflow-y: auto;
-  background: #111;
-  color: #e6e6e6;
+  background: #1c2822;
+  color: #e4ebe6;
   border-radius: 10px;
   font:
     12px/1.45 ui-monospace,
@@ -193,16 +417,25 @@ main {
 #mqttDown b {
   color: #ffc857;
 }
-#consoles pre div + div {
+#nhatKy pre div + div {
   margin-top: 4px;
 }
 
 /* ---------- Số gam từng màu ---------- */
+#progress,
+#lichSu {
+  padding: 14px 16px;
+}
+#progress h2 {
+  margin: 16px 0 4px;
+}
+#lichSu h2 {
+  margin-bottom: 6px;
+}
 #grams {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  margin-top: 14px;
 }
 #grams span,
 #grams b {
@@ -224,8 +457,6 @@ main {
 /* ---------- Bảng bên phải ---------- */
 #panel {
   padding: 10px;
-  background: var(--bg);
-  border-radius: 20px;
 }
 /* Phần chọn màu và phần tiến độ nằm chồng lên nhau, nên nút lớn không bao giờ nhảy chỗ */
 #swap {
@@ -246,9 +477,9 @@ main {
 #go {
   width: 100%;
   min-height: 58px;
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
   font-size: 20px;
   font-weight: 700;
 }
@@ -444,8 +675,9 @@ input {
   padding: 0;
 }
 #sizes .selected {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
 }
 
 /* ---------- Tiến độ mẻ pha ---------- */
@@ -464,7 +696,7 @@ input {
   font-weight: 650;
 }
 #tray {
-  background: light-dark(#ecebe7, #3a3a38);
+  background: var(--soft);
   font-size: 14px;
 }
 #jobGram {
@@ -505,9 +737,9 @@ input {
 }
 #steps .done::before {
   content: '✓';
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--on-green);
 }
 #other {
   margin-top: auto;
@@ -535,7 +767,7 @@ input {
 }
 .curve {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--green);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
@@ -599,6 +831,9 @@ input {
 
 /* Màn hình thấp: thu nhỏ đĩa màu và danh sách màu để nút Pha vẫn nằm trong màn hình */
 @media (max-height: 700px) {
+  header {
+    height: 52px;
+  }
   #disc {
     width: 150px;
     height: 150px;
@@ -611,6 +846,9 @@ input {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   * {
     animation: none !important;
     transition: none !important;
