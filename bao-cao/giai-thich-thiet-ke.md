@@ -335,7 +335,8 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 | Three.js để sẵn trong project, không lấy từ CDN | Không có Internet vẫn chạy. |
 | Tải hình 3D riêng (`import()`) | Máy yếu không vẽ được 3D thì phần pha màu vẫn dùng được. |
 | Chỉ vẽ lại 3D khi có thay đổi | Đỡ nóng máy, đỡ tốn pin. |
-| Nền trang xám trung tính | Nền có màu sẽ làm mắt nhìn sai màu đang chọn. |
+| Vùng quanh đĩa màu là xám trung tính, nền trang gần trắng | Nền có màu sẽ làm mắt nhìn sai màu đang chọn. |
+| Màu xanh COLMIX chỉ dùng cho logo, nút, thanh tiến độ | Để không lấn màu đang chọn. |
 | Chữ đen hoặc trắng tùy độ sáng nền | Luôn đọc được trên mọi màu. |
 | Hoàn tác, Ctrl+Z, phím mũi tên trên đĩa | Chọn nhầm sửa được, không có chuột vẫn dùng được. |
 | Kéo chuột một lần là một bước hoàn tác | Kéo đi qua hàng trăm màu, không phải bấm hoàn tác hàng trăm lần. |
