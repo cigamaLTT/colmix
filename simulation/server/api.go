@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func newAPI(store *Store, hub *Hub, device *Device) http.Handler {
+func newAPI(store *Store, hub *Hub, device *Link) http.Handler {
 	mux := http.NewServeMux()
 
 	// Giao diện và dữ liệu trực tiếp
@@ -32,7 +32,7 @@ func newAPI(store *Store, hub *Hub, device *Device) http.Handler {
 
 	// Lịch sử
 	mux.HandleFunc("GET /api/batches", func(w http.ResponseWriter, r *http.Request) {
-		list, err := store.batches()
+		list, err := store.batches("may-01")
 		reply(w, list, err)
 	})
 

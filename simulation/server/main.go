@@ -6,6 +6,8 @@
 //	web.go     trả giao diện, cho trình duyệt giữ lại để mở nhanh
 //	hub.go     đẩy dữ liệu trực tiếp lên dashboard qua WebSocket
 //	store.go   lưu công thức và lịch sử vào SQLite
+//	devices.go danh sách máy trong database
+//	migrate.go nâng cấp database cũ lên bản mới
 package main
 
 import (
@@ -15,9 +17,12 @@ import (
 )
 
 func main() {
-	store, err := openStore(env("DB", "gouache-cmy.db"))
+	store, err := openStore(env("DB", "colmix.db"), env("OLD_DB", "gouache-cmy.db"))
 	if err != nil {
 		log.Fatal(err)
+	}
+	if devices, _ := store.devices(); len(devices) == 0 {
+		store.addDevice("Máy 1")
 	}
 	hub := newHub()
 	device := connectDevice(env("TOPIC", "phamau-k7q2x9/01"), store, hub)

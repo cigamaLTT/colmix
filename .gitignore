@@ -30,3 +30,6 @@ build/
 
 # LibreOffice
 .~lock.*#
+
+# Bản sao trước khi nâng cấp database
+*.db.*
