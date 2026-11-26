@@ -59,10 +59,15 @@ func (b *Broker) send(id string, payload []byte) error {
 	return b.server.Publish(topicRoot+id+"/cmd", payload, false, 1)
 }
 
-// connected cho biết máy có đang nối tới broker không.
+// connected cho biết máy có nhận được lệnh ngay lúc này không. Vừa nối vào mà chưa kịp đăng ký nghe "cmd"
+// thì chưa tính, vì lệnh gửi lúc đó sẽ rơi mất.
 func (b *Broker) connected(id string) bool {
 	client, ok := b.server.Clients.Get(id)
-	return ok && !client.Closed()
+	if !ok || client.Closed() {
+		return false
+	}
+	_, listening := client.State.Subscriptions.Get(topicRoot + id + "/cmd")
+	return listening
 }
 
 func (b *Broker) disconnect(id string) {
