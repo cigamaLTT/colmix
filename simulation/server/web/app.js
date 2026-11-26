@@ -9,6 +9,10 @@
 
 // ==================== 1. HẰNG SỐ VÀ HÀM NHỎ ====================
 
+// Trang này điều khiển một máy: /?may=may-01. Không ghi máy nào thì về danh sách máy.
+const DEVICE = new URLSearchParams(location.search).get('may');
+if (!DEVICE) location.replace('/may.html');
+
 // Mảng 3 phần tử luôn theo thứ tự: C (xanh lơ), M (hồng), Y (vàng).
 // Số đo ba màu và cách tính màu khi trộn (PAINTS, mixColor) nằm trong pha-mau.js.
 const NAMES = ['Xanh lơ', 'Hồng', 'Vàng'];
@@ -32,6 +36,9 @@ const ERRORS = {
   'Thieu mau vang': 'Thiếu vàng',
   'Nghet ong/het mau': 'Nghẹt ống hoặc hết màu',
   'Khay bi nhac ra': 'Khay bị nhấc ra',
+  'Dang pha me khac': 'đang pha mẻ khác',
+  'Chua dat khay': 'chưa đặt khay',
+  'Khay con mau': 'khay còn màu',
 };
 const PUMP_STATES = ['PUMP_C', 'PUMP_M', 'PUMP_Y'];
 const REST_STATES = ['IDLE', 'DONE', 'STOPPED', 'ERROR'];
@@ -80,7 +87,7 @@ function removeAccents(text) {
 
 async function api(method, path, body) {
   message = '';
-  const response = await fetch('/api/' + path, { method, body: body && JSON.stringify(body) });
+  const response = await fetch(`/api/${path}`, { method, body: body && JSON.stringify(body) });
   if (!response.ok) {
     message = await response.text();
     render();
@@ -392,7 +399,7 @@ function findProblem() {
 // Nút lớn: lúc rảnh là Pha, lúc đang pha là Dừng
 $('go').onclick = async () => {
   if (isMixing()) {
-    await api('POST', 'stop');
+    await api('POST', `devices/${DEVICE}/stop`);
     if (isMixing()) message = 'Đã gửi lệnh dừng.'; // máy có thể đã dừng trước khi server trả lời
     render();
     return;
@@ -406,7 +413,7 @@ $('go').onclick = async () => {
     render();
   }, 8000);
   const [c, m, y] = recipeOf(color);
-  await api('POST', 'mix', { label: removeAccents(color.name ?? CUSTOM), c, m, y, totalGram: gram });
+  await api('POST', `devices/${DEVICE}/mix`, { label: removeAccents(color.name ?? CUSTOM), c, m, y, totalGram: gram });
 };
 $('other').onclick = () => {
   showJob = false;
@@ -519,10 +526,10 @@ function renderMetrics() {
 }
 
 let paintInTray = 0; // gam màu trong khay, theo cân
-$('lift').onclick = () => api('POST', 'tray', { step: 'lift' });
-$('place').onclick = () => api('POST', 'tray', { step: 'place' });
+$('lift').onclick = () => api('POST', `devices/${DEVICE}/tray`, { step: 'lift' });
+$('place').onclick = () => api('POST', `devices/${DEVICE}/tray`, { step: 'place' });
 $('pour').onclick = async () => {
-  await api('POST', 'tray', { step: 'pour' });
+  await api('POST', `devices/${DEVICE}/tray`, { step: 'pour' });
   paintInTray = 0;
   render();
 };
@@ -657,7 +664,7 @@ new ResizeObserver(drawChart).observe($('chart'));
 // ==================== 8. LỊCH SỬ ====================
 
 async function loadHistory() {
-  const batches = await api('GET', 'batches');
+  const batches = await api('GET', `devices/${DEVICE}/batches`);
   const rows = batches.map((batch) => {
     const good = batch.state === 'DONE';
     const result = batch.error ? ERRORS[batch.error] : STATES[batch.state];
@@ -766,7 +773,7 @@ function followJob() {
 }
 
 function connect() {
-  const socket = new WebSocket(location.origin.replace('http', 'ws') + '/ws');
+  const socket = new WebSocket(location.origin.replace('http', 'ws') + '/ws?may=' + DEVICE);
   socket.onopen = () => {
     connected = true;
     $('espLog').replaceChildren(); // server sẽ gửi lại các dòng gần nhất
@@ -779,6 +786,10 @@ function connect() {
     if (type === 'log') return addLog($('espLog'), el('div', '', data));
     if (type === 'mqtt') return addMqttLog(data);
     if (type === 'result') loadHistory();
+    if (type === 'reply' && !data.ok) {
+      sending = false;
+      message = 'Máy từ chối: ' + (ERRORS[data.error] ?? data.error);
+    }
     if (type === 'status') online = data === 'online';
     if (type === 'telemetry') {
       if (status && sum(data.gram) > sum(status.gram) + 0.02) lastRise = Date.now();
