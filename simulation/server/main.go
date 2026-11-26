@@ -17,6 +17,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 )
 
 func main() {
@@ -54,7 +55,8 @@ func main() {
 // newSetup tạo "mã cài đặt": mọi thứ một máy cần để nối tới server, dán một lần vào máy.
 // Có khóa của máy trong đó nên chỉ hiện đúng một lần, server không lưu lại.
 func newSetup(id, key string) string {
-	text, _ := json.Marshal(map[string]string{"id": id, "key": key, "host": env("MQTT_HOST", "127.0.0.1"), "port": env("MQTT_PORT", "1883")})
+	port, _ := strconv.Atoi(env("MQTT_PORT", "1883"))
+	text, _ := json.Marshal(map[string]any{"id": id, "key": key, "host": env("MQTT_HOST", "127.0.0.1"), "port": port})
 	return string(text)
 }
 

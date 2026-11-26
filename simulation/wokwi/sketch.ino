@@ -12,7 +12,7 @@
     loop()       nút bấm và LCD
 
   Thứ tự trong file:
-    1. Cấu hình   2. Dữ liệu dùng chung   3. Lưu kết quả vào flash
+    1. Cấu hình   2. Dữ liệu dùng chung   3. Cài đặt và kết quả trong flash
     4. Cảm biến   5. Điều khiển           6. MQTT
     7. Nút bấm và LCD                     8. setup() và loop()
 
@@ -27,13 +27,7 @@
 
 // ==================== 1. CẤU HÌNH ====================
 
-const char *WIFI_SSID = "Wokwi-GUEST";
-const char *WIFI_PASS = "";
-const char *MQTT_HOST = "broker.hivemq.com";
-const int MQTT_PORT = 1883;
-const char *MQTT_USER = nullptr;  // broker công cộng không cần tài khoản
-const char *MQTT_PASS = nullptr;
-#define TOPIC "phamau-k7q2x9/01"  // phải trùng với TOPIC của server
+// Wi-Fi, địa chỉ server, mã và khóa của máy không nằm trong code mà nằm trong flash, xem mục 3.
 
 // Mảng 3 phần tử luôn theo thứ tự: C (xanh lơ), M (hồng), Y (vàng)
 const int PUMP_PIN[3] = {25, 27, 32};
@@ -111,7 +105,8 @@ QueueHandle_t commandQueue;  // chuyển lệnh sang controlTask
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
 LiquidCrystal_I2C lcd(0x27, 20, 4);
-Preferences flash;
+Preferences flash;       // các mẻ chưa gửi được
+Preferences setupFlash;  // cài đặt của máy
 
 // Nhật ký: in ra Serial, đồng thời cất vào hàng chờ để mqttTask gửi lên web.
 const int MAX_LOGS = 16;
@@ -137,7 +132,55 @@ void logLine(const char *format, ...) {
   xSemaphoreGive(logLock);
 }
 
-// ==================== 3. LƯU KẾT QUẢ VÀO FLASH ====================
+// ==================== 3. CÀI ĐẶT VÀ KẾT QUẢ TRONG FLASH ====================
+
+// Cài đặt riêng của từng máy, nhập một lần. Nhờ vậy mọi máy dùng chung một bản firmware.
+struct Setup {
+  char wifiName[33];
+  char wifiPass[65];
+  char host[64];  // địa chỉ server
+  int port;
+  char id[16];    // mã máy, ví dụ may-01, cũng là tên tài khoản MQTT
+  char key[40];   // khóa của máy, là mật khẩu MQTT
+};
+Setup config = {};
+
+bool hasSetup() { return config.id[0] != '\0'; }
+
+// Đọc "mã cài đặt" (một đoạn JSON lấy từ web). Thiếu mã máy, khóa hay địa chỉ thì không nhận.
+bool parseSetup(const char *json, Setup &out) {
+  JsonDocument doc;
+  if (deserializeJson(doc, json)) return false;
+  out = {};
+  strlcpy(out.wifiName, doc["wifi"] | "", sizeof(out.wifiName));
+  strlcpy(out.wifiPass, doc["wifiPass"] | "", sizeof(out.wifiPass));
+  strlcpy(out.host, doc["host"] | "", sizeof(out.host));
+  strlcpy(out.id, doc["id"] | "", sizeof(out.id));
+  strlcpy(out.key, doc["key"] | "", sizeof(out.key));
+  out.port = doc["port"] | 0;
+  return out.host[0] && out.port > 0 && out.id[0] && out.key[0];
+}
+
+// Kiểm tra rồi mới ghi, nên dán nhầm thì cài đặt cũ vẫn còn. Khởi động lại máy để dùng.
+bool saveSetup(const char *json) {
+  Setup checked;
+  if (!parseSetup(json, checked)) return false;
+  setupFlash.begin("setup");
+  setupFlash.putString("json", json);
+  return true;
+}
+
+void loadSetup() {
+  setupFlash.begin("setup");
+  String json = setupFlash.getString("json", "");
+  parseSetup(json.c_str(), config);
+}
+
+// Topic của máy này, ví dụ topicOf("cmd") là "colmix/may-01/cmd"
+String topicOf(const char *kind) {
+  return String("colmix/") + config.id + "/" + kind;
+}
+
 // Mỗi mẻ được lưu lại cho đến khi server xác nhận đã nhận,
 // nên mất mạng hay mất điện cũng không mất lịch sử.
 
@@ -442,17 +485,36 @@ void controlTask(void *) {
   }
 }
 
-// Gửi lệnh cho controlTask. Đang pha thì bỏ qua, nên bấm hai lần chỉ pha một mẻ.
-// Khay còn màu hoặc chưa có khay cũng bỏ qua, LCD và web đang báo lý do.
-void startJob(const Command &command) {
-  if (busy || trayDirty() || trayMissing()) return;
+// Gửi lệnh cho controlTask. Trả về lý do từ chối, hoặc chuỗi rỗng nếu nhận.
+// Đang pha thì từ chối, nên bấm hai lần chỉ pha một mẻ.
+const char *startJob(const Command &command) {
+  if (busy) return "Dang pha me khac";
+  if (trayMissing()) return "Chua dat khay";
+  if (trayDirty()) return "Khay con mau";
   busy = true;
   xQueueSend(commandQueue, &command, 0);
+  return "";
 }
 
 // ==================== 6. MQTT ====================
 
 uint32_t lastResultSent = 0;
+
+void sendJson(const char *kind, JsonDocument &doc) {
+  char text[512];
+  serializeJson(doc, text);
+  mqtt.publish(topicOf(kind).c_str(), text);
+}
+
+// Trả lời server: đã nhận lệnh pha, hay từ chối vì lý do gì.
+void replyTo(const char *commandId, const char *error) {
+  JsonDocument doc;
+  doc["commandId"] = commandId;
+  doc["ok"] = error[0] == '\0';
+  doc["error"] = error;
+  sendJson("reply", doc);
+  if (error[0] != '\0') logLine("Từ chối lệnh pha: %s", error);
+}
 
 void handleMix(JsonDocument &doc) {
   Command command = {};
@@ -465,7 +527,7 @@ void handleMix(JsonDocument &doc) {
   command.target[0] = total * c / 100;
   command.target[1] = total * m / 100;
   command.target[2] = total * y / 100;
-  startJob(command);
+  replyTo(command.id, startJob(command));
 }
 
 // Server báo đã lưu kết quả vào database, xóa khỏi flash được rồi.
@@ -500,12 +562,6 @@ void onMessage(char *, byte *payload, unsigned int length) {
   if (doc["action"] == "tray") moveSimTray(doc["step"] | "");
 }
 
-void sendJson(const char *topic, JsonDocument &doc) {
-  char text[512];
-  serializeJson(doc, text);
-  mqtt.publish(topic, text);
-}
-
 const char *trayState() {
   if (trayMissing()) return "MISSING";
   return trayDirty() ? "DIRTY" : "CLEAN";
@@ -530,7 +586,7 @@ void sendTelemetry() {
     doc["target"][i] = job.target[i];
     doc["level"][i] = level[i];
   }
-  sendJson(TOPIC "/telemetry", doc);
+  sendJson("telemetry", doc);
 }
 
 // Gửi kết quả cũ nhất, 3 giây một lần, cho đến khi server xác nhận.
@@ -555,37 +611,43 @@ void sendOldestResult() {
     doc["gram"][i] = r.pumped[i];
     doc["target"][i] = r.target[i];
   }
-  sendJson(TOPIC "/result", doc);
+  sendJson("result", doc);
 }
 
 // Gửi các dòng nhật ký đang chờ.
 void sendLogs() {
   xSemaphoreTake(logLock, portMAX_DELAY);
-  for (int i = 0; i < logCount; i++) mqtt.publish(TOPIC "/log", logs[i]);
+  for (int i = 0; i < logCount; i++) mqtt.publish(topicOf("log").c_str(), logs[i]);
   logCount = 0;
   xSemaphoreGive(logLock);
 }
 
 void connectMqtt() {
-  String clientId = "phamau-" + String((uint32_t)esp_random(), HEX);
-  // Last Will: ESP32 mất kết nối đột ngột thì broker tự gửi "offline" thay nó
-  bool ok = mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS, TOPIC "/status", 1, true, "offline");
+  // Client ID là mã máy: nối lại thì broker tự bỏ kết nối cũ còn treo.
+  // Last Will: ESP32 mất kết nối đột ngột thì broker tự gửi "offline" thay nó.
+  String status = topicOf("status");
+  bool ok = mqtt.connect(config.id, config.id, config.key, status.c_str(), 1, true, "offline");
   if (!ok) {
     vTaskDelay(pdMS_TO_TICKS(2000));  // chờ rồi vòng sau thử lại
     return;
   }
-  mqtt.publish(TOPIC "/status", "online", true);
-  mqtt.subscribe(TOPIC "/cmd", 1);
-  logLine("MQTT đã nối, đang nghe %s", TOPIC "/cmd");
+  mqtt.publish(status.c_str(), "online", true);
+  mqtt.subscribe(topicOf("cmd").c_str(), 1);
+  logLine("MQTT đã nối, đang nghe %s", topicOf("cmd").c_str());
 }
 
 void mqttTask(void *) {
+  if (!hasSetup()) {
+    logLine("Chưa cài đặt mạng, chỉ pha được bằng nút trên máy");
+    vTaskDelete(NULL);
+    return;
+  }
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.begin(config.wifiName, config.wifiPass);
   WiFi.setAutoReconnect(true);
   WiFi.setSleep(true);  // Wi-Fi chợp mắt giữa các lần nhận sóng để đỡ tốn điện
   configTime(0, 0, "pool.ntp.org");
-  mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setServer(config.host, config.port);
   mqtt.setCallback(onMessage);
   mqtt.setBufferSize(768);
 
@@ -683,6 +745,7 @@ void setup() {
   // Đo mức màu ngay, để tin đầu tiên gửi lên web đã có số đúng
   for (int i = 0; i < 3; i++) level[i] = readLevel(i);
 
+  loadSetup();
   loadResults();
   resultLock = xSemaphoreCreateMutex();
   logLock = xSemaphoreCreateMutex();
@@ -706,7 +769,7 @@ void loop() {
   }
   if (justPressed(BUTTON_START, startWasDown)) {
     Command command = PRESETS[selectedPreset];
-    snprintf(command.id, sizeof(command.id), "local-%08x", (unsigned)esp_random());
+    snprintf(command.id, sizeof(command.id), "l-%08x%08x", (unsigned)esp_random(), (unsigned)esp_random());
     startJob(command);
     lastActive = millis();
   }

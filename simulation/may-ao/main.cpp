@@ -1,4 +1,6 @@
-// ESP32 ảo: chạy đúng file wokwi/sketch.ino trên máy tính.
+// ESP32 ảo: chạy đúng file wokwi/sketch.ino trên máy tính. Mỗi tiến trình là một máy.
+//   NVS=thư mục    nơi giữ "flash" của máy này
+//   SETUP=...      mã cài đặt lấy từ web, chỉ cần đưa một lần, sau đó đã nằm trong flash
 // Chân cắm, cảm biến, LCD, Wi-Fi và FreeRTOS được giả lập trong thư mục phan-cung-gia.
 #include <iostream>
 #include <sstream>
@@ -13,7 +15,7 @@ std::string screen[4];       // bốn dòng LCD
 SerialT Serial;
 WiFiT WiFi;
 
-#include "build/sketch.ino"
+#include "../wokwi/sketch.ino"
 
 // Bơm hút màu ra thì mặt màu tụt xuống, xa cảm biến hơn. Cùng tốc độ bơm như simulatedTray():
 // PWM 255 là 10 gam/giây. Cạn từ 3 cm xuống 20 cm là 100%.
@@ -36,10 +38,16 @@ const char *HELP =
     "  nghet 1     ống bị nghẹt        nghet 0     hết nghẹt\n"
     "  vang 19     vàng gần cạn        vang 5      vàng gần đầy (cũng có: xanh, hong)\n"
     "  wifi 0      rút mạng            wifi 1      có mạng lại\n"
-    "  Ctrl+C      tắt máy\n";
+    "  nut 13      bấm nút Chọn màu    nut 14      nút Bắt đầu      nut 4   nút Dừng\n";
 
 int main() {
   for (int button : {13, 14, 4}) pinv[button] = HIGH;  // nút không bấm
+  if (const char *json = getenv("SETUP")) {
+    if (!saveSetup(json)) {
+      puts("Mã cài đặt không đúng");
+      return 1;
+    }
+  }
   setup();
   std::thread([] {
     for (;;) loop();
@@ -59,7 +67,11 @@ int main() {
     else if (name == "hong") cm[1] = value;
     else if (name == "vang") cm[2] = value;
     else if (name == "wifi") wifiUp = value;
-    else puts(HELP);
+    else if (name == "nut") {
+      pinv[(int)value] = LOW;
+      delay(200);
+      pinv[(int)value] = HIGH;
+    } else puts(HELP);
   }
   for (;;) delay(1000);
 }
