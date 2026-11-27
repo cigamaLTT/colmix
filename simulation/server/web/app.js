@@ -39,6 +39,8 @@ const ERRORS = {
   'Dang pha me khac': 'đang pha mẻ khác',
   'Chua dat khay': 'chưa đặt khay',
   'Khay con mau': 'khay còn màu',
+  'Cong thuc sai': 'tỉ lệ ba màu không đúng',
+  'Co me 30-300 g': 'cỡ mẻ phải từ 30 đến 300 g',
 };
 const PUMP_STATES = ['PUMP_C', 'PUMP_M', 'PUMP_Y'];
 const REST_STATES = ['IDLE', 'DONE', 'STOPPED', 'ERROR'];

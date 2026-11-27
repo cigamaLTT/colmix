@@ -167,3 +167,52 @@ func TestDungMayNayKhongDungMayKia(t *testing.T) {
 		t.Errorf("máy B: %+v", got)
 	}
 }
+
+// Gửi thẳng lệnh sai xuống máy, bỏ qua kiểm tra của server.
+func TestMayTuChanLenhSai(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.mix("qua-to", 34, 33, 33, 1500)
+	d.waitLog("Từ chối lệnh pha: Co me 30-300 g")
+	d.mix("qua-nho", 100, 0, 0, 5)
+	d.mix("ti-le-sai", 90, 90, 90, 100)
+	d.waitLog("Từ chối lệnh pha: Cong thuc sai")
+	d.mix("am", 150, -50, 0, 100)
+	d.mix("dung", 100, 0, 0, 30)
+	if got := d.batch("dung"); got.State != "DONE" {
+		t.Errorf("lệnh đúng sau các lệnh sai: %+v", got)
+	}
+	if list, _ := d.fleet.store.batches(d.id); len(list) != 1 {
+		t.Errorf("có %d mẻ, cần 1", len(list))
+	}
+	if count := strings.Count(d.log(), "Từ chối"); count != 4 {
+		t.Errorf("từ chối %d lần, cần 4:\n%s", count, d.log())
+	}
+}
+
+// Bấm nút trên máy cùng lúc với lệnh từ web, và gửi trùng lệnh: vẫn chỉ một mẻ được pha.
+func TestNutVaLenhWebCungLuc(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.waitLog("khay trống")
+	d.do("nut 14")
+	for range 3 {
+		d.mix("w-1", 100, 0, 0, 30)
+	}
+	d.waitLog("Server đã lưu mẻ")
+	time.Sleep(time.Second)
+	if list, _ := d.fleet.store.batches(d.id); len(list) != 1 {
+		t.Errorf("có %d mẻ, cần 1", len(list))
+	}
+	if count := strings.Count(d.log(), "Nhận lệnh pha"); count != 1 {
+		t.Errorf("pha %d lần, cần 1", count)
+	}
+}
+
+// Dừng ngay sau lệnh pha: trước đây controlTask xóa cờ dừng khi bắt đầu mẻ nên lệnh Dừng bị mất.
+func TestDungNgaySauLenhPha(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.mix("w-1", 100, 0, 0, 100)
+	d.fleet.send(d.id, map[string]string{"action": "stop"})
+	if got := d.batch("w-1"); got.State != "STOPPED" || got.Gram[0] > 0.5 {
+		t.Errorf("mẻ phải dừng trước khi bơm: %+v", got)
+	}
+}
