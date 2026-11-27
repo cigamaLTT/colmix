@@ -55,6 +55,16 @@ func newFakeDevice(t *testing.T, f *Fleet, name string) *fakeDevice {
 	return d
 }
 
+// next chờ lệnh kế tiếp gửi tới máy này.
+func (d *fakeDevice) next() string {
+	select {
+	case command := <-d.commands:
+		return command
+	case <-time.After(2 * time.Second):
+		return "không có lệnh nào"
+	}
+}
+
 func (d *fakeDevice) publish(topic, payload string) { d.Publish(topic, 0, false, payload).Wait() }
 
 // eventually chờ tối đa 2 giây cho điều kiện đúng.
@@ -79,7 +89,7 @@ func TestLenhDenDungMay(t *testing.T) {
 	}
 	for _, d := range devices {
 		var got MixCommand
-		json.Unmarshal([]byte(<-d.commands), &got)
+		json.Unmarshal([]byte(d.next()), &got)
 		if got.CommandID != "w-"+d.id {
 			t.Errorf("%s nhận lệnh %s", d.id, got.CommandID)
 		}
@@ -98,7 +108,7 @@ func TestKetQuaGhiDungMay(t *testing.T) {
 	for range 3 {
 		a.publish(topicRoot+a.id+"/result", fmt.Sprintf(`{"device":%q,"commandId":"w-1","label":"Cam","state":"DONE"}`, b.id))
 	}
-	if ack := <-a.commands; ack != `{"action":"ack","commandId":"w-1"}` {
+	if ack := a.next(); ack != `{"action":"ack","commandId":"w-1"}` {
 		t.Errorf("ack sai: %s", ack)
 	}
 	eventually(t, "mẻ của A", func() bool { list, _ := f.store.batches(a.id); return len(list) == 1 })
@@ -135,7 +145,7 @@ func TestKhongGiaLamMayKhac(t *testing.T) {
 	}
 	f.send(b.id, map[string]string{"action": "stop"})
 
-	if got := <-b.commands; got != `{"action":"stop"}` {
+	if got := b.next(); got != `{"action":"stop"}` {
 		t.Errorf("B nhận %s", got)
 	}
 	time.Sleep(200 * time.Millisecond)

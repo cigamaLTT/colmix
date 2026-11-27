@@ -53,7 +53,7 @@ func TestNangCapGiuDuLieuCu(t *testing.T) {
 	if got := list[1]; got.CommandID != "web-1" || got.Gram != [3]float64{0, 8.9, 20.8} || got.FinishedAt != "2026-12-24 10:00:00" {
 		t.Errorf("mẻ cũ bị sai: %+v", got)
 	}
-	recipes, _ := store.recipes()
+	recipes, _ := store.recipes(User{})
 	if len(recipes) != 1 || recipes[0].Name != "Màu của tôi" {
 		t.Errorf("công thức cũ bị sai: %+v", recipes)
 	}
