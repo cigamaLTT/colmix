@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng nhập - COLMIX</title>
+    <style>
+      body { font: 16px system-ui; max-width: 340px; margin: 12vh auto; padding: 0 16px; color: #222; }
+      h1 { color: #476a58; }
+      input, button { display: block; width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0 14px; font: inherit; }
+      button { background: #476a58; color: #fff; border: 0; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>COLMIX</h1>
+    <form id="login">
+      <label>Tên đăng nhập <input name="name" autocomplete="username" required /></label>
+      <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required /></label>
+      <button>Đăng nhập</button>
+    </form>
+    <form id="change" hidden>
+      <p id="who"></p>
+      <label>Mật khẩu cũ <input name="old" type="password" autocomplete="current-password" required /></label>
+      <label>Mật khẩu mới, từ 8 ký tự <input name="new" type="password" autocomplete="new-password" minlength="8" required /></label>
+      <button>Đổi mật khẩu</button>
+      <button type="button" id="logout">Đăng xuất</button>
+      <a href="/may.html">Về danh sách máy</a>
+    </form>
+    <p id="error" role="alert"></p>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      async function send(path, form) {
+        const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+        const response = await fetch('/api/' + path, { method: 'POST', body });
+        $('error').textContent = response.ok ? '' : await response.text();
+        return response.ok && response.json();
+      }
+      function show(me) {
+        $('login').hidden = true;
+        $('change').hidden = false;
+        $('who').textContent = me.mustChange ? 'Mật khẩu này do người khác cấp, hãy đổi trước khi dùng.' : `Đang đăng nhập: ${me.name}`;
+      }
+      $('login').onsubmit = async (event) => {
+        event.preventDefault();
+        const me = await send('login', $('login'));
+        if (me) me.mustChange ? show(me) : location.replace('/may.html');
+      };
+      $('change').onsubmit = async (event) => {
+        event.preventDefault();
+        if (await send('password', $('change'))) location.replace('/may.html');
+      };
+      $('logout').onclick = async () => {
+        await fetch('/api/logout', { method: 'POST' });
+        location.reload();
+      };
+      fetch('/api/me').then(async (response) => response.ok && show(await response.json()));
+    </script>
+  </body>
+</html>

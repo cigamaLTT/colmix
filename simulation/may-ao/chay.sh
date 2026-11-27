@@ -8,8 +8,8 @@ set -e
 cd "$(dirname "$0")"
 export ADDR=${ADDR:-localhost:8090} MQTT_PORT=${MQTT_PORT:-18884}
 export MQTT_ADDR=127.0.0.1:$MQTT_PORT DB=$PWD/du-lieu/colmix.db OLD_DB=$PWD/../server/gouache-cmy.db
-# Đăng nhập web: admin / admin. Đổi mật khẩu: PASSWORD=abc ./chay.sh
-export PASSWORD=${PASSWORD-admin}
+# Lần chạy đầu, server tự tạo tài khoản admin và in mật khẩu ra màn hình này.
+# Quên mật khẩu: DB=du-lieu/colmix.db build/colmix mat-khau admin
 umask 077   # du-lieu/ có khóa của các máy, chỉ tài khoản này đọc được
 mkdir -p du-lieu
 
@@ -32,7 +32,7 @@ for i in $(seq "${SO_MAY:-3}"); do ./them-may-ao.sh "$i" & done
 sleep 1
 cat <<E2
 
-Mở http://$ADDR${PASSWORD:+ , đăng nhập admin / $PASSWORD}
+Mở http://$ADDR
 Gõ số thứ tự máy rồi lệnh, ví dụ:
   1 nghet 1     máy 1 bị nghẹt ống       1 nghet 0   hết nghẹt
   2 vang 19     máy 2 gần hết vàng       2 vang 5    gần đầy (cũng có: xanh, hong)

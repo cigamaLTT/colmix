@@ -88,6 +88,7 @@ function removeAccents(text) {
 async function api(method, path, body) {
   message = '';
   const response = await fetch(`/api/${path}`, { method, body: body && JSON.stringify(body) });
+  if (response.status === 401) location.replace('/dang-nhap.html');
   if (!response.ok) {
     message = await response.text();
     render();
@@ -342,7 +343,7 @@ $('remove').onclick = async () => {
 function renderRecipes() {
   const saved = recipes.some((r) => r.name === color.name);
   $('save').hidden = saved;
-  $('remove').hidden = !saved;
+  $('remove').hidden = !recipes.some((r) => r.name === color.name && r.mine);
   $('remove').textContent = `Xóa ${color.name}`;
   recipes.forEach((recipe, i) => {
     $('recipes').children[i].classList.toggle('selected', recipe.name === color.name);
@@ -696,7 +697,7 @@ async function loadHistory() {
       el('b', '', `${name ?? CUSTOM}, ${total} g`),
       el('span', good ? 'result' : 'result bad', (good ? '✓ ' : '✕ ') + result),
       el('span', 'amounts', amounts.join(', ')),
-      el('time', '', batch.finishedAt),
+      el('time', '', `${batch.finishedAt}, ${batch.user || 'bấm tại máy'}`),
     );
     return row;
   });
