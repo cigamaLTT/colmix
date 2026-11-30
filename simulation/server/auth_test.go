@@ -356,3 +356,41 @@ func TestServerChanLenhPhaSai(t *testing.T) {
 		t.Error("lệnh sai vẫn tới máy")
 	}
 }
+
+// Một trang mở WebSocket rồi không đọc gì (mạng treo) không được làm chậm trang khác.
+func TestTrangChamKhongCanTrangKhac(t *testing.T) {
+	s := testSite(t)
+	admin := s.user("sep", "admin")
+	fast, err := admin.listen("/ws")
+	if err != nil {
+		t.Fatal(err)
+	}
+	header := http.Header{}
+	address, _ := http.NewRequest("GET", s.url, nil)
+	header.Add("Cookie", admin.client.Jar.Cookies(address.URL)[0].String())
+	slow, _, err := websocket.DefaultDialer.Dial(strings.Replace(s.url, "http", "ws", 1)+"/ws", header)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer slow.Close()
+	count := func() int { s.fleet.hub.mu.Lock(); defer s.fleet.hub.mu.Unlock(); return len(s.fleet.hub.clients) }
+	eventually(t, "hai trang", func() bool { return count() == 2 })
+
+	big := strings.Repeat("x", 20000) // 2000 tin x 20 KB: đầy bộ đệm mạng rồi đầy cả hàng đợi của trang chậm
+	received := 0
+	worst := time.Duration(0)
+	for range 2000 {
+		start := time.Now()
+		s.fleet.hub.send("may-01", "reply", big)
+		worst = max(worst, time.Since(start))
+		<-fast
+		received++
+	}
+	if worst > 500*time.Millisecond {
+		t.Errorf("gửi một tin mất tới %v", worst)
+	}
+	eventually(t, "trang chậm bị ngắt", func() bool { return count() == 1 })
+	if received != 2000 {
+		t.Errorf("trang nhanh nhận %d tin", received)
+	}
+}
