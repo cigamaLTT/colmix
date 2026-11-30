@@ -42,6 +42,8 @@ const ERRORS = {
   'Dang pha me khac': 'đang pha mẻ khác',
   'Chua dat khay': 'chưa đặt khay',
   'Khay con mau': 'khay còn màu',
+  'Day bo nho': 'máy đang giữ 40 mẻ chưa gửi được, chờ gửi xong rồi pha tiếp',
+  'Loi bo nho flash': 'Không ghi được vào bộ nhớ của máy, chưa bơm gì',
   'Cong thuc sai': 'tỉ lệ ba màu không đúng',
   'Co me 30-300 g': 'cỡ mẻ phải từ 30 đến 300 g',
 };

@@ -21,6 +21,7 @@ struct Command {
 
 // Kết quả một mẻ, lưu trong flash đến khi server xác nhận đã nhận.
 struct Result {
+  uint32_t order;  // số thứ tự của mẻ, tăng dần; 0 là ô trống
   char id[24];
   char name[17];
   char state[12];

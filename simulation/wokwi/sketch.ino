@@ -174,25 +174,47 @@ String topicOf(const char *kind) {
 // Mỗi mẻ được lưu lại cho đến khi server xác nhận đã nhận,
 // nên mất mạng hay mất điện cũng không mất lịch sử.
 
-const int MAX_RESULTS = 20;
-Result results[MAX_RESULTS];  // cũ nhất ở vị trí 0
-int resultCount = 0;
-SemaphoreHandle_t resultLock;  // tránh hai task sửa danh sách cùng lúc
+// Mỗi mẻ một ô riêng trong flash, tên ô là "m0" đến "m39". Ghi một mẻ không đụng tới mẻ khác.
+// Vùng NVS mặc định 20 KB chứa được khoảng 500 mục, mỗi mẻ tốn 6 mục.
+const int MAX_RESULTS = 40;
+Result results[MAX_RESULTS];
+int currentSlot = -1;           // ô của mẻ đang pha
+SemaphoreHandle_t resultLock;   // tránh hai task sửa danh sách cùng lúc
+
+const char *slotName(int slot) {
+  static char name[5];
+  snprintf(name, sizeof(name), "m%d", slot);
+  return name;
+}
 
 void loadResults() {
   flash.begin("results");
-  resultCount = flash.getInt("count", 0);
-  flash.getBytes("list", results, sizeof(results));
+  for (int i = 0; i < MAX_RESULTS; i++) {
+    // Đọc thiếu byte tức là ô trống, hoặc do bản firmware khác ghi
+    if (flash.getBytes(slotName(i), &results[i], sizeof(Result)) != sizeof(Result)) results[i] = {};
+  }
 }
 
-void writeResults() {
-  flash.putBytes("list", results, sizeof(results));
-  flash.putInt("count", resultCount);
+// Ô trống đầu tiên, hoặc -1 nếu đã đầy.
+int freeSlot() {
+  for (int i = 0; i < MAX_RESULTS; i++) {
+    if (results[i].order == 0) return i;
+  }
+  return -1;
 }
 
-void removeOldestResult() {
-  for (int i = 1; i < resultCount; i++) results[i - 1] = results[i];
-  resultCount--;
+// Mẻ cũ nhất chưa được server xác nhận, trừ mẻ đang pha. Không có thì -1.
+int oldestSlot() {
+  int oldest = -1;
+  for (int i = 0; i < MAX_RESULTS; i++) {
+    if (results[i].order == 0 || i == currentSlot) continue;
+    if (oldest < 0 || results[i].order < results[oldest].order) oldest = i;
+  }
+  return oldest;
+}
+
+bool writeSlot(int slot) {
+  return flash.putBytes(slotName(slot), &results[slot], sizeof(Result)) == sizeof(Result);
 }
 
 Result makeResult(const char *resultState) {
@@ -211,21 +233,28 @@ Result makeResult(const char *resultState) {
 
 // Lúc bắt đầu mẻ, ghi sẵn kết quả "mất điện".
 // Nếu mất điện thật thì bản ghi này còn lại trong flash và được gửi đi khi có điện.
-void saveJobStart() {
+// Trả về false nếu không ghi được: khi đó không pha, vì kết quả có thể bị mất.
+bool saveJobStart() {
   xSemaphoreTake(resultLock, portMAX_DELAY);
-  if (resultCount == MAX_RESULTS) removeOldestResult();
-  results[resultCount] = makeResult("POWER_LOSS");
-  resultCount++;
-  writeResults();
+  uint32_t last = 0;
+  for (const Result &r : results) last = max(last, r.order);
+  currentSlot = freeSlot();  // startJob đã kiểm tra là còn ô trống
+  results[currentSlot] = makeResult("POWER_LOSS");
+  results[currentSlot].order = last + 1;
+  bool ok = writeSlot(currentSlot);
   xSemaphoreGive(resultLock);
-  logLine("Flash: ghi sẵn bản ghi mất điện");
+  if (ok) logLine("Flash: ghi sẵn bản ghi mất điện");
+  return ok;
 }
 
 // Mẻ kết thúc bình thường thì ghi đè bằng kết quả thật.
 void saveJobEnd() {
   xSemaphoreTake(resultLock, portMAX_DELAY);
-  results[resultCount - 1] = makeResult(state);
-  writeResults();
+  uint32_t order = results[currentSlot].order;
+  results[currentSlot] = makeResult(state);
+  results[currentSlot].order = order;
+  writeSlot(currentSlot);
+  currentSlot = -1;
   busy = false;
   xSemaphoreGive(resultLock);
 }
@@ -463,9 +492,10 @@ void controlTask(void *) {
     for (int i = 0; i < 3; i++) pumped[i] = 0;
     errorText = "";
     emptyWeight = weight;
-    saveJobStart();
 
-    bool ok = runJob();
+    bool ok = saveJobStart();
+    if (!ok) errorText = "Loi bo nho flash";
+    if (ok) ok = runJob();
     allMotorsOff();
 
     if (ok) state = "DONE";
@@ -492,6 +522,7 @@ const char *startJob(const Command &command) {
 
   // Xem "busy" và đặt "busy" trong cùng một khóa. Nếu không, nút trên máy (loop) và lệnh từ web
   // (mqttTask) đến cùng lúc có thể cùng thấy máy rảnh.
+  if (freeSlot() < 0) return "Day bo nho";  // 40 mẻ chưa gửi được: pha nữa thì mất kết quả
   xSemaphoreTake(jobLock, portMAX_DELAY);
   bool accepted = !busy;
   if (accepted) {
@@ -545,9 +576,10 @@ void handleMix(JsonDocument &doc) {
 void handleAck(JsonDocument &doc) {
   const char *id = doc["commandId"] | "";
   xSemaphoreTake(resultLock, portMAX_DELAY);
-  if (resultCount > 0 && strcmp(id, results[0].id) == 0) {
-    removeOldestResult();
-    writeResults();
+  int slot = oldestSlot();
+  if (slot >= 0 && strcmp(id, results[slot].id) == 0) {
+    results[slot] = {};
+    flash.remove(slotName(slot));
     lastResultSent = 0;  // để gửi ngay kết quả kế tiếp
     logLine("Server đã lưu mẻ, xóa khỏi flash");
   }
@@ -603,12 +635,12 @@ void sendTelemetry() {
 // Gửi kết quả cũ nhất, 3 giây một lần, cho đến khi server xác nhận.
 void sendOldestResult() {
   xSemaphoreTake(resultLock, portMAX_DELAY);
-  Result r = results[0];
-  int waiting = resultCount;
-  if (busy) waiting--;  // bản ghi cuối là của mẻ đang pha, chưa gửi
+  int slot = oldestSlot();
+  Result r = {};
+  if (slot >= 0) r = results[slot];
   xSemaphoreGive(resultLock);
 
-  if (waiting <= 0) return;
+  if (slot < 0) return;
   if (lastResultSent != 0 && millis() - lastResultSent < 3000) return;
   lastResultSent = millis();
 
@@ -719,6 +751,7 @@ void updateLcd() {
   const char *line = hasError ? errorText : state;
   if (!busy && !hasError && trayDirty()) line = "Khay con mau";
   if (!busy && trayMissing()) line = "Chua dat khay";
+  if (!busy && freeSlot() < 0) line = "Day bo nho, can mang";
   printLine(1, line);
 
   snprintf(text, sizeof(text), "C%.0f M%.0f Y%.0f g", pumped[0], pumped[1], pumped[2]);
@@ -792,7 +825,8 @@ void loop() {
   if (justPressed(BUTTON_START, startWasDown)) {
     Command command = PRESETS[selectedPreset];
     snprintf(command.id, sizeof(command.id), "l-%08x%08x", (unsigned)esp_random(), (unsigned)esp_random());
-    startJob(command);
+    const char *error = startJob(command);
+    if (error[0] != '\0') logLine("Nút Bắt đầu bị từ chối: %s", error);
     lastActive = millis();
   }
 

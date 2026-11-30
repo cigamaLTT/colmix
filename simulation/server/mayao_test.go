@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/binary"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -49,10 +51,11 @@ func newVirtualDevice(t *testing.T, f *Fleet, name string) *virtualDevice {
 	return d
 }
 
-func (d *virtualDevice) powerOn() {
+func (d *virtualDevice) powerOn(env ...string) {
 	d.t.Helper()
 	d.process = exec.Command("../may-ao/build/may-ao")
 	d.process.Env = append(os.Environ(), "NVS="+d.flash, "SETUP="+d.setup, "TOC_DO=5")
+	d.process.Env = append(d.process.Env, env...)
 	log, _ := os.OpenFile(filepath.Join(d.flash, "nhat-ky.txt"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	d.process.Stdout = log
 	read, write, _ := os.Pipe()
@@ -62,7 +65,9 @@ func (d *virtualDevice) powerOn() {
 	}
 	read.Close()
 	log.Close()
-	d.waitFor("nối vào broker", func() bool { return d.fleet.broker.connected(d.id) })
+	if len(env) == 0 {
+		d.waitFor("nối vào broker", func() bool { return d.fleet.broker.connected(d.id) })
+	}
 }
 
 // powerOff giết hẳn tiến trình: giống rút điện, chương trình không kịp làm gì.
@@ -245,4 +250,71 @@ func TestMangTreoVanPhaXong(t *testing.T) {
 	if got := d.batch("w-1"); got.State != "DONE" {
 		t.Errorf("sau khi hết treo: %+v", got)
 	}
+}
+
+// Mất mạng rồi pha nhiều mẻ bằng nút, rút điện giữa mẻ cuối: có mạng lại thì đủ mọi mẻ, đúng thứ tự.
+func TestMatMangMatDienKhongMatKetQua(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.waitLog("khay trống")
+	d.do("wifi 0")
+	for i := range 2 {
+		d.do("nut 14")
+		d.waitFor("mẻ xong", func() bool { return strings.Count(d.log(), "Tắt hết động cơ") == i+1 })
+		d.do("khay 0")
+		time.Sleep(200 * time.Millisecond) // chờ cân thấy khay trống
+	}
+	d.do("nut 14")
+	d.waitFor("mẻ thứ ba đang bơm", func() bool { return strings.Count(d.log(), "GPIO32 BẬT") == 3 })
+	d.powerOff()
+	if list, _ := d.fleet.store.batches(d.id); len(list) != 0 {
+		t.Fatalf("mất mạng mà vẫn có %d mẻ", len(list))
+	}
+
+	d.powerOn()
+	var list []Result
+	d.waitFor("đủ ba mẻ", func() bool { list, _ = d.fleet.store.batches(d.id); return len(list) == 3 })
+	states := map[string]int{}
+	for _, r := range list {
+		states[r.State]++
+	}
+	if states["DONE"] != 2 || states["POWER_LOSS"] != 1 {
+		t.Errorf("trạng thái các mẻ: %v", states)
+	}
+	d.waitFor("flash trống", func() bool { files, _ := filepath.Glob(d.flash + "/results.m*"); return len(files) == 0 })
+	if strings.Count(d.log(), "BẬT: bơm") != 6 {
+		t.Error("có điện lại mà máy tự bơm tiếp")
+	}
+}
+
+// Bộ nhớ đầy 40 mẻ chưa gửi được thì không nhận mẻ mới. Có mạng lại thì gửi đủ 40.
+func TestDayBoNhoThiKhongPha(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.waitLog("khay trống")
+	d.do("wifi 0")
+	d.do("nut 14")
+	d.waitLog("Tắt hết động cơ")
+	d.powerOff()
+
+	// Nhân mẻ vừa pha ra đủ 40 ô, mỗi ô một số thứ tự và mã mẻ khác nhau
+	one, err := os.ReadFile(d.flash + "/results.m0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i < 40; i++ {
+		binary.LittleEndian.PutUint32(one, uint32(i+1))
+		copy(one[4:], fmt.Sprintf("l-%016d", i))
+		os.WriteFile(fmt.Sprintf("%s/results.m%d", d.flash, i), one, 0o600)
+	}
+	d.powerOn("MAT_MANG=1")
+	d.do("khay 0")
+	time.Sleep(200 * time.Millisecond)
+	d.do("nut 14")
+	d.waitLog("Nút Bắt đầu bị từ chối: Day bo nho")
+
+	d.do("wifi 1")
+	var count int
+	d.waitFor("đủ 40 mẻ", func() bool {
+		d.fleet.store.db.QueryRow(`SELECT count(*) FROM batches WHERE state = 'DONE'`).Scan(&count)
+		return count == 40
+	})
 }
