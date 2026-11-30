@@ -23,4 +23,5 @@ if [ "${1:-}" = cai ]; then
 fi
 # Arduino bắt thư mục phải trùng tên với file .ino, còn thư mục của ta tên là wokwi
 rm -rf "$kho/sketch" && mkdir "$kho/sketch" && cp wokwi/*.ino wokwi/*.h "$kho/sketch/"
-cli compile --fqbn esp32:esp32:esp32 --warnings default --build-path "$kho/build" "$kho/sketch"
+cli compile --fqbn esp32:esp32:esp32 --warnings default \
+  --build-property compiler.cpp.extra_flags=-DMO_PHONG=0 --build-path "$kho/build" "$kho/sketch"
