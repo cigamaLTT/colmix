@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -117,7 +119,7 @@ func (b *browser) listen(path string) (chan Event, error) {
 }
 
 // Các địa chỉ dành cho người được giao máy, và các địa chỉ chỉ dành cho quản trị viên.
-var deviceRoutes = [][2]string{{"GET", "/batches"}, {"POST", "/mix"}, {"POST", "/stop"}, {"POST", "/tray"}}
+var deviceRoutes = [][2]string{{"POST", "/mix"}, {"POST", "/stop"}, {"POST", "/tray"}}
 var adminRoutes = [][2]string{
 	{"POST", "/api/devices"}, {"PATCH", "/api/devices/may-01"}, {"DELETE", "/api/devices/may-01"}, {"POST", "/api/devices/may-01/key"},
 	{"GET", "/api/users"}, {"POST", "/api/users"}, {"PUT", "/api/users/1"}, {"POST", "/api/users/1/password"}, {"GET", "/api/audit"},
@@ -182,7 +184,7 @@ func TestNguoiPhaKhongLamViecQuanTri(t *testing.T) {
 		lan.want(403, route[0], route[1], `{}`)
 	}
 	guest := s.browser()
-	routes := append([][2]string{{"GET", "/api/me"}, {"GET", "/api/devices"}, {"GET", "/api/recipes"}, {"POST", "/api/recipes"}, {"DELETE", "/api/recipes/1"}, {"POST", "/api/password"}, {"GET", "/ws"}}, adminRoutes...)
+	routes := append([][2]string{{"GET", "/api/me"}, {"GET", "/api/devices"}, {"GET", "/api/batches"}, {"GET", "/api/batches.csv"}, {"GET", "/api/recipes"}, {"POST", "/api/recipes"}, {"DELETE", "/api/recipes/1"}, {"POST", "/api/password"}, {"GET", "/ws"}}, adminRoutes...)
 	for _, route := range deviceRoutes {
 		routes = append(routes, [2]string{route[0], "/api/devices/may-01" + route[1]})
 	}
@@ -325,7 +327,7 @@ func TestLichSuGhiAiPha(t *testing.T) {
 
 	var list []Result
 	eventually(t, "hai mẻ", func() bool {
-		json.Unmarshal([]byte(lan.want(200, "GET", "/api/devices/"+d.id+"/batches", "")), &list)
+		json.Unmarshal([]byte(lan.want(200, "GET", "/api/batches?device="+d.id, "")), &list)
 		return len(list) == 2
 	})
 	users := []string{list[0].User, list[1].User}
@@ -392,5 +394,59 @@ func TestTrangChamKhongCanTrangKhac(t *testing.T) {
 	eventually(t, "trang chậm bị ngắt", func() bool { return count() == 1 })
 	if received != 2000 {
 		t.Errorf("trang nhanh nhận %d tin", received)
+	}
+}
+
+func TestLichSuLocVaXuatCSV(t *testing.T) {
+	s := testSite(t)
+	a, _, _ := s.fleet.add("A")
+	b, _, _ := s.fleet.add("B")
+	lan := s.user("lan", "operator", a)
+	admin := s.user("sep", "admin")
+	day := time.Date(2026, 12, 1, 23, 30, 0, 0, time.Local)
+	for i := range 60 {
+		s.store.saveResult(Result{Device: a, CommandID: fmt.Sprint("a-", i), Label: "Cam", State: "DONE", EndedAt: day.Unix()}) // cùng một giây
+	}
+	s.store.saveResult(Result{Device: a, CommandID: "a-loi", Label: "=1+1", State: "ERROR", EndedAt: day.AddDate(0, 0, 1).Unix()})
+	s.store.saveResult(Result{Device: b, CommandID: "b-0", Label: "Tim", State: "DONE", EndedAt: day.Unix()})
+
+	get := func(who *browser, query string) (list []Result) {
+		json.Unmarshal([]byte(who.want(200, "GET", "/api/batches?"+query, "")), &list)
+		return list
+	}
+	// "Xem thêm" đi hết danh sách, không sót và không lặp, dù nhiều mẻ xong cùng một giây
+	seen := map[string]bool{}
+	for query := ""; ; {
+		page := get(lan, query)
+		if len(page) == 0 {
+			break
+		}
+		for _, r := range page {
+			seen[r.CommandID] = true
+		}
+		last := page[len(page)-1]
+		query = "before=" + url.QueryEscape(last.FinishedAt+last.Device+last.CommandID)
+	}
+	if len(seen) != 61 || seen["b-0"] {
+		t.Errorf("người pha thấy %d mẻ, cần 61 mẻ của máy A", len(seen))
+	}
+	if n := len(get(admin, "device="+b)); n != 1 {
+		t.Errorf("quản trị viên thấy %d mẻ của máy B", n)
+	}
+	if n := len(get(lan, "state=ERROR")); n != 1 {
+		t.Errorf("lọc theo lỗi: %d mẻ", n)
+	}
+	if n := len(get(lan, "from=2026-12-02&to=2026-12-02")); n != 1 {
+		t.Errorf("lọc theo ngày: %d mẻ", n)
+	}
+	if n := len(get(lan, "to=2026-12-01")); n != 50 {
+		t.Errorf("mỗi trang %d mẻ, cần 50", n)
+	}
+	lan.want(403, "GET", "/api/batches?device="+b, "")
+	lan.want(403, "GET", "/api/batches.csv?device="+b, "")
+
+	csv := lan.want(200, "GET", "/api/batches.csv", "")
+	if strings.Count(csv, "\n") != 61 || !strings.Contains(csv, "'=1+1") || strings.Contains(csv, "b-0") {
+		t.Errorf("CSV sai:\n%.500s", csv)
 	}
 }

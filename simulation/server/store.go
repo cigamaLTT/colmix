@@ -117,15 +117,34 @@ func (s *Store) deleteRecipe(id string, user User) error {
 	return changed(s.db.Exec(`DELETE FROM recipes WHERE id = ? AND (created_by = ? OR ?)`, id, user.ID, user.admin()))
 }
 
-// batches trả 50 mẻ gần nhất của một máy.
-func (s *Store) batches(device string) ([]Result, error) {
+// Filter là các điều kiện lọc lịch sử. Bỏ trống ô nào là không lọc theo ô đó.
+type Filter struct {
+	Device string
+	User   string // tên người pha
+	State  string // DONE, STOPPED, ERROR, POWER_LOSS
+	From   string // ngày dạng 2026-12-25, tính cả ngày đó
+	To     string
+	Before string // chỉ lấy các mẻ trước mốc này, dùng cho nút "Xem thêm"
+	Limit  int
+}
+
+// batches trả các mẻ mới nhất trước. Người pha chỉ thấy mẻ của các máy đang được giao, do ai pha cũng thấy.
+func (s *Store) batches(user User, f Filter) ([]Result, error) {
 	rows, err := s.db.Query(`
 		SELECT device_id, command_id, label, state, error,
 		       target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at, coalesce(users.name, '')
 		FROM batches
 		LEFT JOIN orders USING (device_id, command_id)
 		LEFT JOIN users ON users.id = orders.user_id
-		WHERE device_id = ? ORDER BY finished_at DESC LIMIT 50`, device)
+		WHERE (?1 OR device_id IN (SELECT device_id FROM device_users WHERE user_id = ?2))
+		  AND (?3 = '' OR device_id = ?3)
+		  AND (?4 = '' OR users.name = ?4)
+		  AND (?5 = '' OR state = ?5)
+		  AND (?6 = '' OR finished_at >= ?6)
+		  AND (?7 = '' OR finished_at <= ?7 || ' 23:59:59')
+		  AND (?8 = '' OR finished_at || device_id || command_id < ?8)
+		ORDER BY finished_at DESC, device_id DESC, command_id DESC LIMIT ?9`,
+		user.admin(), user.ID, f.Device, f.User, f.State, f.From, f.To, f.Before, f.Limit)
 	if err != nil {
 		return nil, err
 	}

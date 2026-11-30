@@ -111,8 +111,8 @@ func TestKetQuaGhiDungMay(t *testing.T) {
 	if ack := a.next(); ack != `{"action":"ack","commandId":"w-1"}` {
 		t.Errorf("ack sai: %s", ack)
 	}
-	eventually(t, "mẻ của A", func() bool { list, _ := f.store.batches(a.id); return len(list) == 1 })
-	if list, _ := f.store.batches(b.id); len(list) != 0 {
+	eventually(t, "mẻ của A", func() bool { list, _ := f.store.deviceBatches(a.id); return len(list) == 1 })
+	if list, _ := f.store.deviceBatches(b.id); len(list) != 0 {
 		t.Errorf("B có mẻ không phải của mình: %+v", list)
 	}
 }
@@ -152,7 +152,7 @@ func TestKhongGiaLamMayKhac(t *testing.T) {
 	if len(a.commands) != 0 || len(b.commands) != 0 {
 		t.Errorf("lệnh lọt: A có %d, B có %d", len(a.commands), len(b.commands))
 	}
-	if list, _ := f.store.batches(b.id); len(list) != 0 {
+	if list, _ := f.store.deviceBatches(b.id); len(list) != 0 {
 		t.Errorf("A ghi được mẻ giả cho B: %+v", list)
 	}
 }

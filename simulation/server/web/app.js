@@ -674,7 +674,7 @@ new ResizeObserver(drawChart).observe($('chart'));
 // ==================== 8. LỊCH SỬ ====================
 
 async function loadHistory() {
-  const batches = await api('GET', `devices/${DEVICE}/batches`);
+  const batches = await api('GET', `batches?device=${DEVICE}`);
   const rows = batches.map((batch) => {
     const good = batch.state === 'DONE';
     const result = batch.error ? ERRORS[batch.error] : STATES[batch.state];
