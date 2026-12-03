@@ -1,0 +1,53 @@
+// Đổi các mã máy gửi lên thành chữ cho người đọc.
+export const STATES: Record<string, string> = {
+  IDLE: 'Sẵn sàng',
+  CHECK: 'Kiểm tra mức màu',
+  TARE: 'Trừ bì',
+  PUMP_C: 'Đang bơm xanh lơ',
+  PUMP_M: 'Đang bơm hồng',
+  PUMP_Y: 'Đang bơm vàng',
+  SETTLE: 'Chờ cân ổn định',
+  STIR: 'Đang khuấy',
+  DONE: 'Hoàn thành',
+  STOPPED: 'Đã dừng',
+  ERROR: 'Có lỗi',
+  POWER_LOSS: 'Mất điện giữa mẻ',
+};
+export const PUMP_STATES = ['PUMP_C', 'PUMP_M', 'PUMP_Y'];
+export const REST_STATES = ['IDLE', 'DONE', 'STOPPED', 'ERROR'];
+
+// Máy gửi lỗi không dấu vì còn phải hiện trên LCD. Vế sau là việc cần làm.
+const ERRORS: Record<string, [string, string]> = {
+  'Thieu xanh lo': ['Thiếu xanh lơ', 'Châm thêm rồi pha lại.'],
+  'Thieu mau hong': ['Thiếu hồng', 'Châm thêm rồi pha lại.'],
+  'Thieu mau vang': ['Thiếu vàng', 'Châm thêm rồi pha lại.'],
+  'Loi cam bien C': ['Cảm biến mức ngăn xanh lơ hỏng hoặc đứt dây', 'Kiểm tra dây rồi pha lại.'],
+  'Loi cam bien M': ['Cảm biến mức ngăn hồng hỏng hoặc đứt dây', 'Kiểm tra dây rồi pha lại.'],
+  'Loi cam bien Y': ['Cảm biến mức ngăn vàng hỏng hoặc đứt dây', 'Kiểm tra dây rồi pha lại.'],
+  'Nghet ong/het mau': ['Nghẹt ống hoặc hết màu', 'Kiểm tra ống và bình rồi pha lại.'],
+  'Khay bi nhac ra': ['Khay bị nhấc ra', 'Máy đã tắt bơm.'],
+  'Loi bo nho flash': ['Không ghi được vào bộ nhớ của máy', 'Máy chưa bơm gì.'],
+  // Lý do máy từ chối lệnh
+  'Dang pha me khac': ['Máy đang pha mẻ khác', ''],
+  'Chua dat khay': ['Chưa đặt khay', ''],
+  'Khay con mau': ['Khay còn màu', 'Hãy đổ đi.'],
+  'Day bo nho': ['Máy đang giữ 40 mẻ chưa gửi được', 'Chờ gửi xong rồi pha tiếp.'],
+  'Cong thuc sai': ['Tỉ lệ ba màu không đúng', ''],
+  'Co me 30-300 g': ['Cỡ mẻ phải từ 30 đến 300 g', ''],
+};
+export const errorText = (code: string) => ERRORS[code]?.[0] ?? code;
+export const errorAdvice = (code: string) => ERRORS[code]?.[1] ?? '';
+
+// '2026-12-25 10:41:46' thành '10:41 25/12/2026'
+// Mẻ bấm nút tại máy có mã bắt đầu bằng "l-". Mẻ đặt từ trước khi có tài khoản thì không biết ai pha.
+export const madeBy = (batch: { user: string; commandId: string }) =>
+  batch.user || (batch.commandId.startsWith('l-') ? 'Bấm tại máy' : 'Không rõ người pha');
+
+export function shortDate(text: string) {
+  const [year, month, date] = text.slice(0, 10).split('-');
+  return `${date}/${month}/${year}`;
+}
+
+export function shortTime(text: string) {
+  return `${text.slice(11, 16)} ${shortDate(text)}`;
+}
