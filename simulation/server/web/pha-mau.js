@@ -44,3 +44,6 @@ function mixColor(amounts) {
   }
   return light.map((v) => 255 * (v <= 0.0031308 ? 12.92 * Math.max(0, v) : 1.055 * Math.min(1, v) ** (1 / 2.4) - 0.055));
 }
+
+// Cho giao diện (src/mau.ts) dùng. Không viết export, vì slides/tao-hinh-mau.js và tinh-phan-xa.js đọc file này như script thường.
+globalThis.MAU = { PAINTS, mixColor };
