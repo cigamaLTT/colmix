@@ -286,8 +286,11 @@ func (a *API) updateUser(w http.ResponseWriter, r *http.Request, user User) {
 	err := a.store.updateUser(target)
 	if err == nil {
 		saved, _ := a.store.user(target.ID)
-		a.store.addAudit(user.Name, "sửa người dùng", fmt.Sprintf("%s: vai trò %s, khóa %t, máy %s",
-			saved.Name, saved.Role, saved.Disabled, strings.Join(saved.Devices, " ")))
+		detail := fmt.Sprintf("%s: vai trò %s, máy %s", saved.Name, saved.Role, strings.Join(saved.Devices, " "))
+		if saved.Disabled {
+			detail += ", bị khóa"
+		}
+		a.store.addAudit(user.Name, "sửa người dùng", detail)
 		a.hub.kick(target.ID)
 	}
 	reply(w, "ok", err)
