@@ -391,7 +391,13 @@ main.machine-page {
     background: var(--bg);
     border-top: 1px solid var(--line);
   }
+  nav .count {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+  }
   nav a {
+    position: relative;
     flex-direction: column;
     justify-content: center;
     gap: 2px;
@@ -1089,6 +1095,31 @@ div.batch:last-of-type {
 small {
   display: block;
   color: var(--muted);
+}
+.alerts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alerts li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.alerts li + li {
+  border-top: 1px solid var(--line);
+}
+.count {
+  min-width: 22px;
+  margin-left: auto;
+  padding: 1px 6px;
+  background: #b3261e;
+  color: #fff;
+  border-radius: 11px;
+  font-size: 13px;
+  text-align: center;
 }
 .person.locked {
   border-style: dashed;

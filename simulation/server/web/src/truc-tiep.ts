@@ -8,6 +8,7 @@ export type LiveEvent = { device: string } & (
   | { type: 'config'; data: Config }
   | { type: 'reply'; data: { ok: boolean; error: string } } // máy có nhận lệnh vừa gửi không
   | { type: 'result'; data: unknown } // có mẻ mới trong lịch sử
+  | { type: 'alert'; data: null } // danh sách cảnh báo vừa đổi
   | { type: 'log'; data: string }
   | { type: 'mqtt'; data: { time: string; way: string; topic: string; text: string } }
 );
