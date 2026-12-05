@@ -1,0 +1,108 @@
+package main
+
+import (
+	"encoding/json"
+	"math"
+	"testing"
+	"time"
+)
+
+// deviceConfig là hệ số một máy báo lên.
+type deviceConfig struct {
+	Ready                             bool
+	Simulated                         bool
+	ScaleZero, ScalePerGram, TrayGram float64
+	GramPerPercent, StopEarly         [3]float64
+}
+
+func (d *virtualDevice) config() (c deviceConfig) {
+	d.fleet.hub.mu.Lock()
+	defer d.fleet.hub.mu.Unlock()
+	if raw, ok := d.fleet.hub.last[d.id]["config"].Data.(json.RawMessage); ok {
+		json.Unmarshal(raw, &c)
+	}
+	return c
+}
+
+func (d *virtualDevice) calibrate(step string, color int, gram float64) {
+	d.t.Helper()
+	if err := d.fleet.send(d.id, CalibrateCommand{"c-" + step, "calibrate", step, color, gram}); err != nil {
+		d.t.Fatal(err)
+	}
+}
+
+// Cân lệch gốc hẳn đi, rồi làm đúng ba bước như trên web: phải cân đúng trở lại và pha đúng.
+func TestHieuChuanCan(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.waitLog("khay trống")
+	d.do("khay 1")
+	d.do("lech -9000") // số âm, để thử cả cách đọc số âm của HX711
+	time.Sleep(500 * time.Millisecond)
+
+	d.calibrate("weight", 0, 500) // chưa đặt quả cân: không được nhận số đo này
+	d.waitLog("Hiệu chuẩn weight")
+	// Gốc cũ vẫn là 0 nên máy tưởng có vật nặng. Bước đầu phải là lấy gốc
+	d.calibrate("zero", 0, 0)
+	d.waitLog("Hiệu chuẩn zero: gốc -9000")
+	d.calibrate("weight", 0, 500)
+	d.waitLog("Từ chối lệnh: Can khong doi so")
+	d.do("can 500")
+	time.Sleep(500 * time.Millisecond)
+	d.calibrate("weight", 0, 500)
+	d.waitFor("hệ số mỗi gam", func() bool { return math.Abs(d.config().ScalePerGram-0.42) < 0.001 })
+	d.do("can 0")
+	time.Sleep(500 * time.Millisecond)
+	d.calibrate("tray", 0, 0) // chưa đặt khay
+	d.waitLog("Từ chối lệnh: Khay qua nhe")
+
+	d.powerOff() // hệ số nằm trong flash, mất điện vẫn còn
+	d.powerOn()
+	d.do("lech -9000")
+	time.Sleep(500 * time.Millisecond)
+	d.calibrate("tray", 0, 0)
+	d.waitFor("khối lượng khay", func() bool { return math.Abs(d.config().TrayGram-300) < 0.5 })
+
+	d.mix("w-1", 0, 100, 0, 60)
+	if got := d.batch("w-1"); got.State != "DONE" || !near(got.Gram[1], 60, 0.5) {
+		t.Errorf("sau khi hiệu chuẩn: %+v", got)
+	}
+}
+
+// Bơm chảy mạnh khác thường: chỉ một lần bơm thử là số tắt sớm đã đúng.
+func TestHieuChuanBom(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.do("bom 1.6")
+	d.waitLog("khay trống")
+	before := d.config().StopEarly[2]
+	d.calibrate("pump", 2, 0)
+	got := d.batch("c-pump")
+	if got.State != "DONE" || got.Label != "Chinh bom Y" || got.Target != [3]float64{0, 0, 30} {
+		t.Errorf("mẻ thử bơm: %+v", got)
+	}
+	d.waitFor("số tắt sớm mới", func() bool { return d.config().StopEarly[2] > before+0.3 })
+	d.do("khay 0")
+	time.Sleep(300 * time.Millisecond)
+	d.mix("w-1", 0, 0, 100, 60)
+	if got := d.batch("w-1"); !near(got.Gram[2], 60, 0.4) {
+		t.Errorf("mẻ sau khi chỉnh bơm: %.2f g", got.Gram[2])
+	}
+	d.calibrate("bottle", 1, 500)
+	d.waitFor("sức chứa chai", func() bool { return d.config().GramPerPercent[1] == 5 })
+}
+
+func TestHieuChuanQuaWeb(t *testing.T) {
+	s := testSite(t)
+	d := newFakeDevice(t, s.fleet, "A")
+	admin, lan := s.user("sep", "admin"), s.user("lan", "operator", d.id)
+	path := "/api/devices/" + d.id + "/calibrate"
+	lan.want(403, "POST", path, `{"step":"zero"}`) // người pha không được đổi hệ số
+	admin.want(400, "POST", path, `{"step":"weight","gram":5}`)
+	admin.want(400, "POST", path, `{"step":"xoa-het"}`)
+	admin.want(400, "POST", path, `{"step":"pump","color":3}`)
+	admin.want(200, "POST", path, `{"step":"weight","gram":500}`)
+	var got CalibrateCommand
+	json.Unmarshal([]byte(d.next()), &got)
+	if got.Action != "calibrate" || got.Step != "weight" || got.Gram != 500 {
+		t.Errorf("máy nhận %+v", got)
+	}
+}

@@ -177,10 +177,10 @@ func TestDungMayNayKhongDungMayKia(t *testing.T) {
 func TestMayTuChanLenhSai(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.mix("qua-to", 34, 33, 33, 1500)
-	d.waitLog("Từ chối lệnh pha: Co me 30-300 g")
+	d.waitLog("Từ chối lệnh: Co me 30-300 g")
 	d.mix("qua-nho", 100, 0, 0, 5)
 	d.mix("ti-le-sai", 90, 90, 90, 100)
-	d.waitLog("Từ chối lệnh pha: Cong thuc sai")
+	d.waitLog("Từ chối lệnh: Cong thuc sai")
 	d.mix("am", 150, -50, 0, 100)
 	d.mix("dung", 100, 0, 0, 30)
 	if got := d.batch("dung"); got.State != "DONE" {
