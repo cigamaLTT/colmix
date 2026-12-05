@@ -9,6 +9,7 @@
 #include "WiFi.h"
 
 volatile int pinv[64];       // mức điện của từng chân
+volatile int hx711Value = 0; // số thô của cân khi bàn cân trống
 float cm[3] = {5, 5, 5};     // khoảng cách ba cảm biến siêu âm đo được
 bool wifiUp = true;
 bool wifiHang = false;
@@ -42,6 +43,8 @@ const char *HELP =
     "  wifi 0      rút mạng            wifi 1      có mạng lại\n"
     "  bom 1.6     bơm chảy mạnh hơn   bom 1       bình thường\n"
     "  khay 1      nhấc khay ra        khay 0      đổ màu trong khay đi\n"
+    "  can 500     đặt quả cân 500 g   can 0       lấy ra\n"
+    "  lech 9000   cân lệch gốc        lech 0      hết lệch\n"
     "  treo 1      mạng treo           treo 0      hết treo\n"
     "  nut 13      bấm nút Chọn màu    nut 14      nút Bắt đầu      nut 4   nút Dừng\n";
 
@@ -75,6 +78,8 @@ int main() {
     else if (name == "wifi") wifiUp = value;
     else if (name == "khay") value ? moveSimTray("lift") : moveSimTray("pour");
     else if (name == "bom") simFlow = value;
+    else if (name == "can") simWeight = value;
+    else if (name == "lech") hx711Value = value;
     else if (name == "treo") wifiHang = value;
     else if (name == "nut") {
       pinv[(int)value] = LOW;

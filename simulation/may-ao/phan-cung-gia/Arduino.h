@@ -40,8 +40,18 @@ inline void yield() {}
 extern volatile int pinv[64];
 extern float cm[3];
 inline void pinMode(int, int) {}
-inline void digitalWrite(int p, int v) { pinv[p] = v; }
-inline int digitalRead(int p) { return pinv[p]; }
+// HX711 giả trên chân 19 (data) và 23 (clock): mỗi xung clock đưa ra một bit, từ bit cao nhất.
+// Xung thứ 25 là xong một lần đọc. Chưa có xung nào thì data ở mức thấp, tức là "có số mới".
+extern volatile int hx711Value;
+inline int hx711Bit = 0;
+inline void digitalWrite(int p, int v) {
+  if (p == 23 && v == HIGH) hx711Bit = hx711Bit == 24 ? 0 : hx711Bit + 1;
+  pinv[p] = v;
+}
+inline int digitalRead(int p) {
+  if (p == 19) return hx711Bit == 0 ? LOW : (hx711Value >> (24 - hx711Bit)) & 1;
+  return pinv[p];
+}
 inline void analogWrite(int p, int v) { pinv[p] = v; }
 inline unsigned long pulseIn(int p, int, int) { return cm[p - 34] * 58; }
 inline uint32_t esp_random() {
