@@ -14,6 +14,7 @@ struct Setup {
 
 // Hệ số hiệu chuẩn: mỗi máy lắp ráp một khác nên phải đo rồi lưu vào flash của máy đó.
 struct Calibration {
+  bool ready;               // đã cân chỉnh xong. Máy thật mà chưa xong thì không cho bơm
   float scaleZero;          // số HX711 đọc được khi bàn cân trống
   float scalePerGram;       // số HX711 tăng thêm cho mỗi gam
   float trayGram;           // khay rỗng cộng thanh khuấy
@@ -26,6 +27,7 @@ struct Command {
   char id[24];
   char name[17];
   float target[3];  // số gam cần bơm
+  bool calibrating; // mẻ thử một bơm khi hiệu chuẩn: không khuấy, lấy luôn số vừa đo
 };
 
 // Kết quả một mẻ, lưu trong flash đến khi server xác nhận đã nhận.

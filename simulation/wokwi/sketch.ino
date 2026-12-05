@@ -13,8 +13,8 @@
 
   Thứ tự trong file:
     1. Cấu hình   2. Dữ liệu dùng chung   3. Cài đặt và kết quả trong flash
-    4. Cảm biến   5. Điều khiển           6. MQTT
-    7. Nút bấm và LCD                     8. setup() và loop()
+    4. Cảm biến   5. Điều khiển           6. Hiệu chuẩn
+    7. MQTT       8. Nút bấm và LCD       9. setup() và loop()
 
   Phần chỉ có trong mô phỏng nằm trong #if MO_PHONG: cân, dòng chảy và tay người là giả lập.
 */
@@ -22,6 +22,8 @@
 #ifndef MO_PHONG
 #define MO_PHONG 1
 #endif
+
+const char *const FIRMWARE = "2.0";
 
 #include <stdarg.h>
 #include <WiFi.h>
@@ -69,6 +71,7 @@ const float TRAY_DIRTY_GRAM = 3;       // nặng hơn khay rỗng quá mức nà
 
 // Hệ số ban đầu, dùng khi máy chưa được hiệu chuẩn
 const Calibration DEFAULT_CALIBRATION = {
+  MO_PHONG,            // cân mô phỏng đúng sẵn, cân thật thì phải hiệu chuẩn
   0, 0.42,             // load cell 5 kg của Wokwi
   300,                 // khay của mô phỏng
   {7.8, 7.8, 7.8},     // ô 68 x 68 mm, cao 17 cm: đầy là khoảng 780 gam
@@ -109,9 +112,11 @@ volatile float emptyWeight = 0;        // số cân lúc trừ bì
 #if MO_PHONG
 volatile bool simTrayAway = false;     // khay đang được nhấc ra
 volatile bool simTrayPoured = false;   // vừa đổ màu trong khay đi
+volatile float simWeight = 0;          // quả cân mẫu đang đặt trên bàn cân, gam
 volatile float simFlow = 1;            // bơm chảy mạnh gấp mấy lần bình thường
 #endif
 Calibration calib = DEFAULT_CALIBRATION;
+volatile bool configChanged = true;    // hệ số vừa đổi, cần báo cho server
 const int SENSOR_BROKEN = -1;
 volatile int level[3] = {0, 0, 0};     // mức màu còn lại, %, hoặc SENSOR_BROKEN
 int pumpSpeed[3] = {0, 0, 0};
@@ -190,6 +195,7 @@ void loadCalibration() {
 
 void saveCalibration() {
   setupFlash.putBytes("calib", &calib, sizeof(calib));
+  configChanged = true;
 }
 
 // Topic của máy này, ví dụ topicOf("cmd") là "colmix/may-01/cmd"
@@ -325,7 +331,7 @@ float simulatedTray(float seconds) {
   }
   if (simTrayPoured) total = 0;
   simTrayPoured = false;
-  return simTrayAway ? 0 : DEFAULT_CALIBRATION.trayGram + total;
+  return simWeight + (simTrayAway ? 0 : DEFAULT_CALIBRATION.trayGram + total);
 }
 #endif
 
@@ -464,7 +470,7 @@ bool checkLevels() {
 void learnStopEarly(int color, float target, float overrun) {
   // Lượng nhỏ thì bơm chưa chảy đều; âm hoặc quá lớn là do cân rung hay có người chạm vào
   if (target < 15 || overrun < 0 || overrun > 2 * STOP_EARLY_MAX) return;
-  float next = (calib.stopEarly[color] + overrun) / 2;
+  float next = job.calibrating ? overrun : (calib.stopEarly[color] + overrun) / 2;
   next = constrain(next, STOP_EARLY_MIN, STOP_EARLY_MAX);
   if (fabs(next - calib.stopEarly[color]) < 0.05) return;  // đổi không đáng kể thì đỡ một lần ghi flash
   calib.stopEarly[color] = next;
@@ -528,6 +534,8 @@ bool runJob() {
     if (!pumpColor(i)) return false;
   }
 
+  if (job.calibrating) return true;
+
   state = "STIR";  // khuấy sau cùng, vì rung làm cân đọc sai
   digitalWrite(STIR_PIN, HIGH);
   logLine("GPIO%d BẬT: khuấy %d giây", STIR_PIN, (int)(STIR_MS / 1000));
@@ -562,6 +570,7 @@ void controlTask(void *) {
 // Gửi lệnh cho controlTask. Trả về lý do từ chối, hoặc chuỗi rỗng nếu nhận.
 // Web kiểm tra rồi, server kiểm tra rồi, ở đây vẫn kiểm tra lại: máy là nơi cuối cùng trước khi bơm.
 const char *startJob(const Command &command) {
+  if (!calib.ready) return "Chua hieu chuan";
   float total = 0;
   for (float gram : command.target) {
     if (!(gram >= 0)) return "Cong thuc sai";
@@ -585,7 +594,67 @@ const char *startJob(const Command &command) {
   return accepted ? "" : "Dang pha me khac";
 }
 
-// ==================== 6. MQTT ====================
+// ==================== 6. HIỆU CHUẨN ====================
+// Làm từng bước theo trang Cài đặt trên web. Mỗi bước đo xong là lưu vào flash ngay.
+
+// Đọc số HX711 trong hai giây, lấy trung bình. spread là khoảng dao động, lớn tức là cân đang rung.
+float averageRaw(float &spread) {
+  float low = scaleRaw, high = scaleRaw, total = 0;
+  for (int i = 0; i < 10; i++) {
+    vTaskDelay(pdMS_TO_TICKS(200));
+    float value = scaleRaw;
+    low = min(low, value);
+    high = max(high, value);
+    total += value;
+  }
+  spread = high - low;
+  return total / 10;
+}
+
+// Trả về lý do không làm được, hoặc chuỗi rỗng.
+const char *calibrate(const char *id, const char *step, int color, float gram) {
+  if (busy) return "Dang pha me khac";
+  if (color < 0 || color > 2) return "Cong thuc sai";
+  float spread;
+
+  if (strcmp(step, "zero") == 0) {  // 1. bàn cân để trống
+    calib.scaleZero = averageRaw(spread);
+
+  } else if (strcmp(step, "weight") == 0) {  // 2. đặt vật đã biết nặng bao nhiêu gam
+    if (!(gram >= 100 && gram <= 5000)) return "So gam sai";
+    float change = averageRaw(spread) - calib.scaleZero;
+    if (fabs(change) < 20) return "Can khong doi so";  // đứt dây, hoặc chưa đặt vật lên
+    if (spread > fabs(change) * 0.02) return "Can dang rung";
+    calib.scalePerGram = change / gram;  // âm cũng được: hai dây của cân nối ngược
+
+  } else if (strcmp(step, "tray") == 0) {  // 3. đặt khay rỗng và thanh khuấy
+    float trayGram = (averageRaw(spread) - calib.scaleZero) / calib.scalePerGram;
+    if (spread > fabs(calib.scalePerGram) * 3) return "Can dang rung";
+    if (trayGram < TRAY_MIN_GRAM + 20) return "Khay qua nhe";
+    calib.trayGram = trayGram;
+    calib.ready = true;
+
+  } else if (strcmp(step, "bottle") == 0) {  // 4. chai đầy chứa bao nhiêu gam
+    if (!(gram >= 100 && gram <= 5000)) return "So gam sai";
+    calib.gramPerPercent[color] = gram / 100;
+
+  } else if (strcmp(step, "pump") == 0) {  // 5. bơm thử 30 g để đo phần chảy thêm sau khi tắt
+    Command command = {};
+    strlcpy(command.id, id, sizeof(command.id));
+    snprintf(command.name, sizeof(command.name), "Chinh bom %c", "CMY"[color]);
+    command.target[color] = MIN_BATCH_GRAM;
+    command.calibrating = true;
+    return startJob(command);
+
+  } else {
+    return "Lenh la";
+  }
+  saveCalibration();
+  logLine("Hiệu chuẩn %s: gốc %.0f, mỗi gam %.3f, khay %.1f g", step, calib.scaleZero, calib.scalePerGram, calib.trayGram);
+  return "";
+}
+
+// ==================== 7. MQTT ====================
 
 uint32_t lastResultSent = 0;
 
@@ -595,14 +664,14 @@ void sendJson(const char *kind, JsonDocument &doc) {
   mqtt.publish(topicOf(kind).c_str(), text);
 }
 
-// Trả lời server: đã nhận lệnh pha, hay từ chối vì lý do gì.
+// Trả lời server: đã nhận lệnh, hay từ chối vì lý do gì.
 void replyTo(const char *commandId, const char *error) {
   JsonDocument doc;
   doc["commandId"] = commandId;
   doc["ok"] = error[0] == '\0';
   doc["error"] = error;
   sendJson("reply", doc);
-  if (error[0] != '\0') logLine("Từ chối lệnh pha: %s", error);
+  if (error[0] != '\0') logLine("Từ chối lệnh: %s", error);
 }
 
 void handleMix(JsonDocument &doc) {
@@ -621,6 +690,11 @@ void handleMix(JsonDocument &doc) {
   const char *error = startJob(command);
   if (error[0] == '\0') strlcpy(lastId, command.id, sizeof(lastId));
   replyTo(command.id, error);
+}
+
+void handleCalibrate(JsonDocument &doc) {
+  const char *id = doc["commandId"] | "";
+  replyTo(id, calibrate(id, doc["step"] | "", doc["color"] | 0, doc["gram"] | 0.0f));
 }
 
 // Server báo đã lưu kết quả vào database, xóa khỏi flash được rồi.
@@ -643,6 +717,8 @@ void moveSimTray(const char *step) {
   if (strcmp(step, "lift") == 0) simTrayAway = true;
   if (strcmp(step, "pour") == 0) simTrayPoured = true;
   if (strcmp(step, "place") == 0) simTrayAway = false;
+  if (strcmp(step, "weight") == 0) simWeight = 500;  // đặt quả cân mẫu 500 g
+  if (strcmp(step, "unweight") == 0) simWeight = 0;
 }
 #endif
 
@@ -655,6 +731,7 @@ void onMessage(char *, byte *payload, unsigned int length) {
     logLine("Nhận lệnh dừng");
   }
   if (doc["action"] == "ack") handleAck(doc);
+  if (doc["action"] == "calibrate") handleCalibrate(doc);
 #if MO_PHONG
   if (doc["action"] == "tray") moveSimTray(doc["step"] | "");
 #endif
@@ -685,6 +762,22 @@ void sendTelemetry() {
     doc["level"][i] = level[i];
   }
   sendJson("telemetry", doc);
+}
+
+// Máy này là máy gì, hệ số đang dùng là bao nhiêu. Gửi lúc vừa nối và mỗi khi hệ số đổi.
+void sendConfig() {
+  JsonDocument doc;
+  doc["firmware"] = FIRMWARE;
+  doc["simulated"] = (bool)MO_PHONG;
+  doc["ready"] = calib.ready;
+  doc["scaleZero"] = calib.scaleZero;
+  doc["scalePerGram"] = calib.scalePerGram;
+  doc["trayGram"] = calib.trayGram;
+  for (int i = 0; i < 3; i++) {
+    doc["gramPerPercent"][i] = calib.gramPerPercent[i];
+    doc["stopEarly"][i] = calib.stopEarly[i];
+  }
+  sendJson("config", doc);
 }
 
 // Gửi kết quả cũ nhất, 3 giây một lần, cho đến khi server xác nhận.
@@ -735,6 +828,7 @@ void connectMqtt() {
   }
   mqtt.publish(status.c_str(), "online", true);
   mqtt.subscribe(topicOf("cmd").c_str(), 1);
+  configChanged = true;
   logLine("MQTT đã nối, đang nghe %s", topicOf("cmd").c_str());
 }
 
@@ -764,6 +858,10 @@ void mqttTask(void *) {
       mqtt.loop();  // nhận tin mới, gọi onMessage()
       sendOldestResult();
       sendLogs();
+      if (configChanged) {
+        configChanged = false;
+        sendConfig();
+      }
 
       // Đổi trạng thái thì gửi ngay, còn lại gửi theo chu kỳ
       uint32_t period = busy ? SEND_BUSY_MS : SEND_IDLE_MS;
@@ -779,7 +877,7 @@ void mqttTask(void *) {
   }
 }
 
-// ==================== 7. NÚT BẤM VÀ LCD ====================
+// ==================== 8. NÚT BẤM VÀ LCD ====================
 
 // Trả về true đúng một lần cho mỗi lần nhấn.
 bool justPressed(int pin, bool &wasDown) {
@@ -806,6 +904,7 @@ void updateLcd() {
   const char *line = hasError ? errorText : state;
   if (!busy && !hasError && trayDirty()) line = "Khay con mau";
   if (!busy && trayMissing()) line = "Chua dat khay";
+  if (!busy && !calib.ready) line = "Chua hieu chuan";
   if (!busy && freeSlot() < 0) line = "Day bo nho, can mang";
   printLine(1, line);
 
@@ -829,7 +928,7 @@ void setBacklight(bool on) {
   else lcd.noBacklight();
 }
 
-// ==================== 8. SETUP VÀ LOOP ====================
+// ==================== 9. SETUP VÀ LOOP ====================
 
 void setup() {
   Serial.begin(115200);
