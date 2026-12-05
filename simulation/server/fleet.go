@@ -154,12 +154,16 @@ func (f *Fleet) onResult(id string, payload []byte) {
 		return
 	}
 	result.Device = id
-	if err := f.store.saveResult(result); err != nil {
+	isNew, err := f.store.saveResult(result)
+	if err != nil {
 		log.Printf("%s: không lưu được mẻ: %v", id, err)
 		return // không xác nhận, ESP32 sẽ gửi lại
 	}
 	f.send(id, map[string]string{"action": "ack", "commandId": result.CommandID})
 	f.hub.send(id, "result", result)
+	if isNew { // máy gửi trùng thì không báo lại lần nữa
+		f.alertBatch(result)
+	}
 }
 
 // showLine cho một tin hiện lên khung MQTT của dashboard.

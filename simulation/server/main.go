@@ -3,6 +3,7 @@
 //	main.go     đọc cấu hình, nối các phần lại với nhau
 //	broker.go   MQTT broker: máy nào được nối vào, dùng được topic nào
 //	fleet.go    nhận tin từ các máy, gửi lệnh xuống đúng máy
+//	alerts.go   cảnh báo: sắp hết màu, cảm biến hỏng, mất liên lạc, mẻ lỗi
 //	devices.go  danh sách máy trong database
 //	users.go    người dùng, phiên đăng nhập, quyền dùng máy, nhật ký quản trị
 //	auth.go     đăng nhập, kiểm tra quyền trước mỗi yêu cầu
@@ -55,6 +56,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	go fleet.watch()
 
 	addr := env("ADDR", "localhost:8080")
 	log.Printf("mở http://%s", addr)

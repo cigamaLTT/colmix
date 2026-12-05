@@ -15,6 +15,7 @@ type Device struct {
 	Name      string `json:"name"`
 	CreatedAt string `json:"createdAt"`
 	RevokedAt string `json:"revokedAt"` // rỗng là đang được dùng
+	LastSeen  int64  `json:"lastSeen"`  // giờ Unix lần cuối còn nối, 0 là chưa nối lần nào
 	keyHash   string
 }
 
@@ -37,7 +38,7 @@ func newSecret() string {
 }
 
 func (s *Store) devices() ([]Device, error) {
-	rows, err := s.db.Query(`SELECT id, name, key_hash, created_at, coalesce(revoked_at, '') FROM devices ORDER BY id`)
+	rows, err := s.db.Query(`SELECT id, name, key_hash, created_at, coalesce(revoked_at, ''), last_seen FROM devices ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +47,7 @@ func (s *Store) devices() ([]Device, error) {
 	list := []Device{}
 	for rows.Next() {
 		var d Device
-		if err := rows.Scan(&d.ID, &d.Name, &d.keyHash, &d.CreatedAt, &d.RevokedAt); err != nil {
+		if err := rows.Scan(&d.ID, &d.Name, &d.keyHash, &d.CreatedAt, &d.RevokedAt, &d.LastSeen); err != nil {
 			return nil, err
 		}
 		list = append(list, d)
@@ -81,6 +82,7 @@ func (s *Store) renameDevice(id, name string) error {
 }
 
 func (s *Store) revokeDevice(id string) error {
+	s.change(`UPDATE alerts SET ended_at = ? WHERE device_id = ? AND ended_at IS NULL`, now(), id) // không còn dùng thì không cần báo
 	return changed(s.db.Exec(`UPDATE devices SET key_hash = '', revoked_at = ? WHERE id = ?`, now(), id))
 }
 
