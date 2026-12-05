@@ -1060,6 +1060,36 @@ div.batch:last-of-type {
   height: 8px;
   accent-color: var(--green);
 }
+.calibrate {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding-left: 24px;
+}
+.calibrate li {
+  padding-left: 6px;
+}
+.calibrate li::marker {
+  color: var(--green);
+  font-weight: 700;
+}
+.calibrate p,
+.calibrate form {
+  margin-bottom: 8px;
+}
+.calibrate form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.calibrate input {
+  max-width: 160px;
+}
+small {
+  display: block;
+  color: var(--muted);
+}
 .person.locked {
   border-style: dashed;
 }

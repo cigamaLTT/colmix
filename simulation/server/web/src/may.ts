@@ -1,5 +1,5 @@
 // Trạng thái của một máy, ghép dần từ các tin server gửi lên.
-import type { Telemetry } from './api.ts';
+import type { Config, Telemetry } from './api.ts';
 import { PUMP_STATES, REST_STATES } from './chu.ts';
 import { sum } from './mau.ts';
 import type { LiveEvent } from './truc-tiep.ts';
@@ -9,6 +9,7 @@ export type LogLine = { id: number; time?: string; topic?: string; text: string 
 export type Machine = {
   online: boolean;
   status: Telemetry | null; // tin telemetry mới nhất
+  config: Config | null;
   jobId: string; // mẻ đang vẽ biểu đồ
   startTime: number;
   points: Point[];
@@ -17,7 +18,7 @@ export type Machine = {
 };
 
 export const noMachine: Machine = {
-  online: false, status: null, jobId: '', startTime: 0, points: [], lastRise: 0, logs: { esp: [], down: [], up: [] },
+  online: false, status: null, config: null, jobId: '', startTime: 0, points: [], lastRise: 0, logs: { esp: [], down: [], up: [] },
 };
 
 export const isMixing = (status: Telemetry | null) => status !== null && !REST_STATES.includes(status.state);
@@ -29,6 +30,7 @@ const keep = (list: LogLine[], line: Omit<LogLine, 'id'>) => [...list.slice(-199
 export function next(machine: Machine, { type, data }: LiveEvent, now: number, startOf: (job: string) => number): Machine {
   const { logs } = machine;
   if (type === 'status') return { ...machine, online: data === 'online' };
+  if (type === 'config') return { ...machine, config: data };
   if (type === 'log') return { ...machine, logs: { ...logs, esp: keep(logs.esp, { text: data }) } };
   if (type === 'mqtt') {
     const { time, way, topic, text } = data;

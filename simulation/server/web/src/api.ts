@@ -14,6 +14,12 @@ export type Telemetry = {
   trayGram: number; weight: number; gram: Three; target: Three; level: Three;
 };
 
+// Máy là máy gì và hệ số hiệu chuẩn đang dùng, máy tự báo lên lúc vừa nối
+export type Config = {
+  firmware: string; simulated: boolean; ready: boolean;
+  scaleZero: number; scalePerGram: number; trayGram: number; gramPerPercent: Three; stopEarly: Three;
+};
+
 // Hết phiên đăng nhập thì cả trang quay về màn hình đăng nhập
 export const SIGNED_OUT = 'het-phien';
 

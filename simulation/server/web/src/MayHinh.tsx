@@ -22,7 +22,8 @@ export function MayHinh({ machine, label, onButton, onTray }: Props) {
   const [full, setFull] = useState(false);
   const [paint, setPaint] = useState(0); // gam màu trong khay. Khay ở ngoài thì cân không thấy, giữ số cuối cùng
   const press = useEffectEvent(onButton);
-  const { status, online, lastRise } = machine;
+  const { status, online, lastRise, config } = machine;
+  const byHand = online && config?.simulated; // máy thật thì người tự nhấc khay, không có nút
   const away = status?.tray === 'MISSING';
 
   // Tải phần 3D riêng: máy yếu không vẽ được thì phần pha màu vẫn dùng được
@@ -91,12 +92,12 @@ export function MayHinh({ machine, label, onButton, onTray }: Props) {
         <button type="button" onClick={() => (full ? document.exitFullscreen() : view.current!.requestFullscreen())}>
           {full ? 'Thu nhỏ' : 'Phóng to'}
         </button>
-        {/* Thay tay người. Máy chỉ biết qua số cân */}
-        {online && !away && <button type="button" onClick={() => onTray('lift')}>Nhấc khay</button>}
-        {online && away && paint >= 0.5 && (
+        {/* Chỉ có ở máy mô phỏng: thay tay người. Máy chỉ biết qua số cân */}
+        {byHand && !away && <button type="button" onClick={() => onTray('lift')}>Nhấc khay</button>}
+        {byHand && away && paint >= 0.5 && (
           <button type="button" onClick={() => { onTray('pour'); setPaint(0); }}>Đổ màu đi</button>
         )}
-        {online && away && <button type="button" onClick={() => onTray('place')}>Đặt khay lại</button>}
+        {byHand && away && <button type="button" onClick={() => onTray('place')}>Đặt khay lại</button>}
       </div>
     </div>
   );

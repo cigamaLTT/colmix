@@ -10,13 +10,12 @@ import {
   css, fromRatio, mixColor, NAMES, oneDigit, PAINTS, paintStyle, percentOf, recipeOf, removeAccents, rgbOf,
   sameColor, sameName, sum, type Color, type Three,
 } from './mau.ts';
-import { isMixing, next, noMachine, type LogLine } from './may.ts';
+import { isMixing, next, noMachine, type LogLine, type Machine } from './may.ts';
 import { levelText, MayHinh } from './MayHinh.tsx';
 import { CUSTOM, useRecipes } from './ten-mau.ts';
 import { useLive } from './truc-tiep.ts';
 
-// Hai số này phải giống mặc định trong sketch.ino, để báo thiếu màu trước khi bấm pha
-const GRAM_PER_PERCENT = 7.8;
+// Máy luôn chừa lại chừng này trong chai, giống RESERVE_GRAM trong sketch.ino
 const RESERVE_GRAM = 50;
 
 // Nhớ giờ bắt đầu, để tải lại trang giữa mẻ thì đồng hồ vẫn đúng
@@ -29,19 +28,20 @@ function startOf(job: string) {
 }
 
 // Lý do chưa pha được, hoặc chuỗi rỗng nếu pha được. ESP32 vẫn tự kiểm tra lại.
-function findProblem(connected: boolean, online: boolean, status: Telemetry | null, gram: number, recipe: Three) {
+function findProblem(connected: boolean, online: boolean, { status, config }: Machine, gram: number, recipe: Three) {
   if (!connected) return 'Mất kết nối tới server, đang thử lại.';
   if (!online && isMixing(status)) return 'Máy có thể vẫn đang pha, bấm DỪNG trên máy.';
   if (!online) return 'Máy ngoại tuyến. Bật ESP32 rồi đợi kết nối.';
   if (isMixing(status)) return '';
+  if (config && !config.ready) return 'Máy chưa hiệu chuẩn. Quản trị viên vào Cài đặt để làm.';
   if (status?.tray === 'MISSING') return 'Cân thấy chưa có khay.';
   if (status?.tray === 'DIRTY') return `Cân thấy khay còn ${oneDigit(status.trayGram)} g màu, hãy đổ đi.`;
   if (!(gram >= 30 && gram <= 300)) return 'Nhập số gam từ 30 đến 300.';
   for (let i = 0; i < 3; i++) {
     const need = (gram * recipe[i]) / 100;
-    if (need === 0 || !status) continue;
+    if (need === 0 || !status || !config) continue;
     if (status.level[i] < 0) return `Cảm biến mức ngăn ${NAMES[i].toLowerCase()} hỏng hoặc đứt dây.`;
-    const available = Math.max(0, status.level[i] * GRAM_PER_PERCENT - RESERVE_GRAM);
+    const available = Math.max(0, status.level[i] * config.gramPerPercent[i] - RESERVE_GRAM);
     if (need > available) return `Không đủ ${NAMES[i].toLowerCase()}: cần ${Math.round(need)} g, bơm được ${Math.floor(available)} g.`;
   }
   return '';
@@ -133,7 +133,7 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
 
   // ---------- Pha và dừng ----------
   const recipe = recipeOf(color);
-  const problem = findProblem(connected, online, status, gram, recipe);
+  const problem = findProblem(connected, online, machine, gram, recipe);
   useEffect(() => {
     if (!sending) return;
     const timer = setTimeout(() => {

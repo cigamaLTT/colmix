@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, type Device } from './api.ts';
 import { shortDate } from './chu.ts';
+import { HieuChuan } from './HieuChuan.tsx';
 import { HoiLai } from './HoiLai.tsx';
 
 // Mã cài đặt có khóa của máy trong đó. Server chỉ giữ mã băm nên không xem lại được.
@@ -77,6 +78,12 @@ export function CaiDatMay({ device, online, reload }: { device: Device; online: 
             </>
           )}
         </section>
+        {!device.revokedAt && (
+          <section className="card wide">
+            <h2>Hiệu chuẩn</h2>
+            <HieuChuan device={device.id} online={online} />
+          </section>
+        )}
       </main>
       {asking === 'key' && (
         <HoiLai question={`Cấp mã mới cho ${device.name}? Máy sẽ mất kết nối đến khi được cài lại bằng mã mới.`} action="Cấp mã mới" onYes={newKey} onNo={() => setAsking(null)} />
