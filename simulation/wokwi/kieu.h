@@ -10,6 +10,7 @@ struct Setup {
   int port;
   char id[16];    // mã máy, ví dụ may-01, cũng là tên tài khoản MQTT
   char key[40];   // khóa của máy, là mật khẩu MQTT
+  char ca[1200];  // chứng chỉ để nhận ra đúng server của mình (TLS)
 };
 
 // Hệ số hiệu chuẩn: mỗi máy lắp ráp một khác nên phải đo rồi lưu vào flash của máy đó.
