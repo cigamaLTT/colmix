@@ -14,7 +14,8 @@
   Thứ tự trong file:
     1. Cấu hình   2. Dữ liệu dùng chung   3. Cài đặt và kết quả trong flash
     4. Cảm biến   5. Điều khiển           6. Hiệu chuẩn
-    7. MQTT       8. Nút bấm và LCD       9. setup() và loop()
+    7. Trang cài đặt lần đầu              8. MQTT
+    9. Nút bấm và LCD                     10. setup() và loop()
 
   Phần chỉ có trong mô phỏng nằm trong #if MO_PHONG: cân, dòng chảy và tay người là giả lập.
 */
@@ -28,10 +29,14 @@ const char *const FIRMWARE = "2.0";
 #include <stdarg.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <WebServer.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <LiquidCrystal_I2C.h>
 #include <Preferences.h>
+#if !MO_PHONG
+#include <esp_mac.h>
+#endif
 #include "kieu.h"
 
 // ==================== 1. CẤU HÌNH ====================
@@ -157,6 +162,7 @@ void logLine(const char *format, ...) {
 // ==================== 3. CÀI ĐẶT VÀ KẾT QUẢ TRONG FLASH ====================
 
 Setup config = {};
+char setupText[2000];  // chỗ chứa một mã cài đặt, vì để trong ngăn xếp thì quá lớn
 
 bool hasSetup() { return config.id[0] != '\0'; }
 
@@ -165,7 +171,7 @@ bool parseSetup(const char *json, Setup &out) {
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;
   out = {};
-  strlcpy(out.wifiName, doc["wifi"] | "", sizeof(out.wifiName));
+  strlcpy(out.wifiName, doc["wifi"] | (MO_PHONG ? "Wokwi-GUEST" : ""), sizeof(out.wifiName));
   strlcpy(out.wifiPass, doc["wifiPass"] | "", sizeof(out.wifiPass));
   strlcpy(out.host, doc["host"] | "", sizeof(out.host));
   strlcpy(out.id, doc["id"] | "", sizeof(out.id));
@@ -177,11 +183,10 @@ bool parseSetup(const char *json, Setup &out) {
 
 // Kiểm tra rồi mới ghi, nên dán nhầm thì cài đặt cũ vẫn còn. Khởi động lại máy để dùng.
 bool saveSetup(const char *json) {
-  Setup checked;
+  static Setup checked;  // static vì 1,4 KB là quá nhiều cho ngăn xếp
   if (!parseSetup(json, checked)) return false;
   setupFlash.begin("setup");
-  setupFlash.putString("json", json);
-  return true;
+  return setupFlash.putString("json", json) > 0;
 }
 
 void loadSetup() {
@@ -656,7 +661,100 @@ const char *calibrate(const char *id, const char *step, int color, float gram) {
   return "";
 }
 
-// ==================== 7. MQTT ====================
+// ==================== 7. TRANG CÀI ĐẶT LẦN ĐẦU ====================
+// Máy mới chưa biết Wi-Fi nào, nên tự phát một mạng Wi-Fi riêng. Tên mạng và mật khẩu hiện trên LCD.
+// Dùng điện thoại vào mạng đó, mở http://192.168.4.1, nhập Wi-Fi nhà và dán mã cài đặt lấy từ web.
+// Muốn vào lại (đổi Wi-Fi, đổi server): giữ nút Chọn màu trong lúc cắm điện.
+
+bool setupAsked = false;  // giữ nút Chọn màu lúc cắm điện
+bool setupMode = false;
+char setupWifi[16];  // tên mạng máy phát ra
+char setupPass[12];  // mật khẩu ngẫu nhiên, mỗi lần bật một khác
+WebServer setupSite(80);
+
+const char SETUP_PAGE[] = R"(<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Cài đặt COLMIX</title>
+<style>body{font:17px system-ui;max-width:420px;margin:24px auto;padding:0 16px;color:#24332c}
+label{display:block;margin:16px 0 4px}input,textarea,button{font:inherit;width:100%%;box-sizing:border-box;padding:11px;
+border:1px solid #b9c2b6;border-radius:10px}button{margin-top:20px;background:#476a58;color:#fff;border:0}</style>
+<h1>Cài đặt COLMIX</h1><p role="alert"><b>%s</b></p><form method="post">
+<label for="w">Tên Wi-Fi (loại 2,4 GHz)</label><input id="w" name="wifi" maxlength="32" required autocapitalize="none">
+<label for="p">Mật khẩu Wi-Fi</label><input id="p" name="pass" maxlength="63" autocapitalize="none">
+<label for="c">Mã cài đặt%s</label><textarea id="c" name="code" rows="6" %s></textarea>
+<button>Lưu</button></form></html>)";
+
+void sendSetupPage(const char *message) {
+  static char page[2000];
+  // Đã có mã rồi thì được để trống, để chỉ đổi Wi-Fi
+  snprintf(page, sizeof(page), SETUP_PAGE, message, hasSetup() ? " (để trống nếu chỉ đổi Wi-Fi)" : "", hasSetup() ? "" : "required");
+  setupSite.send(200, "text/html; charset=utf-8", page);
+}
+
+// Ghép Wi-Fi vào mã cài đặt rồi lưu cả vào flash. Trả về lý do không lưu được, hoặc chuỗi rỗng.
+const char *joinSetup(const char *wifi, const char *pass, const char *code) {
+  size_t length = strlen(pass);
+  if (wifi[0] == '\0') return "Chưa nhập tên Wi-Fi.";
+  if (length > 0 && length < 8) return "Mật khẩu Wi-Fi phải từ 8 ký tự.";
+  String old = setupFlash.getString("json", "");
+  JsonDocument doc;
+  if (deserializeJson(doc, code[0] == '\0' ? old.c_str() : code)) return "Mã cài đặt không đúng, hãy chép lại cả đoạn.";
+  doc["wifi"] = wifi;
+  doc["wifiPass"] = pass;
+  if (measureJson(doc) >= sizeof(setupText)) return "Mã cài đặt quá dài.";
+  serializeJson(doc, setupText, sizeof(setupText));
+  return saveSetup(setupText) ? "" : "Mã cài đặt thiếu thông tin, hãy chép lại cả đoạn.";
+}
+
+// Chạy thay cho phần MQTT đến khi cài đặt xong thì khởi động lại. Pha bằng nút trên máy vẫn dùng được.
+void runSetupSite() {
+  static bool saved = false;
+  WiFi.mode(WIFI_AP);  // bật sóng trước: số ngẫu nhiên của ESP32 lấy từ nhiễu của sóng
+  snprintf(setupWifi, sizeof(setupWifi), "COLMIX-%04X", (unsigned)(esp_random() & 0xFFFF));
+  snprintf(setupPass, sizeof(setupPass), "%08u", (unsigned)(esp_random() % 100000000));
+  WiFi.softAP(setupWifi, setupPass);
+  setupMode = true;
+  logLine("Trang cài đặt đang mở, xem tên Wi-Fi và mật khẩu trên LCD");
+
+  setupSite.on("/", HTTP_GET, [] { sendSetupPage(""); });
+  setupSite.on("/", HTTP_POST, [] {
+    const char *error = joinSetup(setupSite.arg("wifi").c_str(), setupSite.arg("pass").c_str(), setupSite.arg("code").c_str());
+    if (error[0] != '\0') return sendSetupPage(error);
+    setupSite.send(200, "text/plain; charset=utf-8", "Đã lưu. Máy đang khởi động lại, xem chữ ONLINE trên màn hình của máy.");
+    saved = true;
+  });
+  setupSite.begin();
+  while (!saved || busy) {  // đang pha dở thì chờ xong mẻ mới khởi động lại
+    setupSite.handleClient();
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+  vTaskDelay(pdMS_TO_TICKS(1000));  // cho trình duyệt nhận xong câu trả lời
+  ESP.restart();
+}
+
+// Cách thứ hai, dùng cáp USB hoặc Wokwi: dán nguyên mã cài đặt vào Serial Monitor rồi Enter.
+void readSetupFromSerial() {
+  static size_t length = 0;
+  while (Serial.available()) {
+    char letter = Serial.read();
+    if (letter != '\n' && length < sizeof(setupText) - 1) {
+      setupText[length++] = letter;
+      continue;
+    }
+    setupText[length] = '\0';
+    bool isCode = setupText[0] == '{';
+    length = 0;
+    if (!isCode) continue;
+    if (busy || !saveSetup(setupText)) {
+      logLine("Mã cài đặt không đúng, hoặc máy đang pha");
+      continue;
+    }
+    logLine("Đã lưu mã cài đặt, khởi động lại");
+    delay(200);
+    ESP.restart();
+  }
+}
+
+// ==================== 8. MQTT ====================
 
 uint32_t lastResultSent = 0;
 
@@ -839,11 +937,7 @@ void connectMqtt() {
 }
 
 void mqttTask(void *) {
-  if (!hasSetup()) {
-    logLine("Chưa cài đặt mạng, chỉ pha được bằng nút trên máy");
-    vTaskDelete(NULL);
-    return;
-  }
+  if (!hasSetup() || setupAsked) runSetupSite();  // xong thì khởi động lại, không quay về đây
   WiFi.mode(WIFI_STA);
   WiFi.begin(config.wifiName, config.wifiPass);
   WiFi.setAutoReconnect(true);
@@ -885,7 +979,7 @@ void mqttTask(void *) {
   }
 }
 
-// ==================== 8. NÚT BẤM VÀ LCD ====================
+// ==================== 9. NÚT BẤM VÀ LCD ====================
 
 // Trả về true đúng một lần cho mỗi lần nhấn.
 bool justPressed(int pin, bool &wasDown) {
@@ -928,6 +1022,16 @@ void updateLcd() {
   printLine(3, text);
 }
 
+// Máy đang chờ cài đặt: chỉ cho người dùng cách vào trang cài đặt.
+void showSetupLcd() {
+  char text[32];
+  printLine(0, "CAI DAT: VAO WI-FI");
+  printLine(1, setupWifi);
+  snprintf(text, sizeof(text), "Mat khau %s", setupPass);
+  printLine(2, text);
+  printLine(3, "http://192.168.4.1");
+}
+
 void setBacklight(bool on) {
   static bool isOn = true;
   if (on == isOn) return;
@@ -936,9 +1040,29 @@ void setBacklight(bool on) {
   else lcd.noBacklight();
 }
 
-// ==================== 9. SETUP VÀ LOOP ====================
+// ==================== 10. SETUP VÀ LOOP ====================
+
+#if !MO_PHONG
+// Board thử có địa chỉ MAC gốc toàn số 0 (xem phan-cung/REPORT.txt), để vậy thì trùng nhau và router từ chối.
+// Khi đó dùng một MAC ngẫu nhiên, lưu trong flash và đặt vào RAM mỗi lần bật. KHÔNG ghi eFuse.
+void fixMissingMac() {
+  uint8_t mac[6] = {};
+  esp_efuse_mac_get_default(mac);
+  for (uint8_t part : mac) {
+    if (part != 0) return;  // MAC gốc bình thường
+  }
+  if (setupFlash.getBytes("mac", mac, sizeof(mac)) != sizeof(mac)) {
+    esp_fill_random(mac, sizeof(mac));
+    mac[0] = 0x02;  // dạng "tự đặt" theo chuẩn, không trùng với hãng nào
+    setupFlash.putBytes("mac", mac, sizeof(mac));
+  }
+  esp_base_mac_addr_set(mac);
+  logLine("MAC gốc toàn số 0, dùng tạm %02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+}
+#endif
 
 void setup() {
+  Serial.setRxBufferSize(2048);  // đủ chứa một mã cài đặt dán vào một lần
   Serial.begin(115200);
   for (int i = 0; i < 3; i++) {
     pinMode(PUMP_PIN[i], OUTPUT);
@@ -967,6 +1091,10 @@ void setup() {
   resultLock = xSemaphoreCreateMutex();
   logLock = xSemaphoreCreateMutex();
   jobLock = xSemaphoreCreateMutex();
+  setupAsked = digitalRead(BUTTON_SELECT) == LOW;
+#if !MO_PHONG
+  fixMissingMac();
+#endif
   commandQueue = xQueueCreate(1, sizeof(Command));
 
   // Tham số: hàm, tên, bộ nhớ, -, độ ưu tiên, -, lõi CPU
@@ -979,11 +1107,13 @@ void loop() {
   static bool selectWasDown = false;
   static bool startWasDown = false;
   static uint32_t lastActive = 0;
+  static bool usingButtons = false;  // đang cài đặt mà có người bấm nút để pha
   static uint32_t lastLcdUpdate = 0;
 
   if (justPressed(BUTTON_SELECT, selectWasDown)) {
     selectedPreset = (selectedPreset + 1) % PRESET_COUNT;
     lastActive = millis();
+    usingButtons = true;
   }
   if (justPressed(BUTTON_START, startWasDown)) {
     Command command = PRESETS[selectedPreset];
@@ -991,14 +1121,19 @@ void loop() {
     const char *error = startJob(command);
     if (error[0] != '\0') logLine("Nút Bắt đầu bị từ chối: %s", error);
     lastActive = millis();
+    usingButtons = true;
   }
 
   if (busy) lastActive = millis();
-  setBacklight(millis() - lastActive < LCD_OFF_MS);
+  if (millis() - lastActive > 15000) usingButtons = false;
+  bool showSetup = setupMode && !busy && !usingButtons;
+  setBacklight(showSetup || millis() - lastActive < LCD_OFF_MS);
+  readSetupFromSerial();
 
   if (millis() - lastLcdUpdate > 300) {
     lastLcdUpdate = millis();
-    updateLcd();
+    if (showSetup) showSetupLcd();
+    else updateLcd();
   }
   delay(50);  // đủ để chống dội nút
 }
