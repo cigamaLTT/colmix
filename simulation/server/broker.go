@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/tls"
 	"log/slog"
 	"os"
 	"strings"
@@ -26,7 +27,7 @@ type Broker struct {
 
 // startBroker mở broker. allowed cho biết một máy có được dùng không, và khóa có đúng không.
 // receive nhận mọi tin máy gửi lên, kèm mã máy và loại tin.
-func startBroker(address string, checkKey func(id, key string) bool, allowed func(id string) bool,
+func startBroker(address string, tlsConfig *tls.Config, checkKey func(id, key string) bool, allowed func(id string) bool,
 	receive func(id, kind string, payload []byte)) (*Broker, error) {
 
 	limits := mqtt.NewDefaultServerCapabilities()
@@ -38,7 +39,7 @@ func startBroker(address string, checkKey func(id, key string) bool, allowed fun
 	})
 	server.AddHook(&gate{checkKey: checkKey, allowed: allowed}, nil)
 
-	listener := listeners.NewTCP(listeners.Config{ID: "mqtt", Address: address})
+	listener := listeners.NewTCP(listeners.Config{ID: "mqtt", Address: address, TLSConfig: tlsConfig})
 	if err := server.AddListener(listener); err != nil {
 		return nil, err
 	}

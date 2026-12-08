@@ -122,6 +122,9 @@ var migrations = []string{
 	);
 	CREATE UNIQUE INDEX alerts_open ON alerts (device_id, kind) WHERE ended_at IS NULL;
 	ALTER TABLE devices ADD COLUMN last_seen INTEGER NOT NULL DEFAULT 0; -- giờ Unix, 0 là chưa nối lần nào`,
+
+	// 5. Nơi cấp chứng chỉ TLS riêng của server này, đúng một dòng (xem tls.go).
+	`CREATE TABLE authority (cert BLOB NOT NULL, key BLOB NOT NULL);`,
 }
 
 // migrate đưa database lên bản mới nhất. Mỗi bước là một transaction: lỗi giữa chừng thì

@@ -107,7 +107,15 @@ func (a *API) addDevice(w http.ResponseWriter, r *http.Request, user User) {
 	if err == nil {
 		a.store.addAudit(user.Name, "thêm máy", id+" "+body.Name)
 	}
-	reply(w, map[string]string{"id": id, "setup": newSetup(id, key)}, err)
+	a.replySetup(w, id, key, err)
+}
+
+func (a *API) replySetup(w http.ResponseWriter, id, key string, err error) {
+	setup := ""
+	if err == nil {
+		setup, err = a.store.setupCode(id, key)
+	}
+	reply(w, map[string]string{"id": id, "setup": setup}, err)
 }
 
 func (a *API) renameDevice(w http.ResponseWriter, r *http.Request, user User) {
@@ -129,7 +137,7 @@ func (a *API) renewKey(w http.ResponseWriter, r *http.Request, user User) {
 	if err == nil {
 		a.store.addAudit(user.Name, "cấp khóa mới cho máy", id)
 	}
-	reply(w, map[string]string{"id": id, "setup": newSetup(id, key)}, err)
+	a.replySetup(w, id, key, err)
 }
 
 func (a *API) revokeDevice(w http.ResponseWriter, r *http.Request, user User) {

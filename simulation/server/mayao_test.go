@@ -45,7 +45,11 @@ func newVirtualDevice(t *testing.T, f *Fleet, name string) *virtualDevice {
 	host, port, _ := strings.Cut(f.broker.address, ":")
 	t.Setenv("MQTT_HOST", host)
 	t.Setenv("MQTT_PORT", port)
-	d := &virtualDevice{t: t, fleet: f, id: id, setup: newSetup(id, key), flash: t.TempDir()}
+	setup, err := f.store.setupCode(id, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := &virtualDevice{t: t, fleet: f, id: id, setup: setup, flash: t.TempDir()}
 	d.powerOn()
 	t.Cleanup(d.powerOff)
 	return d
