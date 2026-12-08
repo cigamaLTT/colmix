@@ -1066,6 +1066,10 @@ div.batch:last-of-type {
   height: 8px;
   accent-color: var(--green);
 }
+.setup ol {
+  margin: 0;
+  padding-left: 22px;
+}
 .calibrate {
   display: grid;
   gap: 20px;
