@@ -110,6 +110,12 @@ func (d *virtualDevice) waitLog(text string) {
 func (d *virtualDevice) mix(id string, c, m, y, total float64) {
 	d.t.Helper()
 	d.waitLog("khay trống")
+	d.mixRaw(id, c, m, y, total)
+}
+
+// mixRaw gửi lệnh pha ngay, không chờ khay trống.
+func (d *virtualDevice) mixRaw(id string, c, m, y, total float64) {
+	d.t.Helper()
 	d.waitFor("sẵn sàng nhận lệnh", func() bool { return d.fleet.broker.connected(d.id) })
 	err := d.fleet.send(d.id, MixCommand{Action: "mix", CommandID: id, Label: id, C: c, M: m, Y: y, TotalGram: total})
 	if err != nil {
