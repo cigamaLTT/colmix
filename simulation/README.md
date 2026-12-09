@@ -1,102 +1,115 @@
-# COLMIX: máy pha màu IoT, bản mô phỏng
+# COLMIX: firmware, server và web
 
-Máy tự pha màu từ 3 lọ màu C, M, Y: xanh lơ (C), hồng (M), vàng (Y). Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. ESP32 chạy mô phỏng trên Wokwi nên không cần phần cứng.
+Máy tự pha màu từ 3 lọ C, M, Y: xanh lơ, hồng, vàng. Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. Một server quản lý nhiều máy.
 
-| Dashboard | Mạch trên Wokwi |
+| Web | Mạch trên Wokwi |
 |---|---|
 | ![Dashboard](docs/dashboard.png) | ![Wokwi](docs/wokwi.png) |
 
 ## Kiến trúc
 
 ```
-Dashboard ─HTTP/WebSocket─ Server Go ─MQTT─ Broker ─MQTT qua Wi-Fi─ ESP32 (Wokwi)
-                              │                                       │ GPIO
-                            SQLite                    LED (bơm, khuấy), HC-SR04, HX711, LCD, nút
+                          ┌──────────── server Go ────────────┐
+Trình duyệt ──HTTP, WebSocket── API ── SQLite                 │
+                          │      └──── broker MQTT ───────────┼──TLS── ESP32 (nhiều máy)
+                          └───────────────────────────────────┘          │ GPIO
+                                                     bơm, khuấy, HC-SR04, HX711, LCD, nút
 ```
 
 | Tầng | Thư mục | Ngôn ngữ |
 |---|---|---|
 | Perception | `wokwi/` | C++ (Arduino, FreeRTOS) |
-| Network | Wi-Fi, MQTT broker `broker.hivemq.com` | – |
+| Network | Wi-Fi, MQTT qua TLS, broker nằm trong server | – |
 | Middleware | `server/*.go` | Go, SQL (SQLite) |
-| Application | `server/web/` | HTML, CSS, JavaScript |
+| Application | `server/web/src/` | TypeScript, React |
+
+Ba nguyên tắc:
+
+- **ESP32 tự quyết định bật tắt bơm.** Mất mạng, mất server thì vẫn pha đúng và tự dừng khi có lỗi.
+- **Kết quả không mất, không trùng.** Ghi vào flash trước, gửi lại đến khi server báo đã lưu.
+- **Web không nối thẳng MQTT.** Mọi lệnh đi qua server để kiểm tra quyền.
 
 ## Đọc code theo thứ tự nào
 
-1. `wokwi/sketch.ino`: đọc phần giới thiệu đầu file, rồi `runJob()` và `pumpColor()`. Đây là toàn bộ quy trình pha.
+1. `wokwi/sketch.ino`: phần giới thiệu đầu file, rồi `runJob()` và `pumpColor()`. Đây là toàn bộ quy trình pha.
 2. `server/main.go`: đầu file có danh sách các file còn lại làm gì.
-3. `server/mqtt.go`: lệnh đi xuống và trạng thái đi lên như thế nào.
-4. `server/web/app.js`: `connect()`, `render()` và `renderMachine()`.
+3. `server/fleet.go` và `server/broker.go`: lệnh đi xuống đúng máy, trạng thái đi lên, ai được nối vào.
+4. `server/web/src/App.tsx`: đầu file có danh sách các trang. Trang chính là `ChiTietMay.tsx`.
 5. `server/web/pha-mau.js`: số liệu ba màu và cách tính màu khi trộn (Kubelka-Munk).
-6. `server/web/may-hinh.js`: dựng máy 3D.
 
-## Chạy nhanh, không cần Wokwi
+## Chạy trên máy tính
 
 ```bash
-cd may-ao && ./chay.sh   # đăng nhập web: admin / admin
+cd may-ao && ./chay.sh         # SO_MAY=5 ./chay.sh để chạy 5 máy
 ```
 
-Lệnh này biên dịch đúng file `wokwi/sketch.ino` để chạy trên máy tính Linux, kèm một MQTT broker nội bộ và server, rồi mở http://localhost:8080. Không cần mạng. Phần cứng (cân, cảm biến, bơm, LCD) là giả lập trong `may-ao/phan-cung-gia`. Gõ `nghet 1`, `vang 19`, `wifi 0` vào terminal để thử các lỗi. Cần có `g++` và Go.
+Lệnh này biên dịch đúng file `wokwi/sketch.ino` để chạy trên Linux, bật server và ba máy ảo. Mở http://localhost:8090. Mật khẩu của `admin` hiện trên terminal ở lần chạy đầu. Dữ liệu nằm trong `may-ao/du-lieu/`, xóa thư mục đó là làm lại từ đầu.
 
-## Chạy
+Gõ `<số máy> <lệnh>` vào terminal để tạo sự cố: `1 nghet 1`, `2 vang 19`, `3 wifi 0`, `1 nut 14`. Danh sách đủ ở đầu `may-ao/main.cpp`.
 
-**1. Server** (cần [Go](https://go.dev/dl/)):
-
-```
-git clone https://github.com/cigamaLTT/colmix.git
-cd colmix/simulation/server
-go run .
-```
-
-Mở http://localhost:8080.
-
-**2. ESP32 trên Wokwi**
-
-1. Mở https://wokwi.com/projects/new/esp32
-2. Dán `wokwi/sketch.ino` vào tab `sketch.ino`, `wokwi/diagram.json` vào tab `diagram.json`.
-3. Bấm mũi tên cạnh tab `Library Manager`, chọn **Upload file(s)...**, chọn `wokwi/libraries.txt`.
-4. Bấm nút chạy màu xanh. Serial hiện `MQTT OK` là đã kết nối, dashboard chuyển sang "Trực tuyến".
-5. Đăng nhập Wokwi rồi bấm Save để có link nộp bài.
-
-Phải giữ tab Wokwi hiển thị, vì trình duyệt làm chậm tab chạy ngầm.
+**Thử thêm một máy mới như ngoài đời:** chạy `./them-may-ao.sh 4` ở terminal khác, trên web bấm **Thêm máy** và chép mã, rồi mở http://localhost:8104 (thay cho trang `192.168.4.1` của máy thật) và dán vào.
 
 ## Kịch bản demo
 
-1. Chọn **Cam**, cỡ **30** g, bấm **Pha 30 g Cam**: kiểm tra mức → trừ bì → bơm M 9 g → bơm Y 21 g → khuấy → xong.
-2. Dưới hình máy, bấm **Nhấc khay**, **Đổ màu đi**, **Đặt khay lại** (thay cho tay người): cân tự thấy khay trống và mở khóa nút Pha. Pha mẻ nữa rồi bấm **Dừng** (trên web hoặc nút đỏ): mọi động cơ tắt.
-3. Bấm vào cảm biến ngăn vàng, kéo khoảng cách lên 19 cm: web báo "Không đủ vàng" và khóa nút Pha.
-4. Trả cảm biến về 5 cm, gạt công tắc "nghẹt ống", đổ khay, pha lại: sau khoảng 3 giây báo lỗi và tắt bơm.
-5. Đổ khay, rồi pha bằng nút trên mạch (Chọn màu, Bắt đầu): mẻ vẫn hiện trong lịch sử trên web.
+1. Mở máy 1, chọn **Cam**, cỡ **30** g, bấm **Pha 30 g Cam**: kiểm tra mức → trừ bì → bơm hồng 9 g → bơm vàng 21 g → khuấy → xong. Cùng lúc pha ở máy 2.
+2. Dưới hình máy, bấm **Nhấc khay**, **Đổ màu đi**, **Đặt khay lại** (thay cho tay người). Pha mẻ nữa rồi bấm **Dừng**: mọi động cơ tắt.
+3. Gõ `1 nghet 1` rồi pha: sau khoảng 3 giây báo lỗi, tắt bơm, và có cảnh báo trên menu. Gõ `1 nghet 0`.
+4. Gõ `2 wifi 0`, rồi `2 nut 14` để pha bằng nút khi mất mạng. Gõ `2 wifi 1`: mẻ đó tự lên lịch sử.
+5. Thêm một người pha, chỉ giao máy 1. Đăng nhập bằng cửa sổ ẩn danh: chỉ thấy máy 1.
+
+## Test
+
+```bash
+cd server && go test -count=1 .     # khoảng 3 phút, có chạy firmware trên máy ảo. Thêm -short để bỏ máy ảo
+cd server/web && npm ci && npm test
+./bien-dich-esp32.sh cai            # một lần, khoảng 7 GB
+./bien-dich-esp32.sh                # biên dịch cho ESP32 thật, không nạp
+```
+
+`-count=1` là bắt buộc: Go không biết file `.ino` đã đổi nên có thể lấy kết quả cũ.
+
+Các tình huống lỗi có test bằng máy ảo: mất mạng, mạng treo, mất điện giữa mẻ, nghẹt ống, nhấc khay, thiếu màu, đứt dây cảm biến, cân lệch, bơm mạnh khác thường, đầy bộ nhớ, lệnh trùng, mất xác nhận, server giả.
+
+## Sửa giao diện
+
+```bash
+cd server/web && npm ci
+npm run dev      # sửa là thấy ngay, dữ liệu lấy từ server đang chạy ở cổng 8090
+npm run build    # tạo lại dist/, rồi commit cả dist/ vì server nhúng thư mục này
+```
 
 ## Topic MQTT
 
-Tiền tố `phamau-k7q2x9/01`. Đổi thì sửa cả `TOPIC` trong `sketch.ino` và biến môi trường `TOPIC` của server.
+Tiền tố `colmix/<mã máy>/`. Mỗi máy chỉ gửi được vào topic của mình và chỉ nghe được `cmd` của mình.
 
 | Topic | Hướng | QoS | Nội dung |
 |---|---|---|---|
-| `/cmd` | server → ESP32 | 1 | `{"commandId","action":"mix","label","c","m","y","totalGram"}` hoặc `{"action":"stop"}` hoặc `{"action":"tray","step":"lift"/"pour"/"place"}` (chỉ trong mô phỏng, thay tay người) hoặc `{"action":"ack","commandId"}` |
-| `/telemetry` | ESP32 → server | 0 | trạng thái, số gam, mức màu, mỗi 0,5 giây khi pha, 5 giây khi rảnh, và ngay khi đổi trạng thái |
-| `/result` | ESP32 → server | 0, gửi lại mỗi 3 giây đến khi có `ack` | kết quả khi mẻ kết thúc |
-| `/status` | ESP32 / broker | retained, Last Will QoS 1 | `online` / `offline` |
+| `cmd` | server → ESP32 | 1 | `mix` (tỉ lệ %, tổng gam), `stop`, `ack` (đã lưu mẻ), `calibrate` (một bước hiệu chuẩn), `tray` (chỉ trong mô phỏng, thay tay người) |
+| `reply` | ESP32 → server | 0 | Nhận hay từ chối lệnh, kèm lý do |
+| `telemetry` | ESP32 → server | 0 | Trạng thái, số gam, mức màu. Mỗi 0,5 giây khi pha, 5 giây khi rảnh, và ngay khi đổi trạng thái |
+| `result` | ESP32 → server | 0, gửi lại mỗi 3 giây đến khi có `ack` | Kết quả một mẻ |
+| `config` | ESP32 → server | 0 | Phiên bản firmware, hệ số hiệu chuẩn |
+| `log` | ESP32 → server | 0 | Nhật ký |
+| `status` | ESP32, hoặc broker khi máy mất kết nối | retained, Last Will QoS 1 | `online` / `offline` |
 
 ## Khi mất mạng, mất điện
 
-- Đang pha mà mất mạng: ESP32 pha tiếp đến xong rồi tự kết nối lại.
-- Kết quả lưu trong flash (tối đa 20 mẻ) và gửi lại đến khi server xác nhận đã ghi database.
+- Đang pha mà mất mạng: ESP32 pha tiếp đến xong rồi tự nối lại.
+- Kết quả lưu trong flash, tối đa 40 mẻ. Đầy thì máy không nhận mẻ mới, để không mất mẻ cũ.
 - Mất điện giữa mẻ: có điện lại thì máy không tự bơm tiếp, lịch sử ghi "Mất điện giữa mẻ".
-- Lệnh gửi lúc ESP32 offline bị bỏ, để máy không tự bơm khi có mạng lại.
+- Lệnh gửi lúc máy ngoại tuyến bị từ chối ngay, để máy không tự bơm khi có mạng lại.
 
 ## Tiết kiệm điện khi rảnh
 
-CPU 80 MHz thay vì 240, Wi-Fi modem sleep, đo và gửi thưa hơn, tắt đèn LCD sau 1 phút. Không dùng deep sleep vì máy phải luôn nhận được lệnh.
+CPU 80 MHz thay vì 240, Wi-Fi modem sleep, đo và gửi thưa hơn, tắt đèn LCD sau 1 phút. Chưa đo dòng điện. Không dùng deep sleep vì máy phải luôn nhận được lệnh.
 
-## API
+## Chạy trên Wokwi
 
-`GET/POST /api/recipes`, `DELETE /api/recipes/{id}`, `GET /api/batches`, `POST /api/mix`, `POST /api/stop`, `GET /ws`
+Bản mới **chưa thử lại trên Wokwi**. ESP32 trên Wokwi nằm ngoài Internet, nên chỉ nối được khi cổng MQTT của server mở ra Internet (xem [TRIEN-KHAI.md](TRIEN-KHAI.md)). Không nối thì vẫn pha được bằng nút.
 
-## Biến môi trường của server
-
-`ADDR` (mặc định `localhost:8080`; dùng `:8080` để điện thoại cùng Wi-Fi mở được), `PASSWORD` (bật đăng nhập, tài khoản `admin`), `DB`, `TOPIC`, `MQTT_URL`, `MQTT_USER`, `MQTT_PASS`.
+1. Mở https://wokwi.com/projects/new/esp32, dán `sketch.ino` và `diagram.json`, thêm file `kieu.h`.
+2. Mũi tên cạnh tab `Library Manager` → **Upload file(s)...** → `libraries.txt`.
+3. Chạy, rồi dán mã cài đặt lấy từ web vào Serial Monitor và Enter.
 
 ## Chân ESP32
 
@@ -111,10 +124,10 @@ CPU 80 MHz thay vì 240, Wi-Fi modem sleep, đo và gửi thưa hơn, tắt đè
 | HX711 DT / SCK | 19 / 23 |
 | Công tắc giả lập nghẹt ống | 39 |
 
-## Khác với máy thật (nên ghi trong báo cáo)
+## Khác với máy thật
 
-- LED thay cho DRV8833, bơm và động cơ khuấy.
-- Cân = số đọc HX711 (kéo tay trên Wokwi) + lượng màu giả lập trong `simulatedPaint()`, vì cân của Wokwi không tự tăng khi bơm chạy. Máy thật bỏ phần giả lập và hiệu chuẩn lại `HX711_PER_GRAM`.
-- Mức màu lấy từ cảm biến kéo tay nên không tự giảm khi bơm.
+- Bản mô phỏng biên dịch với `MO_PHONG=1`: cân là số đọc HX711 cộng lượng màu giả lập trong `simulatedTray()`. Bản cho máy thật (`MO_PHONG=0`) bỏ hẳn phần này.
+- Máy thật phải hiệu chuẩn xong ba bước đầu trên web mới cho bơm.
+- LED trên Wokwi thay cho DRV8833, bơm và động cơ khuấy.
 - Echo của HC-SR04 thật là 5 V, phải qua cầu phân áp xuống 3,3 V.
-- Bản chạy trên máy (`may-ao`) có tài khoản MQTT và phân quyền topic. Bản Wokwi dùng broker công cộng không có mật khẩu, ai biết topic cũng gửi lệnh được. Máy thật nên dùng broker riêng có tài khoản và TLS; server đã hỗ trợ qua `MQTT_URL=ssl://...`, còn firmware cần đổi sang `WiFiClientSecure`.
+- Nút Dừng do phần mềm đọc. Máy thật nên có thêm nút cắt thẳng nguồn động cơ.
