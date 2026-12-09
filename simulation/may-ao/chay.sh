@@ -12,6 +12,7 @@ export MQTT_ADDR=127.0.0.1:$MQTT_PORT DB=$PWD/du-lieu/colmix.db OLD_DB=$PWD/../s
 # Quên mật khẩu: DB=du-lieu/colmix.db build/colmix mat-khau admin
 umask 077   # du-lieu/ có khóa của các máy, chỉ tài khoản này đọc được
 mkdir -p du-lieu
+echo $$ > du-lieu/chay.pid
 
 echo "Đang biên dịch..."
 ./bien-dich.sh
@@ -26,6 +27,7 @@ for i in $(seq "${SO_MAY:-3}"); do
 done
 
 build/colmix &
+server=$!
 sleep 0.5
 for i in $(seq "${SO_MAY:-3}"); do ./them-may-ao.sh "$i" & done
 
@@ -42,4 +44,4 @@ E2
 while read -r i lenh; do
   if [ -p "du-lieu/may-ao-$i/lenh" ]; then echo "$lenh" > "du-lieu/may-ao-$i/lenh"; else echo "Không có máy ảo $i"; fi
 done
-wait   # chạy ngầm, không có bàn phím
+wait $server   # chạy ngầm thì không có bàn phím. Server dừng thì cả script dừng
