@@ -16,13 +16,13 @@ Chọn một màu trên web, ESP32 bơm ba màu gốc C, M, Y (xanh lơ, hồng,
 
 ## Chạy thử
 
-Cần Linux, `g++`, thư viện OpenSSL (`libssl-dev`) và Go. Không cần Internet, trừ lần đầu Go tải thư viện:
+Chỉ cần [Docker](https://docs.docker.com/engine/install/). Lần đầu cần Internet để tạo image, các lần sau thì không:
 
 ```bash
-cd simulation/may-ao && ./chay.sh
+docker compose up
 ```
 
-Mở http://localhost:8090. Lần chạy đầu, mật khẩu của `admin` hiện trên terminal. Ba máy ảo đã nối sẵn.
+Mở http://localhost:8080. Lần chạy đầu, mật khẩu của `admin` hiện trên terminal. Ba máy ảo đã nối sẵn. Ctrl+C là dừng, `docker compose down -v` là xóa hết dữ liệu. Sửa code rồi thì chạy `docker compose up --build`.
 
 - Cách code hoạt động, kịch bản demo, topic MQTT: [simulation/README.md](simulation/README.md)
 - Đặt server trong mạng nội bộ, lắp máy thật, sao lưu: [simulation/TRIEN-KHAI.md](simulation/TRIEN-KHAI.md)
@@ -41,7 +41,11 @@ Mở http://localhost:8090. Lần chạy đầu, mật khẩu của `admin` hi�
 | [.github/workflows/](.github/workflows/) | Test tự động mỗi khi đẩy code lên GitHub |
 | [scripts/](scripts/) | `publish_doc.sh`: đưa trang giải thích code lên server |
 
-`chay-demo.sh` chạy bản mô phỏng và mở ra Internet qua server của nhóm, cần SSH key của server đó.
+Đưa bản đang chạy lên Internet qua server của nhóm (cần SSH key của server đó):
+
+```bash
+docker compose -f compose.yaml -f compose.demo.yaml up
+```
 
 ## Biên dịch lại
 

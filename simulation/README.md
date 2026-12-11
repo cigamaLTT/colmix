@@ -40,21 +40,34 @@ Ba nguyên tắc:
 ## Chạy trên máy tính
 
 ```bash
-cd may-ao && ./chay.sh         # SO_MAY=5 ./chay.sh để chạy 5 máy
+docker compose up              # sửa code rồi thì thêm --build
 ```
 
-Lệnh này biên dịch đúng file `wokwi/sketch.ino` để chạy trên Linux, bật server và ba máy ảo. Mở http://localhost:8090. Mật khẩu của `admin` hiện trên terminal ở lần chạy đầu. Dữ liệu nằm trong `may-ao/du-lieu/`, xóa thư mục đó là làm lại từ đầu.
+| Container | Chạy gì |
+|---|---|
+| `server` | Server Go, trong đó có broker MQTT, database và giao diện web |
+| `may-1`, `may-2`, `may-3` | ESP32 ảo: đúng file `wokwi/sketch.ino`, biên dịch để chạy trên Linux |
 
-Gõ `<số máy> <lệnh>` vào terminal để tạo sự cố: `1 nghet 1`, `2 vang 19`, `3 wifi 0`, `1 nut 14`. Danh sách đủ ở đầu `may-ao/main.cpp`.
+Mở http://localhost:8080. Mật khẩu của `admin` hiện trên terminal ở lần chạy đầu. Dữ liệu nằm trong volume của Docker, `docker compose down -v` là làm lại từ đầu.
 
-**Thử thêm một máy mới như ngoài đời:** chạy `./them-may-ao.sh 4` ở terminal khác, trên web bấm **Thêm máy** và chép mã, rồi mở http://localhost:8104 (thay cho trang `192.168.4.1` của máy thật) và dán vào.
+**Tạo sự cố** từ terminal khác, danh sách lệnh ở `may-ao/main.cpp`:
+
+```bash
+docker compose exec may-1 may-ao nghet 1     # máy 1 bị nghẹt ống, nghet 0 là hết
+docker compose exec may-2 may-ao vang 19     # máy 2 gần hết vàng
+docker compose exec may-3 may-ao wifi 0      # máy 3 mất mạng
+docker compose exec may-1 may-ao nut 14      # bấm nút Bắt đầu trên máy 1
+docker compose logs -f may-1                 # nhật ký và màn hình LCD của máy 1
+```
+
+**Thử thêm một máy mới như ngoài đời:** chạy `docker compose up may-4` ở terminal khác, trên web bấm **Thêm máy** và chép mã, rồi mở http://localhost:8104 (thay cho trang `192.168.4.1` của máy thật) và dán vào.
 
 ## Kịch bản demo
 
 1. Mở máy 1, chọn **Cam**, cỡ **30** g, bấm **Pha 30 g Cam**: kiểm tra mức → trừ bì → bơm hồng 9 g → bơm vàng 21 g → khuấy → xong. Cùng lúc pha ở máy 2.
 2. Dưới hình máy, bấm **Nhấc khay**, **Đổ màu đi**, **Đặt khay lại** (thay cho tay người). Pha mẻ nữa rồi bấm **Dừng**: mọi động cơ tắt.
-3. Gõ `1 nghet 1` rồi pha: sau khoảng 3 giây báo lỗi, tắt bơm, và có cảnh báo trên menu. Gõ `1 nghet 0`.
-4. Gõ `2 wifi 0`, rồi `2 nut 14` để pha bằng nút khi mất mạng. Gõ `2 wifi 1`: mẻ đó tự lên lịch sử.
+3. Cho máy 1 nghẹt ống (`docker compose exec may-1 may-ao nghet 1`) rồi pha: sau khoảng 3 giây báo lỗi, tắt bơm, và có cảnh báo trên menu. Xong thì `nghet 0`.
+4. Máy 2: `wifi 0`, rồi `nut 14` để pha bằng nút khi mất mạng. Cho `wifi 1`: mẻ đó tự lên lịch sử.
 5. Thêm một người pha, chỉ giao máy 1. Đăng nhập bằng cửa sổ ẩn danh: chỉ thấy máy 1.
 
 ## Test
@@ -62,9 +75,11 @@ Gõ `<số máy> <lệnh>` vào terminal để tạo sự cố: `1 nghet 1`, `2 
 ```bash
 cd server && go test -count=1 .     # khoảng 3 phút, có chạy firmware trên máy ảo. Thêm -short để bỏ máy ảo
 cd server/web && npm ci && npm test
-./bien-dich-esp32.sh cai            # một lần, khoảng 7 GB
-./bien-dich-esp32.sh                # biên dịch cho ESP32 thật, không nạp
+make esp32-cai                      # một lần, khoảng 7 GB
+make esp32                          # biên dịch cho ESP32 thật, không nạp
 ```
+
+Phần này chạy ngoài Docker, cần Go, `g++`, `make`, `libssl-dev`, Node và `arduino-cli`.
 
 `-count=1` là bắt buộc: Go không biết file `.ino` đã đổi nên có thể lấy kết quả cũ.
 
@@ -74,7 +89,7 @@ Các tình huống lỗi có test bằng máy ảo: mất mạng, mạng treo, m
 
 ```bash
 cd server/web && npm ci
-npm run dev      # sửa là thấy ngay, dữ liệu lấy từ server đang chạy ở cổng 8090
+npm run dev      # sửa là thấy ngay, dữ liệu lấy từ server đang chạy ở cổng 8080
 npm run build    # tạo lại dist/, rồi commit cả dist/ vì server nhúng thư mục này
 ```
 

@@ -433,6 +433,8 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 
 - **SSH reverse tunnel:** máy demo sau router, bên ngoài không gọi vào được. Nó chủ động nối ra máy chủ, nên không cần mở cổng.
 - **Caddy:** tự xin và gia hạn chứng chỉ HTTPS.
+- **Docker:** máy nào có Docker là chạy được bằng một lệnh, khỏi cài Go, g++, OpenSSL. Server một container, mỗi máy ảo một container: tắt một máy ảo giống rút điện máy đó, các máy khác không ảnh hưởng.
+- **Server tự thêm máy ảo lúc bật (`MAY_AO=3`):** danh sách máy được giữ trong bộ nhớ, nên chương trình khác ghi thẳng vào database thì server không biết.
 - Cách đặt server trong mạng nội bộ, sao lưu, khôi phục: xem `simulation/TRIEN-KHAI.md`.
 
 ---
