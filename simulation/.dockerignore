@@ -1,0 +1,7 @@
+# Không đưa vào image: đồ cài riêng, file biên dịch và database trên máy này
+.arduino
+**/build
+**/node_modules
+**/*.db*
+may-ao/du-lieu
+docs

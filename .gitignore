@@ -33,3 +33,6 @@ build/
 
 # Bản sao trước khi nâng cấp database
 *.db.*
+
+# Cấu hình riêng của từng nơi đặt server
+.env
