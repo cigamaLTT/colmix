@@ -1,8 +1,13 @@
 // ESP32 ảo: chạy đúng file wokwi/sketch.ino trên máy tính. Mỗi tiến trình là một máy.
-//   NVS=thư mục    nơi giữ "flash" của máy này
-//   SETUP=...      mã cài đặt lấy từ web, chỉ cần đưa một lần, sau đó đã nằm trong flash
+//   NVS=thư mục    nơi giữ "flash" của máy này. Có sẵn file cai-dat.json trong đó thì lấy làm mã cài đặt
+//   SETUP=...      hoặc đưa thẳng mã cài đặt. Chỉ cần một lần, sau đó đã nằm trong flash
 //   TRANG_CAI_DAT=8104   chưa có mã thì mở trang cài đặt của máy ở cổng này
 // Chân cắm, cảm biến, LCD, Wi-Fi và FreeRTOS được giả lập trong thư mục phan-cung-gia.
+// Đang chạy mà muốn tạo sự cố: gõ lệnh vào bàn phím, hoặc từ chỗ khác chạy "may-ao nghet 1" với cùng NVS.
+#include <sys/stat.h>
+
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 
@@ -49,27 +54,9 @@ const char *HELP =
     "  treo 1      mạng treo           treo 0      hết treo\n"
     "  nut 13      bấm nút Chọn màu    nut 14      nút Bắt đầu      nut 4   nút Dừng\n";
 
-int main() {
-  for (int button : {13, 14, 4}) pinv[button] = HIGH;  // nút không bấm
-  if (const char *json = getenv("SETUP")) {
-    if (!saveSetup(json)) {
-      puts("Mã cài đặt không đúng");
-      return 1;
-    }
-  }
-  if (getenv("GIU_NUT")) pinv[13] = LOW;   // giữ nút Chọn màu lúc cắm điện, để vào trang cài đặt
-  if (getenv("MAT_MANG")) wifiUp = false;  // bật máy lên khi đang mất mạng
-  setup();
-  pinv[13] = HIGH;
-  std::thread([] {
-    for (;;) loop();
-  }).detach();
-
-  std::thread(drainBottles).detach();
-
-  puts(HELP);
+void readCommands(std::istream& input) {
   std::string line, name;
-  while (std::getline(std::cin, line)) {
+  while (std::getline(input, line)) {
     std::istringstream words(line);
     float value = 0;
     if (!(words >> name)) continue;
@@ -90,5 +77,45 @@ int main() {
       pinv[(int)value] = HIGH;
     } else puts(HELP);
   }
+}
+
+int main(int argc, char** argv) {
+  const std::string flash = getenv("NVS"), pipe = flash + "/lenh", setupFile = flash + "/cai-dat.json";
+  if (argc == 3) {  // "may-ao nghet 1": chuyển lệnh cho máy đang chạy rồi thoát
+    std::ofstream(pipe) << argv[1] << ' ' << argv[2] << '\n';
+    return 0;
+  }
+  std::filesystem::create_directories(flash);
+  if (std::ifstream file(setupFile); file) {
+    std::stringstream json;
+    json << file.rdbuf();
+    if (saveSetup(json.str().c_str())) std::filesystem::remove(setupFile);
+  }
+  for (int button : {13, 14, 4}) pinv[button] = HIGH;  // nút không bấm
+  if (const char *json = getenv("SETUP")) {
+    if (!saveSetup(json)) {
+      puts("Mã cài đặt không đúng");
+      return 1;
+    }
+  }
+  if (getenv("GIU_NUT")) pinv[13] = LOW;   // giữ nút Chọn màu lúc cắm điện, để vào trang cài đặt
+  if (getenv("MAT_MANG")) wifiUp = false;  // bật máy lên khi đang mất mạng
+  setup();
+  pinv[13] = HIGH;
+  std::thread([] {
+    for (;;) loop();
+  }).detach();
+
+  std::thread(drainBottles).detach();
+
+  puts(HELP);
+  mkfifo(pipe.c_str(), 0600);
+  std::thread([pipe] {
+    for (;;) {
+      std::ifstream input(pipe);  // chờ ở đây đến khi có người gửi lệnh
+      readCommands(input);
+    }
+  }).detach();
+  readCommands(std::cin);
   for (;;) delay(1000);
 }
