@@ -1,0 +1,21 @@
+# Đưa bản đang chạy lên https://is.gd/maypha qua server của nhóm (cần SSH key của server đó):
+#   docker compose -f compose.yaml -f compose.demo.yaml up
+services:
+  server:
+    environment: { TRUST_PROXY: 1 }   # yêu cầu đi qua Caddy trên server ngoài, nên lấy địa chỉ người dùng do Caddy ghi lại
+
+  # Nối từ trong ra, nên router không cần mở cổng. Rớt mạng thì container thoát và Docker chạy lại nó
+  duong-ham:
+    build: { context: simulation, target: duong-ham }
+    image: colmix-duong-ham
+    init: true
+    command: >
+      ssh -N -i /khoa -o UserKnownHostsFile=/may-quen -o IdentitiesOnly=yes -o BatchMode=yes
+      -o ExitOnForwardFailure=yes -o ServerAliveInterval=10 -o ServerAliveCountMax=3
+      -R 127.0.0.1:18795:server:8080 cigamaltt@136.69.187.171
+    volumes:
+      # create_host_path: false để thiếu file thì báo lỗi, chứ Docker không tự tạo thư mục trùng tên
+      - { type: bind, source: "${SSH_KEY:-~/.ssh/google_compute_engine}", target: /khoa, read_only: true, bind: { create_host_path: false } }
+      - { type: bind, source: ~/.ssh/known_hosts, target: /may-quen, read_only: true, bind: { create_host_path: false } }
+    depends_on: { server: { condition: service_healthy } }
+    restart: on-failure

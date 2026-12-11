@@ -1,5 +1,9 @@
 # Hai image: "server" (Go, đã nhúng sẵn giao diện) và "may-ao" (ESP32 ảo).
 # Mỗi cái biên dịch ở một bước riêng, image cuối chỉ có file chạy.
+# Thêm "duong-ham", chỉ có lệnh ssh, dùng khi đưa demo lên Internet (compose.demo.yaml).
+
+FROM alpine:3.23 AS duong-ham
+RUN apk add --no-cache openssh-client
 
 FROM golang:1.27.5-alpine AS build-server
 WORKDIR /src
