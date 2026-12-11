@@ -37,5 +37,18 @@ jobs:
       - uses: arduino/setup-arduino-cli@v2
       - uses: actions/cache@v4   # bộ biên dịch khoảng 7 GB, chỉ tải lần đầu
         with: { path: simulation/.arduino/data, key: esp32-4.0.0 }
-      - run: simulation/bien-dich-esp32.sh cai
-      - run: simulation/bien-dich-esp32.sh
+      - run: make -C simulation esp32-cai
+      - run: make -C simulation esp32
+
+  # Chạy cả hệ thống như trong README, chờ đủ ba máy ảo nối vào server
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait
+      - run: |
+          for may in 1 2 3; do
+            timeout 60 sh -c "until docker compose logs may-$may | grep -q 'MQTT đã nối'; do sleep 1; done"
+          done
+      - if: failure()
+        run: docker compose logs
