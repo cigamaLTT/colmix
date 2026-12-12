@@ -1,0 +1,88 @@
+KẾT QUẢ KIỂM TRA ESP32 — cập nhật 2026-12-03
+
+Kết luận: CPU, vùng RAM được thử, flash, quét Wi-Fi/BLE và khởi tạo
+Wi-Fi SoftAP/Bluetooth Classic hoạt động trong các bài test ngắn.
+MAC/eFuse vẫn bất thường; chưa thể kết luận toàn bộ board đạt.
+Toàn bộ công cụ cài mới, mã test, build, backup và log nằm trong workspace.
+
+KẾT QUẢ THỰC TẾ
+- Serial CH340: /dev/ttyUSB0; giao tiếp bootloader ổn định bằng esptool 4.11.
+- CPU: báo 240 MHz, hai tác vụ ghim hai lõi cùng trả về 0x81e62f98.
+- RAM: 256 byte scratch qua ROM với ba mẫu dữ liệu khớp và đã khôi phục;
+  chương trình test kiểm tra thêm 64 KiB RAM với ba mẫu, heap integrity đạt.
+  Đây không phải kiểm tra toàn bộ RAM.
+- Flash 4 MiB: sao lưu toàn bộ, kiểm chứng digest khớp;
+  nạp ba biến thể chương trình vào app0 đều xác minh hash thành công.
+- Wi-Fi STA: khởi tạo thành công, quét thấy 26 rồi 27 mạng.
+- Wi-Fi SoftAP: khởi tạo thành công, chưa thử client kết nối/truyền dữ liệu.
+- Bluetooth BLE: khởi tạo thành công, quét thấy 49 thiết bị quảng bá.
+- Bluetooth Classic SPP: khởi tạo thành công, chưa ghép đôi/truyền dữ liệu.
+- Các chương trình test hoàn tất, có heartbeat và heap ổn định trong thời gian quan sát.
+
+BẤT THƯỜNG VÀ GIỚI HẠN
+- MAC gốc trả về 00:00:00:00:00:00; espefuse summary đọc toàn số 0.
+  Hai phiên bản esptool và API esp_efuse_mac_get_default trên firmware đều cho cùng kết quả.
+  Lệnh làm mới thanh ghi đọc eFuse cũng không thay đổi kết quả.
+  Không ghi/burn eFuse, chưa xác định nguyên nhân.
+- Các bài test radio dùng MAC tạm 02:45:53:50:32:10 đặt trong RAM.
+  Vì vậy kết quả radio không xác nhận MAC gốc hợp lệ.
+- Công cụ báo ESP32-D0WDQ6 rev v0.0, nhưng package/revision dựa trên eFuse;
+  metadata này cần được xác minh thêm do eFuse toàn số 0.
+- ROM boot log đọc rõ ở khoảng 177230 baud; chương trình test dùng 115200.
+  esptool 5.7 mặc định không chạy được stub; esptool 4.11 chạy được stub,
+  đọc/ghi/verify flash thành công ở 460800 baud. Chưa xác định nguyên nhân khác biệt.
+- PSRAM chưa xác minh: firmware cấu hình board mặc định báo 0 byte.
+- Chưa đo/test chân GPIO, ADC, DAC, PWM, touch, UART phụ, I2C, SPI, I2S,
+  SD/SDIO, TWAI, RTC/deep sleep/wakeup và các giao tiếp ngoại vi khác.
+  Cần sơ đồ board, dây nối hoặc thiết bị đo/đối tác phù hợp.
+- Chưa thử Wi-Fi kết nối router/Internet, truyền dữ liệu Wi-Fi/Bluetooth,
+  đo nguồn/độ chính xác clock, kiểm tra độ bền hoặc chạy tải dài hạn.
+
+TRẠNG THÁI CUỐI
+Đã khôi phục toàn bộ flash 4 MiB từ backups/original-flash.bin.
+Sau khôi phục, verify toàn bộ flash trả về digest matched.
+Firmware và dữ liệu flash khớp bản sao trước khi nạp test tại thời điểm xác minh.
+Không thay đổi eFuse; MAC tạm chỉ tồn tại trong RAM của firmware test.
+
+TỆP CHÍNH
+- backups/original-flash.bin và original-flash.sha256: bản sao ban đầu.
+- logs/restore-original.log: bằng chứng khôi phục và verify toàn bộ flash.
+- logs/results.json: kết quả máy đọc được.
+- logs/diagnostics-*-runtime-clean.txt: log test đã bỏ phần ROM sai baud.
+- logs/efuse-summary.log, efuse-read-refresh.json: thông tin eFuse.
+- logs/ram-test.json: bài thử scratch RAM.
+- logs/bootloader-image-info.log: checksum và hash bootloader gốc hợp lệ.
+- tests/diagnostics/diagnostics.ino: mã test Wi-Fi/BLE/Classic tách ba biến thể.
+- requirements-lock.txt, requirements-compat-lock.txt: phiên bản công cụ Python.
+- REPORT-initial.txt: kết quả giai đoạn chuẩn bị trước đây.
+
+LỆNH DÙNG LẠI
+./check.sh build-diagnostics wifi
+./check.sh build-diagnostics ble
+./check.sh build-diagnostics classic
+./check.sh identify
+./check.sh monitor
+scripts/restore_original.sh  (ghi lại flash từ bản sao, kèm verify)
+
+DUNG LƯỢNG
+Core/SDK/compiler Arduino khoảng 7,2 GiB; cache tải Arduino khoảng 2,1 GiB.
+Tổng thực tế sau kiểm tra ghi tại logs/disk-usage.txt.
+
+Tham khảo cách chẩn đoán của Espressif:
+https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html
+
+CẬP NHẬT LED THEO YÊU CẦU
+Đã nạp tests/blink vào app0, hash xác minh thành công.
+GPIO2: HIGH 120 ms, LOW 120 ms, lặp hai lần, nghỉ thêm 1000 ms.
+Firmware LED đang được giữ trên board; chưa xác minh LED bằng quan sát.
+Bản sao firmware gốc vẫn ở backups/original-flash.bin.
+Lệnh nạp lại: ./scripts/blink.sh
+
+CẬP NHẬT 2026-12-12 — BÀI TEST BƠM DRV8833
+Đã nạp tests/pump_cycle/pump_cycle.ino vào app0 qua /dev/ttyUSB0.
+GPIO25=IN1, GPIO26=IN2; Serial115200.
+Đã xác minh ít nhất hai chu kỳ: xuôi3s/dừng2s/ngược3s/dừng2s.
+Hash nạp khớp; thứ tự, readback GPIO và thời gian chuyển bước đạt.
+Chưa xác minh chuyển động cơ khí; chờ người dùng cấp nguồn bơm.
+Firmware hiện tại là bài test bơm tự lặp, không phải firmware ban đầu.
+Log: logs/pump-runtime-clean.txt, logs/pump-verification.json.

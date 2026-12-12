@@ -1,0 +1,16 @@
+Ticket: Chuẩn bị môi trường kiểm tra ESP32
+Workspace: /home/cigamaltt/temp/btlon
+
+Yêu cầu:
+- Cài esptool, pyserial trong .venv; cache pip trong .cache/pip.
+- Cài Arduino ESP32 core, compiler, SDK trong .arduino.
+- Dùng Arduino CLI đã có sẵn, với arduino-cli.yaml riêng.
+- Lưu mã test trong tests, kết quả trong logs, bản sao firmware trong backups.
+- Kiểm tra nhận diện chip, flash và biên dịch chương trình test.
+
+Dung lượng dự trù ban đầu: 0,5–1,6 GB tải; 4–6 GB ổ trống.
+Dung lượng thực tế sẽ ghi trong REPORT.txt sau cài đặt.
+
+Kiểm tra tiếp theo: CPU/RAM, Wi-Fi, Bluetooth, GPIO/ADC/PWM,
+UART/I2C/SPI và các chức năng khác có trên chip thực tế.
+Các phép đo chân/giao tiếp cần dây nối, linh kiện hoặc thiết bị ngoại vi.
