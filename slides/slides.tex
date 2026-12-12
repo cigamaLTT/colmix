@@ -35,6 +35,11 @@
 \definecolor{py}{HTML}{FFE114}   % vàng (Y)
 \definecolor{pmix}{HTML}{F58A3F} % cam = 30% M + 70% Y
 
+\definecolor{kmxanh}{RGB}{104,174,84}   % 60% xanh lơ + 40% vàng, theo pha-mau.js
+\definecolor{tbxanh}{RGB}{102,173,127}  % cùng hỗn hợp, lấy trung bình RGB
+\definecolor{lcd}{HTML}{A4C639}
+\definecolor{lcdvien}{HTML}{1F7247}
+
 \tikzset{
   n/.style={draw=#1, line width=1.2pt, fill=white, rounded corners=5pt, text=dtext,
     font=\dfont\small, align=center, inner sep=5pt, minimum height=1.05cm},
@@ -46,12 +51,16 @@
   darrow/.default=hustred,
   both/.style={{Stealth[length=6pt]}-{Stealth[length=6pt]}, line width=1.3pt, draw=hustred},
 }
-\newcommand{\y}[1]{\par\vspace{0.18cm}{\raggedright\small#1\par}}
-
+% Một câu dưới hình; nguồn số liệu
+\newcommand{\cau}[1]{\par\vspace{0.3cm}{\centering\small#1\par}}
+\newcommand{\nguon}[1]{\par\vspace{0.1cm}{\centering\scriptsize\color{dmuted}#1\par}}
 \newcommand{\thumucmau}{}
 \input{hinh-mau.tex}
-% Khung chứa nội dung một tin MQTT
-\newcommand{\tin}[1]{\par\vspace{0.08cm}\colorbox{hustblack0!50}{\parbox{\dimexpr\linewidth-2\fboxsep}{\footnotesize\ttfamily\raggedright #1}}\par\vspace{0.25cm}}
+% Khối trên trục thời gian: #1 x, #2 dài, #3 y, #4 nền, #5 màu chữ, #6 chữ
+\tikzset{o/.style={rounded corners=3pt, minimum height=0.75cm, font=\dfont\footnotesize, align=center, inner sep=2pt}}
+\newcommand{\doan}[6]{\node[o, fill=#4, text=#5, minimum width=#2cm-1.5pt, anchor=west] at (#1,#3) {#6};}
+% Bảng trong sơ đồ cơ sở dữ liệu
+\tikzset{t/.style={draw=#1, line width=1.2pt, fill=white, rounded corners=3pt, align=left, font=\dfont\footnotesize, inner sep=6pt, text width=3.1cm}, t/.default=dline}
 
 \title{COLMIX: máy pha màu IoT}
 \subtitle{Bài tập lớn IT4735 -- IoT và Ứng dụng}
@@ -71,25 +80,24 @@
   \maketitle
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Phân công thành viên}
+% ==================== LONG ====================
+\begin{frame}{Nhóm thực hiện}
   \centering\small
-  \renewcommand{\arraystretch}{1.6}
-  \begin{tabular}{@{}L{3.1cm}L{1.9cm}L{2.2cm}L{5.8cm}@{}}
+  \renewcommand{\arraystretch}{1.7}
+  \begin{tabular}{@{}L{3.3cm}L{1.9cm}L{8.2cm}@{}}
     \toprule
-    Thành viên & MSSV & Tầng IoT & Phụ trách \\ \midrule
-    Lê Thành Trung & 202400076 & Middleware, Application & Server IoT, dashboard, bảo mật \\
-    Trần Tuấn Anh & 202416124 & Perception & Firmware ESP32, cảm biến, bơm, công thức màu \\
-    Nguyễn Tuấn Long & 202416269 & Network & Wi-Fi, MQTT, mất mạng, tiết kiệm điện \\
+    Thành viên & MSSV & Phần phụ trách \\ \midrule
+    Nguyễn Tuấn Long & 202416269 & Mạng: Wi-Fi, MQTT, xử lý mất mạng và mất điện \\
+    Trần Tuấn Anh & 202416124 & Thiết bị: firmware ESP32, cảm biến, bơm, tính màu \\
+    Lê Thành Trung & 202400076 & Server, cơ sở dữ liệu, giao diện web, kiểm thử \\
     \bottomrule
   \end{tabular}
 \end{frame}
 
-% ======================================================================
 \begin{frame}{Bài toán}
   \centering
   \begin{tikzpicture}
-    \foreach \x/\c/\l/\g in {0/pc/xanh lơ (C)/0 g, 2.3/pm/hồng (M)/45 g, 4.6/py/vàng (Y)/105 g}{
+    \foreach \x/\c/\l/\g in {0/pc/xanh lơ/0 g, 2.3/pm/hồng/45 g, 4.6/py/vàng/105 g}{
       \fill[\c, rounded corners=4pt] (\x,0) rectangle ++(1.5,1.5);
       \node[dlabel, anchor=north] at (\x+0.75,-0.1) {\l};
       \node[dlabel, anchor=south] at (\x+0.75,1.55) {\textbf{\g}};
@@ -102,764 +110,799 @@
     \node[dlabel, anchor=south] at (9.35,1.55) {\textbf{150 g}};
   \end{tikzpicture}
 
-  \vspace{0.35cm}
-  \begin{itemize}\setlength{\itemsep}{0.15cm}
-    \item Pha tay khó ra đúng một màu hai lần.
-    \item Máy tự bơm ba màu theo số gam, rồi khuấy.
-    \item Chọn màu và theo dõi từ xa qua web.
-  \end{itemize}
+  \vspace{0.5cm}
+  \begin{minipage}{0.84\textwidth}
+    Pha màu bằng mắt khó cho ra cùng một màu ở lần sau.
+
+    \vspace{0.2cm}
+    COLMIX lưu mỗi màu thành một tỉ lệ của ba màu gốc, rồi tự bơm từng màu theo số gam cân được.
+  \end{minipage}
 \end{frame}
 
-% ======================================================================
+\begin{frame}{Phạm vi và yêu cầu}
+  \begin{columns}[t]
+    \begin{column}{0.47\textwidth}
+      {\color{hustred}\textbf{Người dùng}}
+      \begin{itemize}\setlength{\itemsep}{0.2cm}\small
+        \item Chọn màu trên web hoặc bằng nút tại máy
+        \item Pha mỗi mẻ từ 30 đến 300 g
+        \item Theo dõi mẻ đang pha, xem lại lịch sử
+        \item Quản lý nhiều máy, phân quyền theo từng máy
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      {\color{hustred}\textbf{Máy pha}}
+      \begin{itemize}\setlength{\itemsep}{0.2cm}\small
+        \item Bơm đúng khối lượng của từng màu
+        \item Tự dừng khi có sự cố, kể cả lúc mất mạng
+        \item Giữ được kết quả của mọi mẻ khi mất mạng hoặc mất điện
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.7cm}
+  \centering
+  \colorbox{hustred0}{\parbox{0.9\textwidth}{\centering\small\vspace{0.1cm}
+    Hiện trạng: firmware, server và web chạy đầy đủ trên máy ảo.\\Phần cứng hoàn chỉnh chưa lắp.\vspace{0.1cm}}}
+\end{frame}
+
 \begin{frame}{Kiến trúc hệ thống}
   \centering
   \begin{tikzpicture}
-    \node[n, minimum width=2.4cm] (web) at (0,0) {\textbf{Dashboard}\\HTML, CSS, JS};
-    \node[n, minimum width=2.1cm] (go) at (4.0,0) {\textbf{Server}\\Go};
-    \node[n=hustyellow, minimum width=2.1cm] (br) at (7.2,0) {\textbf{Broker}\\MQTT};
-    \node[n=hustred, minimum width=2.1cm] (esp) at (11.1,0) {\textbf{ESP32}\\C++, FreeRTOS};
-    \node[n, minimum width=2.1cm] (db) at (4.0,-1.75) {SQLite};
-    \node[n, minimum width=3.0cm] (io) at (11.1,-1.75) {bơm, động cơ khuấy,\\cân, cảm biến mức};
-    \draw[both] (web) -- node[small, above]{HTTP\\WebSocket} (go);
-    \draw[both] (go) -- node[small, above]{MQTT} (br);
-    \draw[both] (br) -- node[small, above]{MQTT\\qua Wi-Fi} (esp);
-    \draw[both, draw=dline] (go) -- (db);
-    \draw[both, draw=dline] (esp) -- node[small, left]{GPIO} (io);
-    \foreach \x/\t in {0/Application, 4.0/Middleware, 7.2/Network, 11.1/Perception}
-      \node[font=\dfont\footnotesize\bfseries, text=hustred] at (\x,1.15) {\t};
+    \fill[hustblack0!50, rounded corners=6pt] (3.2,-1.95) rectangle (8.2,1.35);
+    \node[dlabel, anchor=north] at (5.7,1.28) {\textbf{Server} (Go)};
+    \node[n, minimum width=2.1cm] (web) at (0.4,0) {\textbf{Trình duyệt}\\React};
+    \node[n, minimum width=1.8cm] (api) at (4.4,0) {API web};
+    \node[n=hustyellow, minimum width=1.8cm] (br) at (7.0,0) {Broker\\MQTT};
+    \node[n, minimum width=1.8cm, minimum height=0.8cm] (db) at (5.7,-1.4) {SQLite};
+    \foreach \d in {0.24,0.12} \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] at (11.8+\d,0+\d) {};
+    \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] (esp) at (11.8,0) {\textbf{ESP32}\\FreeRTOS};
+    \node[n, minimum width=3.1cm] (io) at (11.8,-1.75) {bơm, động cơ khuấy,\\cân, cảm biến mức};
+    \draw[both] (web) -- node[small, above]{HTTP} node[small, below]{WebSocket} (api);
+    \draw[both, draw=dline] (api) -- (br);
+    \draw[both] (br) -- node[small, above]{MQTT} node[small, below]{TLS, Wi-Fi} (esp);
+    \draw[both, draw=dline] (api.south) |- (db.west);
+    \draw[both, draw=dline] (esp) -- (io);
+    \foreach \x/\t in {0.4/Ứng dụng, 5.7/Xử lý và lưu trữ, 9.4/Mạng, 11.9/Thiết bị}
+      \node[font=\dfont\footnotesize\bfseries, text=hustred] at (\x,1.75) {\t};
   \end{tikzpicture}
 
-  \vspace{0.2cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
-    \item \textbf{ESP32 tự quyết định} bật, tắt bơm. Server chỉ gửi tỉ lệ và khối lượng.
-    \item \textbf{Broker ở giữa:} ESP32 và server không cần cùng mạng, không cần biết địa chỉ của nhau.
-    \item \textbf{Web không nối thẳng MQTT:} tài khoản MQTT chỉ nằm ở server.
+  \vspace{0.35cm}
+  \begin{itemize}\setlength{\itemsep}{0.12cm}\small
+    \item Server gửi xuống tỉ lệ ba màu và khối lượng cả mẻ.
+    \item ESP32 tự bật, tắt bơm theo số cân, nên độ trễ của mạng không ảnh hưởng tới lượng bơm.
   \end{itemize}
 \end{frame}
 
-% ======================================================================
-\begin{frame}{MQTT hoạt động thế nào}
-  \centering
-  \begin{tikzpicture}
-    \node[n=hustred, minimum width=2.3cm] (e) at (0,0) {\textbf{ESP32}};
-    \node[n=hustyellow, minimum width=2.3cm] (b) at (5.7,0) {\textbf{Broker}};
-    \node[n, minimum width=2.3cm] (s) at (11.4,0) {\textbf{Server}};
-    \draw[darrow=dline] ([yshift=6pt]e.east) -- node[small, above]{publish \texttt{/telemetry}} ([yshift=6pt]b.west);
-    \draw[darrow=dline] ([yshift=6pt]b.east) -- node[small, above]{đã subscribe \texttt{/telemetry}} ([yshift=6pt]s.west);
-    \draw[darrow] ([yshift=-6pt]s.west) -- node[small, below]{publish \texttt{/cmd}} ([yshift=-6pt]b.east);
-    \draw[darrow] ([yshift=-6pt]b.west) -- node[small, below]{đã subscribe \texttt{/cmd}} ([yshift=-6pt]e.east);
-  \end{tikzpicture}
-
-  \vspace{0.3cm}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.3}
-  \begin{tabular}{@{}L{2cm}L{4.7cm}L{6.3cm}@{}}
-    \toprule
-    Giao thức & Đặc điểm & Nếu dùng cho máy này \\ \midrule
-    HTTP & hỏi rồi mới được trả lời & ESP32 phải hỏi liên tục mới biết có lệnh \\
-    WebSocket & kênh hai chiều giữ mở & phải tự làm topic, QoS, báo mất kết nối \\
-    \textbf{MQTT} & nhẹ, hai chiều, có broker & \textbf{lệnh tới ngay, có sẵn QoS và Last Will} \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Topic và lý do chọn QoS}
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{@{}lL{2.6cm}lL{6.9cm}@{}}
-    \toprule
-    Topic & Hướng & QoS & Vì sao \\ \midrule
-    \texttt{/cmd} & server $\rightarrow$ ESP32 & 1 & không được mất lệnh Dừng \\
-    \texttt{/telemetry} & ESP32 $\rightarrow$ server & 0 & khi pha, mất một tin thì 0,5 giây sau có tin mới \\
-    \texttt{/result} & ESP32 $\rightarrow$ server & 0 & ESP32 tự gửi lại đến khi server xác nhận \\
-    \texttt{/status} & ESP32 $\rightarrow$ server & 0 / 1 & \texttt{online} do ESP32 gửi, \texttt{offline} do broker gửi thay \\
-    \texttt{/log} & ESP32 $\rightarrow$ server & 0 & chỉ để theo dõi \\
-    \bottomrule
-  \end{tabular}
-
-  \vspace{0.25cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
-    \item \textbf{QoS 0:} gửi một lần, có thể mất. \textbf{QoS 1:} chắc chắn tới, nhưng có thể trùng.
-    \item \textbf{Lệnh pha bị trùng:} ESP32 so mã lệnh với mẻ gần nhất, trùng thì bỏ qua.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Bên trong một tin MQTT}
-  \small
-  \textbf{Lệnh pha} \hfill \texttt{/cmd}
-  \tin{\{"commandId":"web-1a2aa802f07", "action":"mix", "label":"Cam",\\
-  \ "c":0, "m":30, "y":70, "totalGram":100\}}
-
-  \textbf{Trạng thái, đang bơm vàng} \hfill \texttt{/telemetry}
-  \tin{\{"commandId":"web-1a2aa802f07", "label":"Cam", "state":"PUMP\_Y",\\
-  \ "error":"", "tray":"DIRTY", "trayGram":57.6, "weight":57.6,\\
-  \ "gram":[0,29.9,27.6], "target":[0,30,70], "level":[88,84,84]\}}
-
-  \begin{itemize}\setlength{\itemsep}{0.08cm}
-    \item \texttt{commandId} đi theo mẻ từ lệnh, trạng thái đến cơ sở dữ liệu.
-    \item Mảng ba số luôn theo thứ tự xanh lơ, hồng, vàng.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Khi mất mạng}
-  \centering\small
-  \renewcommand{\arraystretch}{1.45}
-  \begin{tabular}{@{}L{3.9cm}L{9cm}@{}}
-    \toprule
-    Câu hỏi & Hệ thống xử lý \\ \midrule
-    Mẻ đang pha thì sao? & Pha tiếp đến xong, vì ESP32 tự điều khiển bơm \\
-    Web biết bằng cách nào? & \textbf{Last Will:} broker báo \texttt{offline} thay ESP32. Nếu kết nối treo thì tối đa khoảng 22 giây (keep alive 15 giây $\times$ 1,5) \\
-    Nối lại thế nào? & Wi-Fi tự nối lại, MQTT thử lại sau mỗi 2 giây \\
-    Kết quả mẻ có mất không? & Không, nằm trong flash (tối đa 20 mẻ) đến khi server xác nhận \\
-    Lệnh gửi lúc offline? & Bị bỏ (clean session), để máy không tự bơm khi có mạng lại \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Khi mất điện: ghi trước vào flash}
-  \centering
-  \begin{tikzpicture}
-    \node[n, minimum width=2.4cm] (a) at (0,0) {Bắt đầu mẻ};
-    \node[n=hustyellow, minimum width=2.7cm] (b) at (3.7,0) {Flash ghi sẵn\\``mất điện''};
-    \node[n=hustyellow, minimum width=2.7cm] (c) at (7.9,0) {Ghi đè bằng\\kết quả thật};
-    \node[n=hustred, minimum width=2.5cm] (d) at (11.6,0) {Gửi lại\\mỗi 3 giây};
-    \node[n, minimum width=2.5cm] (e) at (11.6,-1.7) {Server lưu,\\gửi \texttt{ack}};
-    \node[n, minimum width=2.7cm] (f) at (7.9,-1.7) {Xóa khỏi flash};
-    \draw[darrow] (a) -- (b);
-    \draw[darrow] (b) -- node[small, above]{pha xong} (c);
-    \draw[darrow] (c) -- (d); \draw[darrow] (d) -- (e); \draw[darrow] (e) -- (f);
-    \draw[darrow=dline, dashed] (b.south) -- ++(0,-0.55) node[small, anchor=north]{mất điện giữa mẻ: bản ghi còn nguyên,\\có điện lại thì gửi đi};
-  \end{tikzpicture}
-
-  \vspace{0.25cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
-    \item \textbf{Vì sao ghi trước:} lúc mất điện, chương trình không kịp làm gì.
-    \item \textbf{Không tự bơm tiếp:} máy không biết khay có bị thay hay đổ đi chưa.
-    \item \textbf{Flash có số lần ghi giới hạn:} không ghi trong lúc bơm, nên bản ghi mất điện không có số gam đã bơm.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Tiết kiệm điện khi rảnh}
-  \centering\small
-  \begin{tabular}{@{}L{5.2cm}L{3.2cm}L{3.2cm}@{}}
-    \toprule
-     & Đang pha & Rảnh \\ \midrule
-    Xung nhịp CPU & 240 MHz & \textbf{80 MHz} \\
-    Chu kỳ đọc cân & 50 ms & \textbf{200 ms} \\
-    Chu kỳ gửi trạng thái & 0,5 giây & \textbf{5 giây} \\
-    Dữ liệu gửi lên broker & khoảng 500 byte/s & \textbf{khoảng 40 byte/s} \\
-    Đèn nền LCD & bật & \textbf{tắt sau 1 phút} \\
-    \bottomrule
-  \end{tabular}
-
-  \vspace{0.3cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}
-    \item \textbf{80 MHz} là mức thấp nhất mà Wi-Fi vẫn chạy.
-    \item \textbf{Modem sleep:} Wi-Fi ngủ giữa các lần nhận sóng, vẫn giữ kết nối.
-    \item \textbf{Không dùng deep sleep:} Wi-Fi tắt hẳn thì máy không nhận được lệnh.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Mô hình máy}
+% ==================== TUẤN ANH ====================
+\begin{frame}{Cấu tạo máy}
   \begin{columns}[c]
-    \begin{column}{0.44\textwidth}
+    \begin{column}{0.47\textwidth}
       \centering
       \begin{tikzpicture}
-        \node[inner sep=0, anchor=south west] (m) at (0,0) {\includegraphics[height=5.5cm]{may.png}};
+        \node[inner sep=0, anchor=south west] (m) at (0,0) {\includegraphics[height=6.0cm]{may.png}};
         \begin{scope}[x={(m.south east)}, y={(m.north west)}]
           \foreach \k/\x/\y in {1/0.63/0.985, 2/0.80/0.56, 3/0.72/0.40, 4/0.30/0.17, 5/0.30/0.49, 6/0.30/0.70, 7/0.645/0.655, 8/0.92/0.66}
             \node[circle, fill=hustred, draw=white, text=white, inner sep=1.5pt, font=\dfont\scriptsize\bfseries] at (\x,\y) {\k};
         \end{scope}
       \end{tikzpicture}
     \end{column}
-    \begin{column}{0.54\textwidth}
-      \footnotesize
-      \begin{tabular}{@{}cL{2.9cm}L{3.6cm}@{}}
-        \toprule
-         & Bộ phận & Vai trò \\ \midrule
-        1 & 3 HC-SR04 & đo mức màu còn lại \\
-        2 & 3 chai màu & xanh lơ, hồng, vàng \\
-        3 & 3 bơm nhu động & hút màu xuống khay \\
-        4 & Khay, load cell, HX711 & cân màu, nhận biết khay \\
-        5 & Động cơ khuấy & trộn đều màu \\
-        6 & LCD 20$\times$4 & hiện trạng thái tại chỗ \\
-        7 & 3 nút bấm & chọn màu, bắt đầu, dừng \\
-        8 & ESP32 & điều khiển, nối Wi-Fi \\
-        \bottomrule
+    \begin{column}{0.5\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}>{\color{hustred}\bfseries}cL{5.6cm}@{}}
+        1 & Cảm biến siêu âm đo mức màu \\
+        2 & Ba chai: xanh lơ, hồng, vàng \\
+        3 & Ba bơm nhu động \\
+        4 & Khay pha đặt trên cân \\
+        5 & Động cơ khuấy \\
+        6 & Màn hình LCD 20$\times$4 \\
+        7 & Nút chọn màu, bắt đầu, dừng \\
+        8 & ESP32 và mạch điện \\
       \end{tabular}
+    \end{column}
+  \end{columns}
+  \nguon{Mô hình 3D của máy. Vỏ thiết kế bằng bìa carton.}
+\end{frame}
+
+\begin{frame}{Kết nối phần cứng}
+  \centering
+  \begin{tikzpicture}
+    \node[n=hustred, minimum width=2.5cm, minimum height=5.2cm] (e) at (6.3,0) {\textbf{ESP32}};
+    \node[n, minimum width=3.0cm] (us) at (0.7,1.85) {3 HC-SR04\\mức màu};
+    \node[n, minimum width=3.0cm] (hx) at (0.7,0) {Load cell, HX711\\khối lượng};
+    \node[n, minimum width=3.0cm] (bt) at (0.7,-1.85) {3 nút bấm};
+    \node[n=hustyellow, minimum width=1.9cm] (dr) at (10.0,1.1) {2 mạch\\DRV8833};
+    \node[n, minimum width=1.8cm] (pu) at (13.0,1.85) {3 bơm};
+    \node[n, minimum width=1.8cm] (st) at (13.0,0.35) {Khuấy};
+    \node[n, minimum width=3.0cm] (lc) at (12.4,-1.85) {LCD 20$\times$4};
+    \draw[darrow] (us) -- node[small, above]{Trig 16, 17, 18} node[small, below]{Echo 34, 35, 36} (us -| e.west);
+    \draw[darrow] (hx) -- node[small, above]{DT 19} node[small, below]{SCK 23} (hx -| e.west);
+    \draw[darrow] (bt) -- node[small, above]{13, 14, 4} (bt -| e.west);
+    \draw[darrow] (dr -| e.east) -- node[small, above]{PWM} node[small, below]{25, 27\\32, 33} (dr);
+    \draw[darrow] (dr.east) -- ++(0.35,0) |- (pu); \draw[darrow] (dr.east) -- ++(0.35,0) |- (st);
+    \draw[darrow] (lc -| e.east) -- node[small, above]{I\textsuperscript{2}C 21, 22} (lc);
+  \end{tikzpicture}
+
+  \vspace{0.25cm}
+  {\small Máy thật cần thêm cầu phân áp cho chân Echo (5\,V xuống 3,3\,V) và nguồn riêng cho động cơ.}
+  \nguon{Số bên dây là chân GPIO. Trên mô phỏng Wokwi, đèn LED thay cho mạch DRV8833 và động cơ.}
+\end{frame}
+
+\begin{frame}{Đo khối lượng và hiệu chuẩn cân}
+  \centering
+  \begin{tikzpicture}
+    \node[n, minimum width=2.2cm] (a) at (0,0) {Load cell};
+    \node[n=hustyellow, minimum width=2.2cm] (b) at (4.2,0) {HX711};
+    \node[n=hustred, minimum width=2.2cm] (c) at (8.4,0) {ESP32};
+    \node[n, minimum width=1.6cm] (d) at (12.0,0) {gam};
+    \draw[darrow] (a) -- node[small, above]{điện áp nhỏ} (b);
+    \draw[darrow] (b) -- node[small, above]{số 24 bit} (c);
+    \draw[darrow] (c) -- (d);
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+  \[ \text{khối lượng} = \frac{\text{số đọc} - \text{mốc 0}}{\text{số đọc tăng thêm cho mỗi gam}} \]
+
+  \vspace{0.25cm}
+  \begin{tikzpicture}
+    \foreach \x/\k/\t/\r in {0/1/{Bàn cân trống}/{mốc 0}, 3.7/2/{Đặt vật đã biết khối lượng}/{số đọc cho mỗi gam}, 9.4/3/{Đặt khay rỗng}/{khối lượng khay}}{
+      \node[circle, fill=hustred, text=white, font=\dfont\small\bfseries, inner sep=3pt] at (\x,0) {\k};
+      \node[anchor=west, align=left, font=\dfont\small] at (\x+0.3,0) {\t\\{\footnotesize\color{dmuted}được: \r}};}
+  \end{tikzpicture}
+
+  \cau{Hệ số của từng máy nằm trong flash. Máy thật chưa hiệu chuẩn thì không nhận lệnh pha.}
+\end{frame}
+
+\begin{frame}{Đo mức màu trong chai}
+  \begin{columns}[c]
+    \begin{column}{0.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[pm!75] (0,0) rectangle (2.4,2.3);
+        \draw[line width=1.2pt, dline] (0,4.5) -- (0,0) -- (2.4,0) -- (2.4,4.5);
+        \fill[hustblack] (0.55,4.5) rectangle (1.85,4.8);
+        \node[small, anchor=south] at (1.2,4.82) {HC-SR04};
+        \draw[darrow] (0.95,4.4) -- (0.95,2.4);
+        \draw[darrow=dline] (1.45,2.4) -- (1.45,4.4);
+        \draw[{Stealth[length=5pt]}-{Stealth[length=5pt]}, dmuted] (2.75,4.5) -- node[dlabel, right]{$d$} (2.75,2.3);
+        \draw[dashed, dmuted] (-0.1,3.9) -- (2.4,3.9); \node[small, anchor=east] at (-0.15,3.9) {đầy, 3 cm};
+        \draw[dashed, dmuted] (-0.1,0.12) -- (2.4,0.12); \node[small, anchor=east] at (-0.15,0.12) {cạn, 20 cm};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.57\textwidth}
+      \small
+      Từ thời gian sóng đi và về $t$ (µs):
+      \[ d \approx \frac{t}{58}\ \text{cm} \qquad \text{mức} = \frac{20-d}{17}\times 100\% \]
+
+      \vspace{0.1cm}
+      Điều kiện để bắt đầu bơm:
+      \[ \text{lượng còn lại} \;\ge\; \text{lượng cần} + 50\ \text{g} \]
+
+      \vspace{0.1cm}
+      Phần 50 g giữ cho đầu ống luôn ngập trong màu.
+
+      \vspace{0.2cm}
+      Ba lần đo liên tiếp không có sóng dội về thì cảm biến được coi là hỏng.
     \end{column}
   \end{columns}
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Đo khối lượng: load cell và HX711}
+\begin{frame}{Quy trình pha một mẻ}
   \centering
   \begin{tikzpicture}
-    \node[n, minimum width=2.4cm] (a) at (0,0) {\textbf{Load cell}\\bị đè thì cong};
-    \node[n=hustyellow, minimum width=2.8cm] (b) at (4.6,0) {\textbf{HX711}\\khuếch đại, ADC};
-    \node[n=hustred, minimum width=2.4cm] (c) at (9.0,0) {\textbf{ESP32}\\đọc 24 bit};
-    \node[n, minimum width=1.6cm] (d) at (12.3,0) {số gam};
-    \draw[darrow] (a) -- node[small, above]{điện áp\\rất nhỏ} (b);
-    \draw[darrow] (b) -- node[small, above]{2 dây\\DT, SCK} (c);
-    \draw[darrow] (c) -- node[small, above]{chia\\hệ số} (d);
+    \node[s=dline] (a) at (0,0) {Kiểm tra\\mức màu};
+    \node[s=dline] (b) at (2.3,0) {Trừ bì};
+    \node[s=pc] (c) at (4.6,0) {Bơm\\xanh lơ};
+    \node[s=pm] (d) at (6.9,0) {Bơm\\hồng};
+    \node[s=py] (e) at (9.2,0) {Bơm\\vàng};
+    \node[s=dline] (f) at (11.5,0) {Khuấy\\15 giây};
+    \foreach \p/\q in {a/b,b/c,c/d,d/e,e/f} \draw[darrow] (\p) -- (\q);
+    \node[n=hustred, fill=hustred0, minimum width=5cm] (x) at (6.9,-2.2) {Tắt hết động cơ, lưu kết quả};
+    \draw[hustblack4, dashed, rounded corners=6pt] (3.55,-0.75) rectangle (10.25,0.75);
+    \draw[darrow=dline, dashed] (a.south) |- node[small, pos=0.25, right]{thiếu màu} (x.west);
+    \draw[darrow=dline, dashed] (6.9,-0.75) -- node[small, right]{nghẹt ống, nhấc khay, bấm Dừng} (x.north);
+    \draw[darrow] (f.south) |- node[small, pos=0.25, right]{xong} (x.east);
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+  \begin{itemize}\setlength{\itemsep}{0.12cm}\small
+    \item Ba màu được bơm lần lượt vì cả máy dùng chung một cân.
+    \item Khuấy ở bước cuối vì rung làm số cân dao động.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Điều khiển bơm theo khối lượng}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=8.5cm, height=5.6cm, xlabel={thời gian (giây)}, ylabel={khối lượng trong khay (g)},
+          xmin=0, xmax=24, ymin=0, ymax=112, axis lines=left, ymajorgrids, grid style={hustblack0},
+          tick label style={font=\scriptsize}, label style={font=\scriptsize}, restrict x to domain=0:24]
+          \addplot[line width=1.6pt, hustred] table[x=t, y=g] {can.dat};
+          \node[font=\scriptsize, anchor=west, text=pc] at (axis cs:5.0,22) {xanh lơ 40 g};
+          \node[font=\scriptsize, anchor=west, text=pm] at (axis cs:11.6,58) {hồng 35 g};
+          \node[font=\scriptsize, anchor=west] at (axis cs:17.4,87) {vàng 25 g};
+        \end{axis}
+      \end{tikzpicture}
+      \nguon{Số cân ghi được khi pha 100 g màu nâu trên mô phỏng}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering\small
+      Lượng còn thiếu và tốc độ bơm
+
+      \vspace{0.25cm}
+      \begin{tikzpicture}
+        \fill[hustred] (0,2.0) rectangle (4.4,2.9); \node[text=white, font=\dfont\small] at (2.2,2.45) {bơm nhanh, 100\%};
+        \fill[hustred3] (0,0.9) rectangle (4.4,1.95); \node[font=\dfont\small] at (2.2,1.42) {bơm chậm, 40\%};
+        \fill[hustblack0] (0,0) rectangle (4.4,0.85); \node[font=\dfont\small] at (2.2,0.42) {tắt, màu chảy nốt};
+        \node[small, anchor=west] at (4.45,1.97) {8 g};
+        \node[small, anchor=west] at (4.45,0.87) {1,2 g};
+        \node[small, anchor=west] at (4.45,0) {0 g};
+      \end{tikzpicture}
+
+      \vspace{0.3cm}
+      \raggedright
+      ESP32 so lại lượng còn thiếu sau mỗi 20\,ms. Tắt bơm xong, máy chờ 2 giây rồi mới ghi số gam.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tự chỉnh điểm tắt bơm}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=8.2cm, height=5.5cm, ybar, bar width=0.5cm, xlabel={mẻ thứ}, ylabel={sai lệch (g)},
+          xmin=0.4, xmax=8.6, ymin=-0.25, ymax=0.75, xtick={1,...,8}, ytick={-0.2,0,0.2,0.4,0.6}, yticklabels={{-0,2},0,{0,2},{0,4},{0,6}},
+          axis x line*=bottom, axis y line*=left, ymajorgrids, grid style={hustblack0}, tick style={draw=none},
+          tick label style={font=\scriptsize}, label style={font=\scriptsize},
+          extra y ticks={0}, extra y tick labels={}, extra y tick style={grid style={hustblack5}}]
+          \addplot[fill=hustred, draw=none] coordinates {(1,0.57)(2,0.55)(3,0.23)(4,0.24)(5,-0.05)(6,-0.10)(7,-0.05)(8,-0.07)};
+          \node[font=\scriptsize, anchor=south] at (axis cs:1,0.57) {0,57};
+          \node[font=\scriptsize, anchor=south] at (axis cs:3,0.23) {0,23};
+          \node[font=\scriptsize, anchor=north] at (axis cs:8,-0.07) {$-$0,07};
+        \end{axis}
+      \end{tikzpicture}
+      \nguon{Mô phỏng, mỗi mẻ 60 g, bơm mạnh gấp 1,6 lần mức ban đầu}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      Lượng màu chảy thêm sau khi tắt khác nhau ở từng bơm và từng ống.
+
+      \vspace{0.3cm}
+      Sau mỗi mẻ, máy đo lượng chảy thêm và cập nhật:
+      \[ s_{\text{mới}} = \frac{s_{\text{cũ}} + \text{lượng chảy thêm}}{2} \]
+
+      \vspace{0.1cm}
+      $s$ là số gam tắt sớm, giới hạn trong khoảng 0,3--3 g và lưu trong flash.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tổ chức phần mềm trên ESP32}
+  \centering
+  \begin{tikzpicture}
+    \fill[hustred0!60, rounded corners=6pt] (-0.2,-2.75) rectangle (8.5,1.4);
+    \fill[hustblack0!50, rounded corners=6pt] (8.9,-2.75) rectangle (13.3,1.4);
+    \node[dlabel, anchor=west] at (0,1.05) {\textbf{Lõi 1}: điều khiển máy};
+    \node[dlabel, anchor=west] at (9.1,1.05) {\textbf{Lõi 0}: mạng};
+    \node[n=hustred, minimum width=3.7cm] (ct) at (2.0,0) {\textbf{controlTask}\\quy trình pha, bơm};
+    \node[n, minimum width=2.9cm] (st) at (6.8,0) {\textbf{sensorTask}\\cân, mức màu};
+    \node[n, minimum width=2.6cm] (lp) at (1.45,-2.0) {\textbf{loop()}\\nút bấm, LCD};
+    \node[n, minimum width=3.6cm] (mq) at (11.1,-1.15) {\textbf{mqttTask}\\Wi-Fi, nhận lệnh,\\gửi trạng thái};
+    \draw[darrow] (st) -- node[small, above]{số gam} (ct);
+    \draw[darrow] (lp.north) -- node[small, right]{hàng đợi} (lp.north |- ct.south);
+    \draw[darrow] (mq.west) -| node[small, pos=0.25, below]{hàng đợi lệnh pha, cờ dừng} (3.3,-0.55);
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+  \begin{itemize}\setlength{\itemsep}{0.12cm}\small
+    \item \texttt{controlTask} có mức ưu tiên cao nhất, kiểm tra cờ dừng mỗi 20\,ms.
+    \item Nối lại mạng có thể mất vài giây. Việc này nằm ở lõi 0 nên bơm vẫn tắt đúng lúc.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Xử lý sự cố tại máy}
+  \centering\small
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}L{3.7cm}L{6.3cm}L{2.9cm}@{}}
+    \toprule
+    Sự cố & Dấu hiệu & Phản ứng \\ \midrule
+    Thiếu màu & mức màu thấp hơn lượng cần cộng 50 g & không bơm \\
+    Hỏng cảm biến mức & ba lần đo liền không có sóng dội về & không bơm màu đó \\
+    Nghẹt ống, hết màu & bơm 3 giây, cân tăng không quá 1 g & tắt bơm, báo lỗi \\
+    Khay bị nhấc ra & số cân dưới 100 g & tắt bơm, báo lỗi \\
+    Khay còn màu cũ & nặng hơn khay rỗng quá 3 g & từ chối lệnh \\
+    \bottomrule
+  \end{tabular}
+
+  \cau{Toàn bộ phần kiểm tra chạy trên ESP32, không cần kết nối tới server.}
+\end{frame}
+
+\begin{frame}{Tính màu hiển thị trên web}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \centering
+      \hinhracam{8.2cm}{5.6cm}
+      \nguon{Phổ phản xạ của hỗn hợp 30\% hồng và 70\% vàng}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      Mô hình Kubelka--Munk, tính ở 16 bước sóng từ 400 đến 700 nm.
+
+      \vspace{0.35cm}
+      \begin{tikzpicture}
+        \node[dlabel, anchor=west] at (0,1.6) {Kubelka--Munk};
+        \fill[kmxanh] (0,0.85) rectangle ++(4.6,0.5);
+        \node[dlabel, anchor=west] at (0,0.45) {Trung bình RGB};
+        \fill[tbxanh] (0,-0.3) rectangle ++(4.6,0.5);
+        \node[small, anchor=west] at (0,-0.6) {60\% xanh lơ và 40\% vàng};
+      \end{tikzpicture}
+
+      \vspace{0.35cm}
+      Phổ của ba lọ màu đang là số ước lượng. Phép tính này chỉ phục vụ hiển thị, không ảnh hưởng tới số gam bơm.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================== LONG ====================
+\begin{frame}{Các kênh tin MQTT}
+  \centering
+  {\small Mỗi máy có nhóm kênh riêng: \texttt{colmix/<mã máy>/<loại tin>}, ví dụ \texttt{colmix/may-01/cmd}}
+
+  \vspace{0.3cm}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lL{6.6cm}lL{2.8cm}@{}}
+    \toprule
+    Loại tin & Nội dung & QoS & Chu kỳ \\ \midrule
+    \multicolumn{4}{@{}l}{\color{hustred}\textbf{Server gửi xuống máy}} \\
+    \texttt{cmd} & pha, dừng, xác nhận đã lưu, hiệu chuẩn & 1 & khi có lệnh \\
+    \multicolumn{4}{@{}l}{\color{hustred}\textbf{Máy gửi lên server}} \\
+    \texttt{telemetry} & bước đang chạy, số gam, mức màu & 0 & 0,5 s hoặc 5 s \\
+    \texttt{result} & kết quả mẻ & 0 & 3 s tới khi được xác nhận \\
+    \texttt{reply} & nhận hay từ chối lệnh, kèm lý do & 0 & sau mỗi lệnh \\
+    \texttt{status} & trực tuyến, ngoại tuyến & 0, 1 & khi thay đổi \\
+    \texttt{config}, \texttt{log} & hệ số hiệu chuẩn, nhật ký & 0 & khi thay đổi \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Bảo mật đường truyền}
+  \centering
+  \begin{tikzpicture}[y=0.74cm]
+    \node[n=hustred, minimum width=2.6cm, minimum height=0.7cm] at (0,0) {\textbf{ESP32} may-01};
+    \node[n, minimum width=2.6cm, minimum height=0.7cm] at (8.2,0) {\textbf{Server}};
+    \draw[dline, dashed] (0,-0.6) -- (0,-7.1); \draw[dline, dashed] (8.2,-0.6) -- (8.2,-7.1);
+    \draw[darrow=dline] (8.2,-1.4) -- node[small, above]{chứng chỉ của server} (0,-1.4);
+    \draw[darrow] (0,-3.0) -- node[small, above]{mã máy và khóa riêng, đã mã hóa TLS} (8.2,-3.0);
+    \draw[darrow] (0,-4.6) -- node[small, above]{nghe \texttt{colmix/may-01/cmd}} (8.2,-4.6);
+    \draw[darrow=dline, dashed] (0,-6.2) -- node[small, above]{nghe \texttt{colmix/may-02/cmd}} (8.2,-6.2);
+    \node[dlabel, anchor=west, align=left] at (8.6,-1.4) {Máy đối chiếu chứng chỉ\\gốc lưu trong flash};
+    \node[dlabel, anchor=west, align=left] at (8.6,-3.0) {Server so mã băm\\của khóa};
+    \node[dlabel, anchor=west] at (8.6,-4.6) {Chấp nhận};
+    \node[dlabel, anchor=west, text=hustred] at (8.6,-6.2) {\textbf{Từ chối}};
+  \end{tikzpicture}
+
+  \vspace{0.15cm}
+  {\small Mỗi máy một khóa. Khi lộ khóa, quản trị viên thu hồi riêng máy đó trên web.}
+\end{frame}
+
+\begin{frame}{Hoạt động khi mất mạng}
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    \fill[hustblack0!60] (3.6,-3.15) rectangle (10.4,1.15);
+    \node[small, anchor=north] at (7.0,1.1) {mất mạng};
+    \node[dlabel, anchor=east] at (0.9,0) {\textbf{Máy pha}};
+    \node[dlabel, anchor=east] at (0.9,-1.25) {\textbf{Server}};
+    \node[dlabel, anchor=east] at (0.9,-2.5) {\textbf{Web}};
+    \doan{1.1}{4.3}{0}{hustred}{white}{bơm}
+    \doan{5.4}{2.2}{0}{hustred3}{dtext}{khuấy}
+    \doan{7.6}{2.8}{0}{hustyellow3}{dtext}{lưu ở flash}
+    \doan{10.4}{2.9}{0}{hustred}{white}{gửi kết quả}
+    \doan{1.1}{2.5}{-1.25}{white}{dtext}{nhận trạng thái}
+    \doan{3.6}{6.8}{-1.25}{hustyellow1}{dtext}{từ chối lệnh pha mới cho máy này}
+    \doan{10.4}{2.9}{-1.25}{white}{dtext}{lưu, xác nhận}
+    \doan{1.1}{2.5}{-2.5}{white}{dtext}{trực tuyến}
+    \draw[hustred, line width=1.2pt] (5.4,-2.05) -- (5.4,-2.95); \node[dlabel, anchor=west, align=left, font=\dfont\footnotesize] at (5.45,-2.5) {ngoại tuyến\\sau tối đa 22 s};
+    \draw[hustred, line width=1.2pt] (8.1,-2.05) -- (8.1,-2.95); \node[dlabel, anchor=west, align=left, font=\dfont\footnotesize] at (8.15,-2.5) {cảnh báo\\sau 90 s};
+    \doan{10.4}{2.9}{-2.5}{white}{dtext}{trực tuyến}
+    \draw[darrow=dline] (1.1,-3.45) -- (13.4,-3.45) node[small, anchor=north east]{thời gian (không theo tỉ lệ)};
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+  \begin{itemize}\setlength{\itemsep}{0.12cm}\small
+    \item Mẻ đang pha vẫn chạy đến hết. Người dùng vẫn pha được bằng nút trên máy.
+    \item Lệnh không được giữ lại chờ mạng, nên máy không tự bơm khi vắng người.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Lưu kết quả khi mất điện}
+  \centering
+  \begin{tikzpicture}
+    \node[n, minimum width=2.4cm] (a) at (0,0) {Bắt đầu mẻ};
+    \node[n=hustyellow, minimum width=2.9cm] (b) at (3.9,0) {Flash: ghi sẵn\\``mất điện''};
+    \node[n=hustyellow, minimum width=2.9cm] (c) at (8.1,0) {Flash: thay bằng\\kết quả thật};
+    \node[n=hustred, minimum width=2.6cm] (d) at (11.9,0) {Gửi server\\mỗi 3 giây};
+    \node[n, minimum width=2.6cm] (e) at (11.9,-2.1) {Server lưu,\\xác nhận};
+    \node[n, minimum width=2.9cm] (f) at (8.1,-2.1) {Xóa khỏi flash};
+    \draw[darrow] (a) -- (b);
+    \draw[darrow] (b) -- node[small, above]{pha xong} (c);
+    \draw[darrow] (c) -- (d); \draw[darrow] (d) -- (e); \draw[darrow] (e) -- (f);
+    \node[n, minimum width=2.9cm] (g) at (3.9,-2.1) {Có điện lại:\\gửi bản ghi đó};
+    \draw[darrow=dline, dashed] (b) -- node[small, right]{mất điện} (g);
+  \end{tikzpicture}
+
+  \vspace{0.5cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}\small
+    \item Có điện lại, máy không bơm tiếp vì không biết khay còn nguyên hay đã thay.
+    \item Flash chứa được 40 mẻ chưa gửi. Khi đầy, máy ngừng nhận mẻ mới.
+    \item Mẻ bị mất điện không có số gam đã bơm, vì số này chỉ nằm trong RAM.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Đưa máy mới vào hệ thống}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\k/\t/\g in {
+      0/1/{Thêm máy}/{Web cấp mã cài đặt,\\chỉ hiện một lần},
+      3.6/2/{Vào Wi-Fi máy}/{Tên và mật khẩu\\hiện trên LCD},
+      7.2/3/{Dán mã cài đặt}/{Tại 192.168.4.1, kèm\\Wi-Fi nơi đặt máy},
+      10.8/4/{Hiệu chuẩn}/{Cân, khay, bơm,\\rồi giao người pha}}{
+      \node[n, minimum width=2.8cm, minimum height=2.1cm, inner sep=2pt] (b\k) at (\x,0) {\textbf{\t}\\[3pt]{\scriptsize\color{dmuted}\renewcommand{\arraystretch}{1.1}\begin{tabular}{@{}c@{}}\g\end{tabular}}};
+      \node[circle, fill=hustred, text=white, font=\dfont\small\bfseries, inner sep=3pt] at (\x,1.05) {\k};}
+    \foreach \p/\q in {b1/b2,b2/b3,b3/b4} \draw[darrow] (\p) -- (\q);
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+  \begin{columns}[c]
+    \begin{column}{0.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \node[fill=lcd, draw=lcdvien, line width=5pt, rounded corners=2pt, inner sep=7pt, align=left, font=\ttfamily\footnotesize, text=hustblack]
+          {CAI DAT: VAO WI-FI\\COLMIX-7F3A\\Mat khau 48210573\\http://192.168.4.1};
+      \end{tikzpicture}
+      \nguon{Màn hình của máy chưa cài đặt (ví dụ)}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \small
+      Mã cài đặt gồm mã máy, khóa riêng, địa chỉ server và chứng chỉ gốc.
+
+      \vspace{0.2cm}
+      Mọi máy nạp chung một bản firmware. Thông tin riêng của từng máy nằm trong flash.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Tiết kiệm điện khi chờ}
+  \centering\small
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}L{5.6cm}L{3.2cm}L{3.2cm}@{}}
+    \toprule
+     & Đang pha & Đang chờ \\ \midrule
+    Xung nhịp CPU & 240 MHz & 80 MHz \\
+    Chu kỳ đọc cân & 50 ms & 200 ms \\
+    Chu kỳ gửi trạng thái & 0,5 giây & 5 giây \\
+    Đèn nền LCD & bật & tắt sau 1 phút \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.5cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item Wi-Fi dùng chế độ modem sleep: nghỉ giữa các lần nhận sóng, vẫn giữ kết nối để nhận lệnh.
+    \item Chưa đo dòng tiêu thụ trên phần cứng thật.
+  \end{itemize}
+\end{frame}
+
+% ==================== TRUNG ====================
+\begin{frame}{Cấu trúc server}
+  \centering
+  \begin{tikzpicture}[every node/.append style={font=\dfont\footnotesize}]
+    \fill[hustblack0!50, rounded corners=6pt] (2.1,-3.0) rectangle (10.95,1.45);
+    \node[dlabel, anchor=north west] at (2.25,1.4) {\textbf{Một chương trình Go}};
+    \node[n=hustred, minimum width=1.7cm] (es) at (12.75,0) {\textbf{Máy pha}};
+    \node[n=hustyellow, minimum width=2.1cm] (br) at (9.6,0) {\textbf{Broker}\\kiểm tra khóa};
+    \node[n, minimum width=2.2cm] (fl) at (6.5,0) {\textbf{Quản lý máy}\\nhận tin, gửi lệnh};
+    \node[n, minimum width=2.0cm] (ap) at (3.45,0) {\textbf{API}\\kiểm tra quyền};
+    \node[n, minimum width=2.0cm] (hb) at (3.45,-2.2) {\textbf{Hub}\\đẩy trực tiếp};
+    \node[n, minimum width=2.2cm] (st) at (6.5,-2.2) {\textbf{SQLite}\\sao lưu mỗi ngày};
+    \node[n, minimum width=2.1cm] (al) at (9.6,-2.2) {\textbf{Cảnh báo}\\xem mỗi 10 giây};
+    \node[n, minimum width=1.7cm] (we) at (0.1,-1.1) {\textbf{Web}};
+    \draw[both] (es) -- (br); \draw[both] (br) -- (fl);
+    \draw[darrow] (ap) -- (fl); \draw[darrow] (fl) -- (st); \draw[darrow=dline] (fl) -- (hb.north east);
+    \draw[darrow=dline] (al) -- (st);
+    \draw[both] (we.north) |- node[small, above, pos=0.75]{HTTP} (ap.west);
+    \draw[darrow=dline] (hb.west) -| node[small, below, pos=0.25]{WebSocket} (we.south);
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+  \begin{itemize}\setlength{\itemsep}{0.12cm}\small
+    \item Broker chạy ngay trong server, nên thêm hoặc thu hồi máy có hiệu lực tức thì.
+    \item Mỗi trình duyệt có hàng đợi riêng. Một trình duyệt chậm không làm chậm các trình duyệt khác.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Đường đi của một lệnh pha}
+  \centering
+  \begin{tikzpicture}[x=0.94cm, y=0.62cm]
+    \foreach \x/\t in {0/Web, 6.3/Server, 12.6/ESP32}{
+      \node[n, minimum width=2.1cm, minimum height=0.65cm] at (\x,0) {\textbf{\t}};
+      \draw[dline, dashed] (\x,-0.6) -- (\x,-10.3);
+    }
+    \draw[darrow] (0,-1.5) -- node[small, above]{\texttt{POST /api/devices/may-01/mix}} (6.3,-1.5);
+    \node[small, anchor=west] at (6.4,-1.5) {kiểm tra quyền, công thức, tạo mã mẻ};
+    \draw[darrow] (6.3,-2.9) -- node[small, above]{\texttt{cmd}: mix} (12.6,-2.9);
+    \draw[darrow=dline] (12.6,-4.3) -- node[small, above]{\texttt{reply}: nhận hoặc từ chối} (6.3,-4.3);
+    \draw[darrow=dline] (12.6,-5.7) -- node[small, above]{\texttt{telemetry}, mỗi 0,5 giây} (6.3,-5.7);
+    \draw[darrow=dline] (6.3,-4.3) -- (0,-4.3);
+    \draw[darrow=dline] (6.3,-5.7) -- node[small, above]{WebSocket} (0,-5.7);
+    \fill[hustred] (12.52,-3.4) rectangle (12.68,-7.0);
+    \node[small, anchor=west] at (12.75,-5.2) {trừ bì\\bơm\\khuấy};
+    \draw[darrow=dline] (12.6,-7.3) -- node[small, above]{\texttt{result}, gửi lại mỗi 3 giây} (6.3,-7.3);
+    \node[small, anchor=east] at (6.2,-7.9) {ghi vào SQLite};
+    \draw[darrow] (6.3,-8.9) -- node[small, above]{\texttt{cmd}: ack} (12.6,-8.9);
+    \node[small, anchor=east] at (12.5,-9.6) {xóa khỏi flash};
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Cơ sở dữ liệu}
+  \centering
+  \begin{tikzpicture}
+    \node[t] (de) at (0,0) {\textbf{devices}\\\underline{id}, tên máy,\\mã băm của khóa};
+    \node[t=hustred, text width=3.7cm] (ba) at (5.2,0) {\textbf{batches}\\\underline{device\_id, command\_id}\\tên màu, kết quả, lỗi\\số gam cần, số gam bơm\\giờ xong};
+    \node[t] (us) at (10.6,-2.75) {\textbf{users}\\\underline{id}, tên, vai trò,\\mã băm mật khẩu};
+    \node[t, text width=3.6cm] (or) at (10.6,0) {\textbf{orders}\\\underline{device\_id, command\_id}\\người ra lệnh};
+    \node[t] (du) at (5.2,-2.75) {\textbf{device\_users}\\máy giao cho ai};
+    \node[t] (al) at (0,-2.75) {\textbf{alerts}\\loại, chi tiết,\\lúc mở, lúc đóng};
+    \draw[line width=1.1pt, dline] (de) -- (ba) (ba) -- (or) (or) -- (us) (us) -- (du) (de) -- (al) (du.north west) -- (de.south east);
   \end{tikzpicture}
 
   \vspace{0.35cm}
   \begin{itemize}\setlength{\itemsep}{0.12cm}\small
-    \item \textbf{Đọc HX711:} DT xuống thấp là có số mới. Mỗi xung SCK lấy một bit, đủ 24 bit; xung thứ 25 chọn chế độ cho lần đo sau.
-    \item \textbf{Không cho ngắt chen vào lúc đọc:} SCK bị giữ ở mức cao quá 60 µs thì HX711 tự tắt.
-    \item \textbf{Hiệu chuẩn:} đặt vật đã biết khối lượng lên, lấy số đọc chia cho số gam ra hệ số.
-    \item \textbf{Trừ bì:} ghi số cân lúc khay rỗng (300 g) để chỉ tính phần màu.
+    \item Mỗi mẻ được xác định bởi cặp mã máy và mã mẻ (gạch chân là khóa chính).
+    \item Máy gửi lại cùng một kết quả thì server bỏ qua, nên lịch sử không bị lặp.
   \end{itemize}
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Đo mức màu: siêu âm HC-SR04}
-  \begin{columns}[c]
-    \begin{column}{0.36\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \fill[pm!75] (0,0) rectangle (2.2,2.3);
-        \draw[line width=1.2pt, dline] (0,4.3) -- (0,0) -- (2.2,0) -- (2.2,4.3);
-        \fill[hustblack] (0.45,4.3) rectangle (1.75,4.6);
-        \node[small, anchor=south] at (1.1,4.62) {HC-SR04};
-        \draw[darrow] (0.85,4.2) -- (0.85,2.4);
-        \draw[darrow=dline] (1.35,2.4) -- (1.35,4.2);
-        \draw[{Stealth[length=5pt]}-{Stealth[length=5pt]}, dmuted] (2.5,4.3) -- node[dlabel, right]{$d$} (2.5,2.3);
-        \draw[dmuted] (2.35,4.3) -- (2.65,4.3) (2.35,2.3) -- (2.65,2.3);
-      \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.62\textwidth}
-      \small
-      Đo thời gian $t$ sóng đi và dội về:
-      \[ d = \frac{0{,}0343 \times t}{2} \approx \frac{t}{58}\ \text{cm} \quad (t \text{ tính bằng µs}) \]
-      Cách 3 cm là đầy, 20 cm là cạn:
-      \[ \text{mức} = \frac{20-d}{17}\times 100\% \]
-      \begin{itemize}\setlength{\itemsep}{0.1cm}
-        \item 1\% tương ứng khoảng 7,8 g màu.
-        \item Trước khi pha, chai phải đủ số gam cần \textbf{cộng 50 g dự trữ}, để ống không hút không khí.
-        \item Đọc lần lượt ba cảm biến để sóng không lẫn nhau.
-      \end{itemize}
-    \end{column}
-  \end{columns}
+\begin{frame}{Tài khoản và phân quyền}
+  \centering\small
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{}L{7.2cm}>{\centering\arraybackslash}p{2.4cm}>{\centering\arraybackslash}p{2.6cm}@{}}
+    \toprule
+    & Người pha & Quản trị viên \\ \midrule
+    Pha, dừng, xem lịch sử & máy được giao & mọi máy \\
+    Lưu màu mới & có & có \\
+    Thêm, hiệu chuẩn, thu hồi máy & -- & có \\
+    Quản lý tài khoản, xem nhật ký quản trị & -- & có \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.5cm}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item Quyền được kiểm tra ở server với từng yêu cầu HTTP và từng tin WebSocket.
+    \item Mật khẩu băm bằng bcrypt. Nhập sai 5 lần từ cùng một địa chỉ thì phải chờ 15 phút.
+    \item Đổi quyền hoặc khóa tài khoản có hiệu lực ngay với các trang đang mở.
+  \end{itemize}
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Từ màu trên web ra số gam}
+\begin{frame}{Giao diện điều khiển}
+  \centering
+  \includegraphics[height=6.9cm]{chon-mau.png}
+\end{frame}
+
+\begin{frame}{Theo dõi nhiều máy và cảnh báo}
+  \centering
+  \includegraphics[width=10.2cm]{cac-may.png}
+
+  \vspace{0.35cm}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}L{3.6cm}L{8.2cm}@{}}
+    \toprule
+    Cảnh báo & Điều kiện \\ \midrule
+    Sắp hết màu & còn dưới 150 g, tự đóng khi từ 200 g trở lên \\
+    Mất liên lạc & quá 90 giây không có kết nối \\
+    Hỏng cảm biến, mẻ lỗi & theo báo cáo của máy \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Phương pháp kiểm thử}
   \centering
   \begin{tikzpicture}
-    \node[n=dline] (a) at (0,0) {Điểm chọn\\trên đĩa màu};
-    \node[n=hustred, fill=hustred0] (b) at (4,0) {Tỉ lệ C : M : Y\\\textbf{0 : 30 : 70}};
-    \node[n=dline] (c) at (9.2,0.95) {Màu hiện trên web\\RGB (245, 138, 63)};
-    \fill[pmix, rounded corners=4pt] (11.5,0.45) rectangle ++(1,1);
-    \node[n=dline] (d) at (9.2,-0.95) {Số gam cần bơm\\\textbf{0 g, 45 g, 105 g}};
-    \draw[darrow] (a) -- (b);
-    \draw[darrow] (b.east) -- node[small, above, sloped]{Kubelka--Munk} (c.west);
-    \draw[darrow] (b.east) -- node[small, below, sloped]{nhân cỡ 150 g} (d.west);
+    \node[n=hustred, minimum width=2.7cm] (s) at (0,0) {\textbf{Firmware}\\\texttt{sketch.ino}};
+    \node[n, minimum width=4.6cm] (v) at (6.0,0.95) {\textbf{Máy ảo trên Linux}\\cân, cảm biến, bơm giả lập};
+    \node[n, minimum width=4.6cm] (r) at (6.0,-0.95) {\textbf{ESP32}\\biên dịch được, chưa nạp};
+    \node[n, minimum width=2.6cm] (k) at (11.8,0.95) {\textbf{Server thật}\\MQTT qua TLS};
+    \draw[darrow] (s.east) -- ++(0.6,0) |- (v.west);
+    \draw[darrow=dline] (s.east) -- ++(0.6,0) |- (r.west);
+    \draw[both] (v) -- (k);
   \end{tikzpicture}
+
+  \vspace{0.5cm}
+  \begin{itemize}\setlength{\itemsep}{0.16cm}
+    \item 46 bài test tự động cho server và máy ảo, chạy lại sau mỗi lần đẩy mã nguồn lên GitHub.
+    \item Các tình huống được tạo chủ động: mất mạng, mạng treo, mất điện giữa mẻ, nghẹt ống, nhấc khay, đứt dây cảm biến, server giả mạo.
+    \item Thử tải: 20 máy ảo pha liên tục trong 8 phút, 274 lệnh cho đúng 274 mẻ trong lịch sử.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Kết quả trên mô phỏng}
+  \begin{columns}[t]
+    \begin{column}{0.45\textwidth}
+      \centering\small
+      {\color{hustred}\textbf{Độ chính xác}}
+
+      \vspace{0.15cm}
+      \renewcommand{\arraystretch}{1.3}
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        Mẻ & Lệch lớn nhất & Thời gian \\ \midrule
+        Rêu 30 g & 0,24 g & 28,0 s \\
+        Cam 30 g & 0,20 g & 25,8 s \\
+        Cam 100 g & 0,13 g & 32,7 s \\
+        Nâu 100 g & 0,12 g & 35,6 s \\
+        Đỏ 150 g & 0,11 g & 37,7 s \\
+        Cam 300 g & 0,11 g & 52,6 s \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \centering\small
+      {\color{hustred}\textbf{Sự cố}}
+
+      \vspace{0.15cm}
+      \renewcommand{\arraystretch}{1.3}
+      \begin{tabular}{@{}L{2.5cm}L{4.4cm}@{}}
+        \toprule
+        Tình huống & Kết quả \\ \midrule
+        Nghẹt ống & báo lỗi sau 5,0 s \\
+        Thiếu màu & báo sau 1,0 s, chưa bơm \\
+        Nhấc khay & dừng trong 0,1 s \\
+        Bấm Dừng & dừng trong 0,1 s \\
+        Mất mạng 35 s & pha đủ 59,9/60 g, gửi bù \\
+        Mất điện & có bản ghi, không bơm lại \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
 
   \vspace{0.3cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
-    \item \textbf{Góc} trên đĩa chọn tông màu, \textbf{khoảng cách tới tâm} chọn độ rực. Tâm là xám \mbox{64 : 24 : 12}.
-    \item \textbf{Đĩa chỉ có những màu pha được} từ ba lọ, nên không phải đổi ngược RGB ra tỉ lệ.
-    \item Máy không pha được mọi mã RGB.
-  \end{itemize}
+  \nguon{Mỗi loại mẻ chạy 3 lần, ngày 26/12/2026. Lệch lớn nhất tính theo từng màu, thời gian là trung bình.}
+  \cau{Máy thật có rung, bọt khí và nhiễu cân nên sai số sẽ lớn hơn.}
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Màu nào thì phản xạ ánh sáng nấy}
-  \begin{columns}[c]
-    \begin{column}{0.58\textwidth}
-      \centering
-      \hinhbalo{8.4cm}{5.9cm}
-    \end{column}
-    \begin{column}{0.4\textwidth}
-      \small
-      \textbf{Độ phản xạ $R$:} chiếu ánh sáng vào thì bao nhiêu phần dội lại. 0 là hút hết, 1 là dội lại hết.
-
-      \vspace{0.3cm}
-      \textbf{Ví dụ lọ vàng:}
-      \begin{itemize}\setlength{\itemsep}{0.08cm}
-        \item ánh sáng tím 400 nm: dội 5\%
-        \item ánh sáng đỏ 700 nm: dội 89\%
-      \end{itemize}
-
-      \vspace{0.2cm}
-      Dội lục và đỏ, hút tím và lam, nên mắt thấy \textbf{vàng}.
-
-      \vspace{0.3cm}
-      Mỗi lọ được lưu bằng \textbf{16 số $R$}, cách nhau 20 nm.
-    \end{column}
-  \end{columns}
+\begin{frame}{Hạn chế và hướng phát triển}
+  \centering\small
+  \renewcommand{\arraystretch}{1.55}
+  \begin{tabular}{@{}L{6.3cm}L{6.5cm}@{}}
+    \toprule
+    Hạn chế & Hướng phát triển \\ \midrule
+    Chưa lắp máy hoàn chỉnh, firmware chính chưa nạp vào ESP32 & lắp máy, hiệu chuẩn, đo lại sai số \\
+    Số liệu ba lọ màu là ước lượng & đo mẫu màu thật, chỉnh lại mô hình \\
+    Nút Dừng do phần mềm đọc & thêm nút cắt nguồn động cơ \\
+    Khóa của máy lưu trong flash chưa mã hóa & mã hóa flash trên board dùng chính thức \\
+    Chưa đo điện năng tiêu thụ & đo dòng khi pha và khi chờ \\
+    \bottomrule
+  \end{tabular}
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Công thức trộn màu Kubelka--Munk}
+\begin{frame}{Demo}
+  \centering
+  \includegraphics[height=6.9cm]{web.png}
+\end{frame}
+
+\begin{frame}[noframenumbering, Thanks]
+  \hspace*{0.36\paperwidth}%
+  \begin{minipage}{0.55\paperwidth}
+    {\Huge\bfseries\color{hustred} Cảm ơn\\đã lắng nghe!}
+  \end{minipage}
+\end{frame}
+
+% ==================== PHỤ LỤC ====================
+\begin{frame}[noframenumbering]{Phụ lục A. Mô hình trộn màu Kubelka--Munk}
   \small
-  \textbf{$R$ không cộng được khi trộn.} Thứ cộng được là hai tính chất của màu vẽ: $K$ là độ \textbf{hấp thụ}, $S$ là độ \textbf{tán xạ} (hắt ánh sáng ra).
+  $R$ là độ phản xạ, $K$ là độ hấp thụ, $S$ là độ tán xạ. Phép tính lặp lại ở 16 bước sóng.
 
-  \vspace{0.25cm}
+  \vspace{0.3cm}
   \centering
   \begin{tikzpicture}
-    \foreach \y/\i/\t/\g in {
-      0/1/{Đổi $R$ ra $K/S$}/{Làm với từng lọ},
-      -1.6/2/{Trộn theo lượng}/{Trung bình có trọng số $c_i\times S_i$},
-      -3.2/3/{Đổi ngược ra $R$}/{Ra độ phản xạ của hỗn hợp}}{
+    \foreach \y/\i/\t in {0/1/{Đổi $R$ của từng màu ra $K/S$}, -1.55/2/{Trộn theo lượng và độ tán xạ}, -3.1/3/{Đổi ngược ra $R$ của hỗn hợp}}{
       \node[circle, fill=hustred, text=white, font=\dfont\small\bfseries, inner sep=3pt] at (0,\y) {\i};
-      \node[anchor=west, align=left, font=\dfont\small] at (0.45,\y) {\textbf{\t}\\[-1pt]{\scriptsize\color{dmuted}\g}};}
-    \node at (9.6,0) {$\displaystyle \frac{K}{S}=\frac{(1-R)^2}{2R}$};
-    \node at (9.6,-1.6) {$\displaystyle \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i}\qquad i\in\{C, M, Y\}$};
-    \node at (9.6,-3.2) {$\displaystyle R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}}$};
+      \node[anchor=west, font=\dfont\small] at (0.4,\y) {\t};}
+    \node at (9.4,0) {$\displaystyle \frac{K}{S}=\frac{(1-R)^2}{2R}$};
+    \node at (9.4,-1.55) {$\displaystyle \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i}$};
+    \node at (9.4,-3.1) {$\displaystyle R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}}$};
   \end{tikzpicture}
 
-  \vspace{0.15cm}
-  \begin{itemize}\setlength{\itemsep}{0.06cm}\small
-    \item $c_i$ là \textbf{số phần} của màu $i$, màu không dùng thì $c_i=0$. $K/S$ càng lớn thì màu càng tối.
-    \item $S_i$ so với vàng: \textbf{vàng 1, xanh lơ 0,3, hồng 0,211}. Đây là ước lượng theo độ sáng của màu, chưa đo thật.
-  \end{itemize}
+  \vspace{0.35cm}
+  \raggedright
+  $c_i$ là lượng màu $i$. Độ tán xạ so với vàng: vàng 1, xanh lơ 0,3, hồng 0,211 (giả định theo độ sáng, chưa đo).
+  Phổ $R$ được đổi ra RGB theo chuẩn CIE 1931, ánh sáng D65.
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Ví dụ: 30 hồng + 70 vàng, xét ánh sáng 500 nm}
+\begin{frame}[noframenumbering]{Phụ lục B. Ví dụ tính tại bước sóng 500 nm}
   \centering
   \begin{tikzpicture}
-    \foreach \x/\t in {0.6/{1. Phản xạ $R$}, 4.1/{2. Đổi ra $K/S$}, 7.7/{3. Trộn theo lượng}, 11.6/{4. Đổi ngược ra $R$}}
-      \node[font=\dfont\footnotesize\bfseries, text=hustred] at (\x,1.75) {\t};
+    \foreach \x/\t in {0.6/{Phản xạ $R$}, 4.1/{$K/S$}, 7.7/{$K/S$ hỗn hợp}, 11.6/{Phản xạ $R$}}
+      \node[font=\dfont\footnotesize\bfseries, text=hustred] at (\x,1.7) {\t};
     \fill[pm, rounded corners=3pt] (-0.75,0.45) rectangle ++(0.7,0.7);
     \fill[py, rounded corners=3pt] (-0.75,-1.15) rectangle ++(0.7,0.7);
-    \node[dlabel, anchor=west] at (0.05,0.8) {hồng \textbf{0,036}};
-    \node[dlabel, anchor=west] at (0.05,-0.8) {vàng \textbf{0,357}};
-    \node[n=pm, minimum width=1.7cm] (h) at (4.1,0.8) {\textbf{12,91}};
-    \node[n=py, minimum width=1.7cm] (v) at (4.1,-0.8) {\textbf{0,58}};
-    \node[n=dline, minimum width=1.7cm] (m) at (7.7,0) {\textbf{1,60}};
+    \node[dlabel, anchor=west] at (0.05,0.8) {hồng 0,036};
+    \node[dlabel, anchor=west] at (0.05,-0.8) {vàng 0,357};
+    \node[n=pm, minimum width=1.7cm] (h) at (4.1,0.8) {12,91};
+    \node[n=py, minimum width=1.7cm] (v) at (4.1,-0.8) {0,58};
+    \node[n=dline, minimum width=1.7cm] (m) at (7.7,0) {1,60};
     \fill[pmix, rounded corners=3pt] (10.75,-0.35) rectangle ++(0.7,0.7);
-    \node[dlabel, anchor=west] at (11.55,0) {cam \textbf{0,20}};
+    \node[dlabel, anchor=west] at (11.55,0) {cam 0,20};
     \draw[darrow] (2.15,0.8) -- (h); \draw[darrow] (2.15,-0.8) -- (v);
     \draw[darrow=pm] (h.east) -- node[small, above, sloped]{30 $\times$ 0,211} (m.west |- 0,0.15);
     \draw[darrow=py!90!black] (v.east) -- node[small, below, sloped]{70 $\times$ 1} (m.west |- 0,-0.15);
     \draw[darrow] (m) -- (10.6,0);
   \end{tikzpicture}
 
-  \vspace{0.2cm}
-  {\small\renewcommand{\arraystretch}{1.9}
-  \begin{tabular}{@{}l@{\hspace{0.5cm}}l@{}}
-    \textbf{Đổi ra $K/S$} & hồng $\dfrac{(1-0{,}036)^2}{2\times0{,}036}=12{,}91$ \qquad vàng $\dfrac{(1-0{,}357)^2}{2\times0{,}357}=0{,}58$\\
-    \textbf{Trọng số $c_i\times S_i$} & xanh lơ $0$ \qquad hồng $30\times0{,}211=\mathbf{6{,}33}$ \qquad vàng $70\times1=\mathbf{70}$\\
-    \textbf{Trộn} & $\dfrac{6{,}33\times12{,}91+70\times0{,}58}{6{,}33+70}=1{,}60$\\
-    \textbf{Đổi ngược ra $R$} & $1+1{,}60-\sqrt{1{,}60^2+2\times1{,}60}=\mathbf{0{,}20}$
-  \end{tabular}}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Làm đủ 16 bước sóng thì ra màu cam}
-  \begin{columns}[c]
-    \begin{column}{0.58\textwidth}
-      \centering
-      \hinhracam{8.4cm}{5.9cm}
-    \end{column}
-    \begin{column}{0.4\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \fill[pm, rounded corners=3pt] (0,0) rectangle ++(0.9,0.9);
-        \fill[py, rounded corners=3pt] (1.5,0) rectangle ++(0.9,0.9);
-        \fill[pmix, rounded corners=3pt] (3.4,-0.15) rectangle ++(1.2,1.2);
-        \node at (1.2,0.45) {+}; \draw[darrow] (2.55,0.45) -- (3.25,0.45);
-        \node[small, anchor=north] at (0.45,-0.05) {30};
-        \node[small, anchor=north] at (1.95,-0.05) {70};
-      \end{tikzpicture}
-
-      \vspace{0.35cm}
-      \raggedright\small
-      \begin{itemize}\setlength{\itemsep}{0.15cm}
-        \item \textbf{Lam, lục:} một trong hai màu hút mạnh, hỗn hợp chỉ dội dưới 30\%.
-        \item \textbf{Đỏ:} cả hai cùng dội nhiều, hỗn hợp dội hơn 80\%.
-        \item Dội nhiều đỏ, ít lục, rất ít lam: mắt thấy \textbf{cam}.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Từ 16 số phản xạ ra mã RGB}
-  \centering
-  {\small $\displaystyle \text{Độ sáng của một kênh}=\sum_{16\text{ bước sóng}} R\times\text{hệ số của kênh đó}$}
-
-  \vspace{0.1cm}
-  \hinhkenh{4.9cm}{4.1cm}{do}{red!80!black}{Đỏ: tổng 0,917}\hfill
-  \hinhkenh{4.9cm}{4.1cm}{luc}{green!55!black}{Lục: tổng 0,253}\hfill
-  \hinhkenh{4.9cm}{4.1cm}{lam}{blue!75!black}{Lam: tổng 0,050}
-
-  \vspace{0.1cm}
-  \begin{tikzpicture}
-    \node[n] (a) at (0,0) {Độ sáng thật\\\textbf{0,917 \; 0,253 \; 0,050}};
-    \node[n=hustred, fill=hustred0] (b) at (6.3,0) {Mã RGB\\\textbf{245 \; 138 \; 63}};
-    \fill[pmix, rounded corners=4pt] (8.4,-0.5) rectangle ++(1,1);
-    \draw[darrow] (a) -- node[small, above]{sRGB} node[small, below]{$\times$ 255} (b);
-  \end{tikzpicture}
-
-  \vspace{0.1cm}
-  \begin{itemize}\setlength{\itemsep}{0.06cm}\small
-    \item \textbf{Mỗi cột} là phần góp của một bước sóng, tính với màu cam. Hệ số lấy từ chuẩn CIE 1931 về độ nhạy của mắt.
-    \item \textbf{sRGB:} màn hình lưu độ sáng theo đường cong, không theo tỉ lệ thẳng.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Đổi tỉ lệ thì màu đổi thế nào}
-  \centering
-  \begin{tikzpicture}[x=0.72cm, y=0.72cm]
-    \foreach \i in {0,2,...,10} \node[small] at (\i+0.5,1.25) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
-    \daiMY
-    \node[dlabel, anchor=east] at (-0.2,0.5) {hồng}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};
-    \begin{scope}[yshift=-0.95cm]\daiCM
-      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {hồng};\end{scope}
-    \begin{scope}[yshift=-1.9cm]\daiCY
-      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};\end{scope}
-    \begin{scope}[yshift=-3.15cm]\daiCYtb
-      \node[small, anchor=west] at (0,1.25) {Cùng xanh lơ và vàng, nhưng chỉ lấy trung bình RGB:};
-      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};\end{scope}
-  \end{tikzpicture}
+  \vspace{0.3cm}
+  \small
+  \[ \left(\frac{K}{S}\right)_{\text{trộn}} = \frac{6{,}33\times12{,}91+70\times0{,}58}{6{,}33+70}=1{,}60
+     \qquad R = 1+1{,}60-\sqrt{1{,}60^2+2\times1{,}60}=0{,}20 \]
 
   \vspace{0.2cm}
-  \begin{itemize}\setlength{\itemsep}{0.08cm}\small
-    \item \textbf{Trung bình RGB cho màu nhạt, kém rực hơn}, vì RGB tả ánh sáng phát ra, không tả màu vẽ hút ánh sáng.
-    \item \textbf{Đây là ước lượng}, chưa so với màu pha thật. Số gam bơm không phụ thuộc vào phép tính này.
-  \end{itemize}
+  Gộp đủ 16 bước sóng cho mã RGB (245, 138, 63).
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Quy trình pha một mẻ}
-  \centering
-  \begin{tikzpicture}
-    \node[s=dline] (a) at (0,0) {Kiểm tra\\mức màu};
-    \node[s=dline] (b) at (2.3,0) {Trừ bì};
-    \node[s=pc] (c) at (4.6,0) {Bơm C};
-    \node[s=pm] (d) at (6.9,0) {Bơm M};
-    \node[s=py] (e) at (9.2,0) {Bơm Y};
-    \node[s=dline] (f) at (11.5,0) {Khuấy\\15 giây};
-    \foreach \p/\q in {a/b,b/c,c/d,d/e,e/f} \draw[darrow] (\p) -- (\q);
-    \node[n=hustred, fill=hustred0] (x) at (6.3,-1.9) {Tắt toàn bộ động cơ, báo lỗi hoặc đã dừng};
-    \draw[darrow=dline, dashed] (a.south) |- node[small, pos=0.25, right]{thiếu màu} (x.west);
-    \draw[hustblack4, dashed, rounded corners=6pt] (3.55,-0.72) rectangle (10.25,0.72);
-    \draw[darrow=dline, dashed] (6.9,-0.72) -- node[small, right]{nghẹt ống, bấm Dừng} (6.9,-1.36);
-    \draw[darrow=dline, dashed] (f.south) |- node[small, pos=0.25, left]{bấm Dừng} (x.east);
-  \end{tikzpicture}
-
-  \vspace{0.2cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
-    \item \textbf{Bơm lần lượt:} chỉ có một cân, bơm cùng lúc thì không biết mỗi màu bao nhiêu gam.
-    \item \textbf{Khuấy sau cùng:} rung làm cân đọc sai.
-    \item \textbf{Mọi trường hợp kết thúc} đều đi qua lệnh tắt hết động cơ.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Phần mềm trên ESP32: ba task, hai lõi}
-  \centering
-  \begin{tikzpicture}
-    \fill[hustred0!60, rounded corners=6pt] (-0.2,-2.55) rectangle (8.5,1.3);
-    \fill[hustblack0!50, rounded corners=6pt] (8.9,-2.55) rectangle (13.3,1.3);
-    \node[dlabel, anchor=west] at (0,0.97) {\textbf{Lõi 1}: điều khiển máy};
-    \node[dlabel, anchor=west] at (9.1,0.97) {\textbf{Lõi 0}: mạng};
-    \node[n=hustred, minimum width=3.7cm] (ct) at (2.0,0) {\textbf{controlTask} (ưu tiên 3)\\quy trình, bật/tắt bơm};
-    \node[n, minimum width=2.9cm] (st) at (6.8,0) {\textbf{sensorTask} (2)\\cân, 3 cảm biến};
-    \node[n, minimum width=2.6cm] (lp) at (1.45,-1.85) {\textbf{loop()} (1)\\nút bấm, LCD};
-    \node[n, minimum width=3.7cm] (mq) at (11.1,-1.1) {\textbf{mqttTask} (1)\\Wi-Fi, nhận lệnh,\\gửi trạng thái};
-    \draw[darrow] (st) -- node[small, above]{số gam} (ct);
-    \draw[darrow] (lp.north) -- node[small, right]{lệnh pha} (lp.north |- ct.south);
-    \draw[darrow] (mq.west) -| node[small, pos=0.27, below]{lệnh pha} (3.3,-0.55);
-  \end{tikzpicture}
-
-  \vspace{0.15cm}
-  \begin{itemize}\setlength{\itemsep}{0.08cm}\small
-    \item \textbf{Vì sao tách lõi:} nối lại MQTT có thể mất vài giây. Nếu chung luồng thì bơm vẫn chạy trong lúc chờ và màu bị tràn.
-    \item \textbf{Ưu tiên:} \texttt{controlTask} cao nhất, nên cần tắt bơm là được chạy trước.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Các task trao đổi dữ liệu thế nào}
+\begin{frame}[noframenumbering]{Phụ lục C. Các hằng số điều khiển}
   \centering\small
-  \renewcommand{\arraystretch}{1.45}
-  \begin{tabular}{@{}L{3.1cm}L{4.1cm}L{5.7cm}@{}}
-    \toprule
-    Cơ chế & Dùng cho & Vì sao \\ \midrule
-    Hàng đợi (queue) & lệnh pha từ web và nút bấm & \texttt{controlTask} ngủ đến khi có lệnh, không tốn CPU \\
-    Cờ \texttt{stopRequested} & lệnh Dừng & phải có tác dụng ngay, được kiểm tra khoảng mỗi 20 ms \\
-    Cờ \texttt{busy} & chặn lệnh khi đang pha & bấm Pha hai lần chỉ ra một mẻ \\
-    Mutex & danh sách kết quả, nhật ký & hai task không sửa cùng lúc \\
-    Biến \texttt{volatile} & số cân, mức màu, trạng thái & luôn đọc giá trị mới nhất từ bộ nhớ \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Bơm đúng số gam: vòng điều khiển kín}
-  \begin{columns}[c]
-    \begin{column}{0.53\textwidth}
-      \centering
-      \begin{tikzpicture}
-        \begin{axis}[width=7.6cm, height=5.1cm, xlabel={giây}, ylabel={gam trong khay},
-          xmin=0, xmax=24, ymin=0, ymax=112, axis lines=left, ymajorgrids, grid style={hustblack0},
-          tick label style={font=\scriptsize}, label style={font=\scriptsize}, restrict x to domain=0:24]
-          \addplot[line width=1.6pt, hustred] table[x=t, y=g] {can.dat};
-          \node[font=\scriptsize, anchor=south east, text=pc] at (axis cs:4.9,29) {C 40 g};
-          \node[font=\scriptsize, anchor=south east, text=pm] at (axis cs:11.3,64) {M 35 g};
-          \node[font=\scriptsize, anchor=south east] at (axis cs:17.6,90) {Y 25 g};
-        \end{axis}
-      \end{tikzpicture}
-
-      {\scriptsize\color{dmuted}Số cân ESP32 gửi về, mẻ Nâu 100 g (mô phỏng)}
-    \end{column}
-    \begin{column}{0.45\textwidth}
-      \small
-      Mỗi 20 ms so số cân với số gam cần:
-      \begin{enumerate}\setlength{\itemsep}{0.1cm}
-        \item Còn hơn 8 g: bơm nhanh, PWM 255.
-        \item Còn 8 g trở xuống: bơm chậm, PWM~100.
-        \item Còn 1,2 g: \textbf{tắt sớm}, vì màu còn chảy thêm.
-        \item Chờ 2 giây, cân lại số thật.
-      \end{enumerate}
-      \vspace{0.15cm}
-      \textbf{Vì sao không bơm theo thời gian?} Lưu lượng đổi theo độ đặc, độ mòn ống và mức màu.
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Máy tự phát hiện lỗi}
-  \centering\small
-  \renewcommand{\arraystretch}{1.4}
-  \begin{tabular}{@{}L{3.6cm}L{5.8cm}L{3.4cm}@{}}
-    \toprule
-    Tình huống & Nhận ra bằng cách nào & Máy làm gì \\ \midrule
-    Thiếu màu & cảm biến mức, trước khi bơm & báo lỗi, không bơm \\
-    Nghẹt ống, hết màu & bơm 3 giây mà cân tăng không quá 1 g & tắt bơm, báo lỗi \\
-    Nhấc khay khi đang pha & cân dưới 100 g (khay rỗng 300 g) & tắt bơm, báo lỗi \\
-    Bấm Dừng & cờ từ web, hoặc nút trên máy & tắt bơm \\
-    Khay còn màu cũ & nặng hơn khay rỗng quá 3 g & không nhận lệnh pha \\
-    \bottomrule
-  \end{tabular}
-
-  \vspace{0.25cm}
-  \y{Các kiểm tra này chạy trên ESP32, nên mất mạng vẫn có tác dụng.}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Server: REST và WebSocket}
-  \centering\footnotesize
   \renewcommand{\arraystretch}{1.3}
-  \begin{tabular}{@{}lL{7.2cm}@{}}
+  \begin{tabular}{@{}L{5.2cm}L{1.8cm}L{6.2cm}@{}}
+    \toprule
+    Đại lượng & Giá trị & Căn cứ \\ \midrule
+    PWM bơm nhanh, bơm chậm & 255, 100 & chọn trên mô phỏng \\
+    Ngưỡng chuyển sang bơm chậm & 8 g & đủ để dòng chảy giảm \\
+    Điểm tắt sớm ban đầu & 1,2 g & 3,9 g/s $\times$ 0,3 s \\
+    Thời gian chờ cân ổn định & 2 s & gấp gần 7 lần hằng số 0,3 s \\
+    Thời gian xác định nghẹt ống & 3 s & bơm chậm ra 1 g trong dưới 1 s \\
+    Màu ứng với 1\% mức chai & 7,8 g & ô 6,8 $\times$ 6,8 $\times$ 17 cm \\
+    Khay rỗng & 300 g & mô phỏng, máy thật đo khi hiệu chuẩn \\
+    Thời gian khuấy & 15 s & chọn tạm, cần thử trên máy thật \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Phụ lục D. Các địa chỉ API chính}
+  \centering\small
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lL{5.0cm}@{}}
     \toprule
     Địa chỉ & Việc làm \\ \midrule
-    \texttt{POST /api/mix} & tạo mã mẻ, gửi lệnh pha qua MQTT \\
-    \texttt{POST /api/stop} & gửi lệnh dừng \\
-    \texttt{GET /api/batches} & lấy 50 mẻ gần nhất \\
-    \texttt{GET, POST, DELETE /api/recipes} & xem, lưu, xóa màu \\
-    \texttt{GET /ws} & mở kênh WebSocket \\
+    \texttt{POST /api/login} & đăng nhập \\
+    \texttt{GET /api/devices} & các máy được dùng \\
+    \texttt{POST /api/devices/\{id\}/mix} & ra lệnh pha \\
+    \texttt{POST /api/devices/\{id\}/stop} & dừng mẻ đang pha \\
+    \texttt{POST /api/devices/\{id\}/calibrate} & một bước hiệu chuẩn \\
+    \texttt{GET /api/batches}, \texttt{/api/batches.csv} & lịch sử, xuất CSV \\
+    \texttt{GET /api/alerts} & cảnh báo \\
+    \texttt{GET, POST /api/recipes} & màu đã lưu \\
+    \texttt{GET /ws} & dữ liệu trực tiếp (WebSocket) \\
     \bottomrule
   \end{tabular}
-
-  \vspace{0.3cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
-    \item \textbf{REST} cho hành động: web hỏi, server trả lời một lần.
-    \item \textbf{WebSocket} cho số gam đang chạy: server tự đẩy lên, web không phải hỏi liên tục.
-    \item \textbf{Vì sao Go:} biên dịch ra một file chạy; mỗi kết nối có một goroutine riêng.
-  \end{itemize}
 \end{frame}
 
-% ======================================================================
-\begin{frame}{Một lần bấm Pha đi qua những đâu}
-  \centering
-  \begin{tikzpicture}[x=0.94cm, y=0.62cm]
-    \foreach \x/\t in {0/Dashboard, 4.2/Server, 8.4/Broker, 12.6/ESP32}{
-      \node[n, minimum width=2.1cm, minimum height=0.65cm] at (\x,0) {\textbf{\t}};
-      \draw[dline, dashed] (\x,-0.6) -- (\x,-9.3);
-    }
-    \draw[darrow] (0,-1.5) -- node[small, above]{\texttt{POST /api/mix}} (4.2,-1.5);
-    \draw[darrow] (4.2,-2.3) -- node[small, above]{\texttt{/cmd} (mix)} (8.4,-2.3);
-    \draw[darrow] (8.4,-2.3) -- (12.6,-2.3);
-    \node[small, anchor=east] at (12.5,-3.1) {trừ bì, bơm, khuấy};
-    \draw[darrow=dline] (12.6,-4.5) -- node[small, above]{\texttt{/telemetry}, mỗi 0,5 giây} (8.4,-4.5);
-    \draw[darrow=dline] (8.4,-4.5) -- (4.2,-4.5);
-    \draw[darrow=dline] (4.2,-4.5) -- node[small, above]{WebSocket} (0,-4.5);
-    \draw[darrow=dline] (12.6,-6.3) -- node[small, above]{\texttt{/result}, gửi lại mỗi 3 giây} (8.4,-6.3);
-    \draw[darrow=dline] (8.4,-6.3) -- (4.2,-6.3);
-    \node[small, anchor=west] at (4.3,-7.0) {ghi vào SQLite};
-    \draw[darrow] (4.2,-8.3) -- node[small, above]{\texttt{/cmd} (ack)} (8.4,-8.3);
-    \draw[darrow] (8.4,-8.3) -- (12.6,-8.3);
-    \node[small, anchor=east] at (12.5,-9.0) {xóa khỏi flash};
-  \end{tikzpicture}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Lưu kết quả: không mất, không trùng}
-  \begin{columns}[c]
-    \begin{column}{0.47\textwidth}
-      \centering\footnotesize
-      \textbf{Bảng \texttt{batches}} trong SQLite
-
-      \vspace{0.15cm}
-      \renewcommand{\arraystretch}{1.25}
-      \begin{tabular}{@{}L{2.9cm}L{3.1cm}@{}}
-        \toprule
-        Cột & Ý nghĩa \\ \midrule
-        \texttt{command\_id} & mã mẻ, \textbf{khóa chính} \\
-        \texttt{label} & tên màu \\
-        \texttt{state}, \texttt{error} & kết quả, lỗi \\
-        \texttt{target\_c, \_m, \_y} & số gam cần \\
-        \texttt{gram\_c, \_m, \_y} & số gam thực tế \\
-        \texttt{finished\_at} & lúc kết thúc \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-    \begin{column}{0.51\textwidth}
-      \small
-      \begin{itemize}\setlength{\itemsep}{0.2cm}
-        \item \textbf{Không mất:} ghi được vào SQLite rồi server mới gửi \texttt{ack}. Ghi lỗi thì ESP32 gửi lại.
-        \item \textbf{Không trùng:} \texttt{INSERT OR IGNORE} theo mã mẻ, gửi lại nhiều lần vẫn chỉ có một dòng.
-        \item \textbf{Vì sao không chỉ dùng QoS 1:} QoS 1 chỉ báo tin đã tới broker, chưa chắc đã vào cơ sở dữ liệu.
-        \item \textbf{Vì sao SQLite:} một file, đủ cho một máy pha. Nhiều máy thì chuyển sang PostgreSQL.
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Bảo mật}
-  \centering\footnotesize
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{@{}L{4.1cm}L{8.8cm}@{}}
-    \toprule
-    Nguy cơ & Cách bảo vệ \\ \midrule
-    Người lạ mở web & đăng nhập; trang web, API và WebSocket đều kiểm tra \\
-    Dò mật khẩu & nhập sai thì chờ 1 giây mới trả lời \\
-    Nghe lén trên Internet & web chạy qua HTTPS \\
-    Trang khác lợi dụng phiên & cookie \texttt{HttpOnly}, \texttt{SameSite=Strict} \\
-    Thiết bị lạ vào broker & phải có tài khoản MQTT, mật khẩu sinh mới mỗi lần chạy \\
-    Lộ tài khoản ESP32 & phân quyền topic (ACL): chỉ được nhận \texttt{/cmd}, không gửi được \\
-    Chèn mã SQL & truyền giá trị qua tham số, không ghép chuỗi \\
-    \bottomrule
-  \end{tabular}
-
-  \vspace{0.2cm}
-  \y{\textbf{Còn thiếu:} MQTT chưa mã hóa TLS. Hiện broker chỉ mở trong nội bộ máy demo.}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Phần nào chạy thật, phần nào giả lập}
+\begin{frame}[noframenumbering]{Phụ lục E. Kiểm tra phần cứng đã thực hiện}
   \centering\small
   \renewcommand{\arraystretch}{1.4}
-  \begin{tabular}{@{}L{6.3cm}L{6.3cm}@{}}
+  \begin{tabular}{@{}L{4.2cm}L{8.6cm}@{}}
     \toprule
-    Chạy thật & Giả lập trên máy tính \\ \midrule
-    Logic firmware (C++) & cân, cảm biến mức, LCD, nút bấm \\
-    MQTT, tài khoản và phân quyền & bơm, động cơ khuấy \\
-    Server Go, SQLite & Wi-Fi, flash (lưu ra file) \\
-    Dashboard & chia lõi, ưu tiên task, xung nhịp \\
+    Hạng mục & Kết quả \\ \midrule
+    CPU và RAM & hai lõi chạy ở 240 MHz; thử 64 KiB RAM không lỗi \\
+    Flash 4 MiB & sao lưu, nạp và đối chiếu mã băm đều khớp \\
+    Wi-Fi, Bluetooth & quét được 26--27 mạng Wi-Fi và 49 thiết bị BLE \\
+    Tín hiệu điều khiển DRV8833 & đúng thứ tự và thời gian ở hai chân GPIO; chưa xác nhận bơm quay \\
+    Địa chỉ MAC gốc & đọc ra toàn số 0, firmware dùng địa chỉ tạm lưu trong flash \\
+    Cân, cảm biến, LCD & chưa thử \\
     \bottomrule
   \end{tabular}
-
-  \vspace{0.3cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}
-    \item \textbf{Cùng một file firmware} \texttt{sketch.ino} cho Wokwi và bản demo, chỉ khác địa chỉ và tài khoản broker.
-    \item \textbf{Cân giả lập:} tính dòng chảy từ PWM (tối đa 10 g/giây), tắt bơm rồi vẫn chảy thêm.
-    \item \textbf{Lên máy thật cần thêm:} mạch công suất cho bơm, hạ áp chân Echo từ 5~V xuống 3,3~V, hiệu chuẩn cân.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Kết quả thử trên bản mô phỏng}
-  \begin{columns}[t]
-    \begin{column}{0.47\textwidth}
-      \centering\footnotesize
-      \textbf{Độ chính xác}
-
-      \vspace{0.15cm}
-      \renewcommand{\arraystretch}{1.25}
-      \begin{tabular}{@{}lrr@{}}
-        \toprule
-        Mẻ & Lệch lớn nhất & Thời gian \\ \midrule
-        Rêu 30 g & 0,2 g & 28,0 giây \\
-        Cam 100 g & 0,2 g & 32,8 giây \\
-        Nâu 100 g & 0,2 g & 35,5 giây \\
-        Đỏ 150 g & 0,2 g & 37,6 giây \\
-        Cam 300 g & 0,1 g & 52,7 giây \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-    \begin{column}{0.51\textwidth}
-      \centering\footnotesize
-      \textbf{Tình huống lỗi}
-
-      \vspace{0.15cm}
-      \renewcommand{\arraystretch}{1.25}
-      \begin{tabular}{@{}L{2.9cm}L{3.7cm}@{}}
-        \toprule
-        Thử & Kết quả \\ \midrule
-        Nghẹt ống & báo lỗi sau 5,1 giây \\
-        Nhấc khay, bấm Dừng & dừng trong khoảng 0,1 giây \\
-        Mất mạng giữa mẻ & pha đủ, có mạng thì gửi \\
-        Mất điện giữa mẻ & có bản ghi, không tự bơm \\
-        Bấm Pha hai lần & chỉ một mẻ \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-  \end{columns}
-
-  \vspace{0.35cm}
-  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
-    \item Độ lệch gần như không đổi theo cỡ mẻ, nên mẻ nhỏ lệch nhiều hơn tính theo \%. Vì vậy cỡ nhỏ nhất là 30 g.
-    \item Máy thật có nhiễu cân, rung và bọt khí nên sai số sẽ lớn hơn.
-  \end{itemize}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Hạn chế và hướng phát triển}
-  \centering\small
-  \renewcommand{\arraystretch}{1.5}
-  \begin{tabular}{@{}L{6.2cm}L{6.6cm}@{}}
-    \toprule
-    Hạn chế & Hướng phát triển \\ \midrule
-    Chưa có máy thật, chưa đo dòng điện & dựng máy, hiệu chuẩn cân, đo từng bơm \\
-    Tắt sớm 1,2 g là số cố định & tự chỉnh theo lượng chảy thêm của mẻ trước \\
-    Số liệu ba màu là ước lượng & pha mẫu, đo màu rồi chỉnh lại \\
-    MQTT chưa có TLS & dùng \texttt{WiFiClientSecure} và chứng chỉ \\
-    Giới hạn 30--300 g chỉ kiểm tra ở web & kiểm tra thêm ở server và ESP32 \\
-    Mới có một máy & mỗi máy một số trong topic, ví dụ \texttt{.../02} \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Dashboard: chọn màu}
-  \centering
-  \includegraphics[height=6.6cm]{chon-mau.png}
-\end{frame}
-
-% ======================================================================
-\begin{frame}{Dashboard: đang pha}
-  \centering
-  \includegraphics[height=6.6cm]{web.png}
-\end{frame}
-
-% ======================================================================
-% Slide trống: chuyển sang trình duyệt để demo
-\begin{frame}{Demo}
-\end{frame}
-
-% ======================================================================
-\begin{frame}[noframenumbering, Thanks]
-  \hspace*{0.36\paperwidth}%
-  \begin{minipage}{0.55\paperwidth}
-    {\Huge\bfseries\color{hustred} Cảm ơn\\đã lắng nghe!}
-  \end{minipage}
 \end{frame}
 
 \end{document}
