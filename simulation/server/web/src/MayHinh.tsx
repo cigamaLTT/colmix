@@ -89,9 +89,12 @@ export function MayHinh({ machine, label, onButton, onTray }: Props) {
       </div>
       <div id="tools">
         <label><input type="checkbox" checked={xray} onChange={(event) => setXray(event.target.checked)} /> Nhìn xuyên vỏ</label>
-        <button type="button" onClick={() => (full ? document.exitFullscreen() : view.current!.requestFullscreen())}>
-          {full ? 'Thu nhỏ' : 'Phóng to'}
-        </button>
+        {/* iPhone không cho phóng to một phần trang */}
+        {document.fullscreenEnabled && (
+          <button type="button" onClick={() => (full ? document.exitFullscreen() : view.current!.requestFullscreen())}>
+            {full ? 'Thu nhỏ' : 'Phóng to'}
+          </button>
+        )}
         {/* Chỉ có ở máy mô phỏng: thay tay người. Máy chỉ biết qua số cân */}
         {byHand && !away && <button type="button" onClick={() => onTray('lift')}>Nhấc khay</button>}
         {byHand && away && paint >= 0.5 && (
