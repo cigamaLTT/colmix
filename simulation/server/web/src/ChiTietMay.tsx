@@ -160,6 +160,11 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
     }
   }
 
+  function onGo() {
+    go();
+    scrollTo({ top: 0, behavior: 'instant' }); // màn hình nhỏ: phần tiến độ nằm phía trên nút
+  }
+
   // Ba nút trên thân máy: xanh dương đổi màu, xanh lá bắt đầu, đỏ dừng
   function pressButton(name: 'next' | 'start' | 'stop') {
     if (name === 'stop' && mixing) go();
@@ -218,10 +223,18 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
               />
             )}
           </div>
-          <p id="why" role="alert">{problem || message}</p>
-          <button type="button" id="go" className={mixing ? 'running' : ''} disabled={problem !== '' || sending} onClick={go}>
-            {mixing ? 'Dừng' : sending ? 'Đang gửi lệnh' : `${showJob ? 'Pha lại' : 'Pha'} ${gram} g ${color.name ?? 'màu này'}`}
-          </button>
+          <div id="action">
+            <div className="line">
+              <p id="why" role="alert">{problem || message}</p>
+              {/* Trên điện thoại, nút nhấc khay của máy mô phỏng nằm khuất ở dưới */}
+              {problem.startsWith('Cân thấy') && machine.config?.simulated && (
+                <button type="button" className="link phone" onClick={() => document.getElementById('machine')!.scrollIntoView({ behavior: 'instant' })}>Tới khay</button>
+              )}
+            </div>
+            <button type="button" id="go" className={mixing ? 'running' : ''} disabled={problem !== '' || sending} onClick={onGo}>
+              {mixing ? 'Dừng' : sending ? 'Đang gửi lệnh' : `${showJob ? 'Pha lại' : 'Pha'} ${gram} g ${color.name ?? 'màu này'}`}
+            </button>
+          </div>
         </div>
 
         <div id="live">

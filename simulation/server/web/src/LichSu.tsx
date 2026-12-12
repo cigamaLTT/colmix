@@ -25,6 +25,7 @@ export function DongLichSu({ batch, name, device }: { batch: Batch; name: string
 const EMPTY = { device: '', user: '', state: '', from: '', to: '' };
 
 export function LichSu({ devices, user, start }: { devices: Device[]; user: User; start: URLSearchParams }) {
+  const [showFilter, setShowFilter] = useState(false); // chỉ cho điện thoại, màn hình rộng thì bộ lọc luôn hiện
   const [filter, setFilter] = useState({ ...EMPTY, device: start.get('device') ?? '' });
   const [list, setList] = useState<Batch[] | null>(null);
   const [more, setMore] = useState(false); // còn mẻ cũ hơn chưa tải
@@ -74,7 +75,10 @@ export function LichSu({ devices, user, start }: { devices: Device[]; user: User
         <a className="button" href={`/api/batches.csv?${query}`} download>Xuất CSV</a>
       </header>
       <main>
-        <form className="card filters" onSubmit={(event) => event.preventDefault()}>
+        <button type="button" className="phone" aria-expanded={showFilter} onClick={() => setShowFilter(!showFilter)}>
+          {showFilter ? 'Ẩn bộ lọc' : `Bộ lọc${query ? ' (đang lọc)' : ''}`}
+        </button>
+        <form className={showFilter ? 'card filters' : 'card filters closed'} onSubmit={(event) => event.preventDefault()}>
           <label>Máy
             <select {...field('device')}>
               <option value="">Tất cả</option>

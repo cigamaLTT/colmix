@@ -54,6 +54,11 @@ textarea {
   font: inherit;
   color: inherit;
 }
+input,
+select,
+textarea {
+  font-size: 16px; /* nhỏ hơn thì iPhone tự phóng to trang khi chạm vào ô */
+}
 button,
 a.button {
   min-height: 44px;
@@ -113,9 +118,7 @@ textarea {
 textarea {
   height: auto;
   padding: 10px;
-  font:
-    14px/1.45 ui-monospace,
-    monospace;
+  font-family: ui-monospace, monospace;
   overflow-wrap: anywhere;
 }
 input[type='checkbox'],
@@ -328,106 +331,6 @@ main.machine-page {
   gap: 14px;
 }
 
-/* Màn hình vừa: menu thu thành một hàng ở trên cùng */
-@media (max-width: 1100px) {
-  body {
-    padding-left: 0;
-  }
-  #sidebar {
-    position: static;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: auto;
-    padding: 8px 24px;
-    border: 0;
-  }
-  nav {
-    display: flex;
-    margin: 0;
-  }
-}
-/* Điện thoại: menu thành thanh tab ở dưới cùng, trong tầm ngón cái */
-@media (max-width: 690px) {
-  body {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom));
-  }
-  main {
-    padding: 12px 12px 0;
-  }
-  main.machine-page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  header h1 {
-    font-size: 17px;
-  }
-  .head-tools {
-    gap: 6px;
-  }
-  .head-tools .button {
-    padding: 0 10px;
-  }
-  .head-tools .online {
-    padding: 4px 9px;
-    font-size: 12px;
-  }
-  /* Nút Pha/Dừng luôn nằm trên thanh tab, để dừng được ngay */
-  #panel #go {
-    position: sticky;
-    bottom: calc(68px + env(safe-area-inset-bottom));
-  }
-  #panel #go:disabled {
-    background: var(--bg);
-  }
-  nav {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 2;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 0;
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
-    background: var(--bg);
-    border-top: 1px solid var(--line);
-  }
-  nav .count {
-    position: absolute;
-    top: 2px;
-    left: calc(50% + 6px);
-  }
-  nav a {
-    position: relative;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    min-height: 50px;
-    padding: 0;
-    font-size: 12px;
-  }
-  #panel,
-  #nhatKy,
-  #ketQua {
-    order: 0;
-  }
-  #sidebar,
-  header {
-    padding-inline: 14px;
-  }
-  #brand {
-    gap: 8px;
-    padding: 0;
-    font-size: 18px;
-  }
-  #brand img {
-    width: 34px;
-    height: 34px;
-  }
-  #brand small {
-    display: none;
-  }
-}
-
 /* ---------- Số liệu ---------- */
 #metrics {
   display: grid;
@@ -633,6 +536,7 @@ pre.down b {
 #why {
   min-height: 22px;
   margin: 8px 4px;
+  flex: 1;
   font-size: 14px;
   line-height: 22px;
 }
@@ -907,6 +811,7 @@ pre.down b {
 }
 #chart {
   display: block;
+  touch-action: pan-y; /* vuốt ngang để xem số, vuốt dọc vẫn cuộn trang */
   width: 100%;
   height: 200px;
 }
@@ -1145,7 +1050,7 @@ small {
 }
 main.login {
   place-content: center;
-  min-height: 100vh;
+  min-height: 100dvh;
   /* Trang đăng nhập không có menu bên trái */
   margin-left: calc(var(--side) * -1);
 }
@@ -1164,10 +1069,265 @@ main.login {
   padding: 16px;
 }
 
+/* ---------- Màn hình nhỏ ---------- */
+/* Bốn cỡ màn hình:
+     rộng hơn 1100px        menu bên trái
+     691 đến 1100px         menu thành một hàng ở trên cùng
+     tới 690px, dựng đứng   điện thoại: menu thành thanh tab ở dưới cùng, trong tầm ngón cái
+     cao tới 500px, nằm ngang   điện thoại xoay ngang: menu thu thành cột biểu tượng bên trái */
+.phone {
+  display: none;
+}
+@media (max-width: 1100px) {
+  body {
+    padding-left: 0;
+  }
+  #sidebar {
+    position: static;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: auto;
+    padding: 8px 24px;
+    border: 0;
+  }
+  nav {
+    display: flex;
+    margin: 0;
+  }
+  nav a {
+    white-space: nowrap;
+  }
+  main.login {
+    margin: 0;
+  }
+}
+@media (max-width: 900px) {
+  #brand small {
+    display: none;
+  }
+  nav a {
+    gap: 7px;
+    padding: 0 8px;
+  }
+}
+
+/* Chung cho điện thoại đứng và ngang */
+@media (max-width: 690px) and (max-aspect-ratio: 13/10), (max-height: 500px) and (min-aspect-ratio: 13/10) {
+  .phone {
+    display: block;
+  }
+  .phone.link {
+    flex: none;
+    font-size: 14px;
+  }
+  /* Chữ bấm được thì vùng chạm rộng hơn chữ */
+  .link {
+    position: relative;
+  }
+  .link::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+  .line > a {
+    padding: 10px 0;
+  }
+  /* Tên màu dài thì xuống hàng, không cắt mất số gam */
+  #metrics .card {
+    padding-inline: 12px;
+  }
+  #metrics b {
+    font-size: 18px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  /* Bỏ thanh tên trên cùng cho đỡ tốn chỗ, đưa logo vào thanh tiêu đề */
+  #sidebar {
+    position: static;
+    padding: 0;
+  }
+  #brand {
+    display: none;
+  }
+  header {
+    gap: 10px;
+    padding-inline: 14px;
+  }
+  header:not(:has(.over))::before {
+    content: '';
+    flex: none;
+    width: 32px;
+    height: 32px;
+    background: url(/logo.svg) center / contain;
+  }
+  header h1 {
+    margin-right: auto;
+    font-size: 18px;
+  }
+  header .over,
+  header .over + h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  header .over a {
+    display: inline-block;
+    padding: 10px 0;
+    margin: -10px 0;
+  }
+  /* Tiêu đề đã nói máy có ngoại tuyến hay không, nên ở đây chỉ cần chấm màu */
+  header .over ~ *,
+  .head-tools {
+    flex: none;
+  }
+  .head-tools .online {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0;
+  }
+  .head-tools .online::before {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+  }
+  nav {
+    position: fixed;
+    z-index: 2;
+    display: grid;
+    gap: 0;
+    background: var(--bg);
+  }
+  nav a {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 50px;
+    padding: 0;
+    font-size: 12px;
+  }
+  nav .count {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+  }
+  main {
+    padding: 12px 12px 0;
+  }
+  .device {
+    gap: 6px;
+    padding: 14px;
+  }
+  .closed {
+    display: none;
+  }
+  #machine {
+    height: clamp(260px, 100vh - 200px, 400px);
+    scroll-margin-top: 72px;
+  }
+  #machine:not(:fullscreen) #tools label {
+    display: none; /* nhường chỗ cho hình */
+  }
+  #machine:not(:fullscreen) #tools button {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .chips {
+    height: 40px;
+  }
+  /* Nút Pha/Dừng và lý do chưa pha được luôn trong tầm mắt, để dừng được ngay */
+  #action {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -4px -10px;
+    padding: 0 4px 10px;
+    background: var(--bg);
+    border-radius: 0 0 15px 15px;
+  }
+  #go {
+    min-height: 54px;
+  }
+  /* Số gam dài thì được cả hàng, giờ xuống cùng hàng với tên người pha */
+  .batch .amounts {
+    grid-column: 2 / -1;
+  }
+  .batch .who {
+    grid-area: 3 / 2;
+  }
+  .batch time {
+    grid-area: 3 / 3;
+  }
+}
+@media (max-width: 690px) and (max-aspect-ratio: 13/10) {
+  body:has(nav) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  nav {
+    inset: auto 0 0;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+  }
+  main.machine-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #panel,
+  #nhatKy,
+  #ketQua {
+    order: 0;
+  }
+  #action {
+    bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 13/10) {
+  body:has(nav) {
+    --rail: calc(80px + env(safe-area-inset-left)); /* chừa chỗ tai thỏ */
+    padding: 0 env(safe-area-inset-right) 12px var(--rail);
+  }
+  nav {
+    inset: 0 auto 0 0;
+    align-content: center;
+    width: var(--rail);
+    padding: 4px 4px 4px calc(4px + env(safe-area-inset-left));
+    border-right: 1px solid var(--line);
+  }
+  nav a {
+    letter-spacing: -0.2px;
+  }
+  main.machine-page {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 342px);
+  }
+  #machine {
+    height: 290px;
+  }
+  /* Hình máy đã nằm ngay bên cạnh */
+  .phone.link {
+    display: none;
+  }
+  #metrics .card > span {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  nav a {
+    font-size: 11px;
+    letter-spacing: -0.3px;
+  }
+}
 /* Màn hình thấp: thu nhỏ đĩa màu và danh sách màu để nút Pha vẫn nằm trong màn hình */
 @media (max-height: 700px) {
   header {
     height: 52px;
+  }
+  .chips {
+    height: 30px;
   }
   #disc {
     width: 150px;
@@ -1175,6 +1335,9 @@ main.login {
   }
   #saved {
     height: 98px;
+  }
+  #job .compare {
+    height: 120px;
   }
   #recipes {
     max-height: 62px; /* ló nửa hàng sau, để biết là cuộn được */
@@ -1193,10 +1356,5 @@ main.login {
   #disc {
     width: 132px;
     height: 132px;
-  }
-}
-@media (max-width: 1100px) {
-  main.login {
-    margin: 0;
   }
 }
