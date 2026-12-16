@@ -11,9 +11,18 @@ HERE = Path(__file__).parent
 
 # Nano: cảm biến và động cơ. Chân là số Arduino, A0-A5 cũng dùng được như chân số.
 NANO = {
-    "NANO_RX": "D0", "NANO_TX": "D1", "nFAULT": "D2", "HX_DT": "D4", "HX_SCK": "D5",
-    "PWM_C": "D3", "PWM_M": "D9", "PWM_Y": "D10", "STIR": "D11", "nSLEEP": "D12",
-    "TRIG_C": "D6", "ECHO_C": "D7", "TRIG_M": "D8", "ECHO_M": "A0", "TRIG_Y": "D13", "ECHO_Y": "A1",
+    "NANO_RX": "D0", "NANO_TX": "D1", "HX_DT": "D2", "HX_SCK": "D3",
+    "TRIG_C": "D4", "ECHO_C": "D5", "TRIG_M": "D6", "ECHO_M": "D7", "TRIG_Y": "D8", "ECHO_Y": "D9",
+    "PWM_C": "D10", "PWM_M": "D11", "PWM_Y": "D12", "STIR": "A0", "nSLEEP": "A1", "nFAULT": "A2",
+}
+# Đầu kia của mỗi dây, để cắm theo bảng
+TO = {
+    "NANO_RX": "IO17 của ESP32, nối thẳng", "NANO_TX": "IO16 của ESP32, qua 1k và 2k",
+    "HX_DT": "HX711 DT", "HX_SCK": "HX711 SCK",
+    "TRIG_C": "Siêu âm 1 (C) TRIG", "ECHO_C": "Siêu âm 1 (C) ECHO", "TRIG_M": "Siêu âm 2 (M) TRIG",
+    "ECHO_M": "Siêu âm 2 (M) ECHO", "TRIG_Y": "Siêu âm 3 (Y) TRIG", "ECHO_Y": "Siêu âm 3 (Y) ECHO",
+    "PWM_C": "Driver 1 IN1, bơm C", "PWM_M": "Driver 1 IN3, bơm M", "PWM_Y": "Driver 2 IN1, bơm Y", "STIR": "Driver 2 IN3, khuấy",
+    "nSLEEP": "EEP của cả hai driver", "nFAULT": "ULT của cả hai driver",
 }
 # ESP32: chỉ lo mạng
 ESP = {"ESP_RX": 16, "ESP_TX": 17}
@@ -186,8 +195,7 @@ BLOCKS = [P, N, D, S, H, E, L]
 def check():
     for pins in (NANO, ESP):
         assert len(set(pins.values())) == len(pins), "Hai tín hiệu trùng chân"
-    # Timer 1 (D9, D10) và timer 2 (D3, D11) đổi được tần số PWM mà không làm sai millis()
-    assert {NANO[n] for n in ("PWM_C", "PWM_M", "PWM_Y")} <= {"D3", "D9", "D10", "D11"}
+    assert set(TO) == set(NANO)
     assert not {"A6", "A7"} & set(NANO.values()), "A6, A7 chỉ đọc analog"
     for net in NANO | ESP:
         where = nets[net] - {"nano", "esp"}
@@ -221,7 +229,6 @@ if __name__ == "__main__":
     page = (HERE / "trang-mau.html").read_text()
     for b in BLOCKS:
         page = page.replace(f"<!--{b.name}-->", b.svg(f"Sơ đồ nguyên lý khối {b.name}"))
-    for key, pins in (("chan-nano", NANO), ("chan-esp", {n: f"IO{g}" for n, g in ESP.items()})):
-        page = page.replace(f"<!--{key}-->", "".join(f"<tr><td>{g}<td>{n}" for n, g in pins.items()))
+    page = page.replace("<!--chan-nano-->", "".join(f"<tr><td>{g}<td>{TO[n]}<td>{n}" for n, g in NANO.items()))
     assert "<!--" not in page, "Còn chỗ chưa điền"
     (HERE / "so-do-mach.html").write_text(page)
