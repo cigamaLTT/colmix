@@ -14,7 +14,6 @@ NANO = {
     "NANO_RX": "D0", "NANO_TX": "D1", "nFAULT": "D2", "HX_DT": "D4", "HX_SCK": "D5",
     "PWM_C": "D3", "PWM_M": "D9", "PWM_Y": "D10", "STIR": "D11", "nSLEEP": "D12",
     "TRIG_C": "D6", "ECHO_C": "D7", "TRIG_M": "D8", "ECHO_M": "A0", "TRIG_Y": "D13", "ECHO_Y": "A1",
-    "ESTOP": "A3",
 }
 # ESP32: chỉ lo mạng
 ESP = {"ESP_RX": 16, "ESP_TX": 17}
@@ -92,27 +91,20 @@ class Block:
 
 
 # ---------- 1. Nguồn ----------
-P = Block("nguon", 1120, 420)
+P = Block("nguon", 1120, 390)
 P.box(20, 55, 70, 70, "J1", "12 V 3 A")
 P.wire((90, 80), (118, 80)); P.wire((90, 108), (105, 108), (105, 125)); P.gnd(105, 125)
 P.add('<rect class="b" x="118" y="73" width="39" height="14"/><path class="c" d="M118 80h39"/>'); P.text(137, 64, "F1 3 A", "t", "middle")
-P.wire((157, 80), (360, 80)); P.power(230, 80, "+12V"); P.dot(230, 80); P.dot(300, 80); P.wire((300, 80), (300, 300), (360, 300))
+P.wire((157, 80), (360, 80)); P.power(230, 80, "+12V"); P.dot(230, 80); P.dot(300, 80); P.wire((300, 80), (300, 250), (360, 250))
 P.box(360, 45, 150, 75, "U4 XL4016", "chỉnh 9,0 V"); P.gnd(435, 120)
-P.wire((510, 80), (625, 80))
-P.add('<path class="c2" d="M625 80L686 73M681 80V70M653 76V50M640 50h26"/>'); P.dot(625, 80); P.dot(681, 80)
-P.text(653, 40, "S1 dừng khẩn, tự giữ", "r", "middle")
-P.text(700, 104, "tiếp điểm NC: cắt 9 V")
-P.wire((681, 80), (900, 80)); P.power(900, 80, "VM (9 V)"); P.text(916, 84, "tới U2, U3")
-P.add('<path class="c" stroke-dasharray="4 4" d="M653 76V160"/><path class="c2" d="M625 175L679 158M653 160V166"/>')
-P.dot(625, 175); P.dot(681, 175); P.wire((681, 175), (720, 175)); P.gnd(720, 175); P.wire((560, 175), (625, 175)); P.tag(560, 175, "ESTOP", left=True)
-P.text(740, 180, "tiếp điểm NO: báo cho Nano biết")
-P.box(360, 265, 150, 75, "U5 buck", "5,0 V, từ 2 A"); P.gnd(435, 340)
-P.wire((510, 300), (680, 300)); P.dot(570, 300); P.power(570, 300, "+5V")
-P.dot(640, 300); P.wire((640, 300), (640, 370), (680, 370))
-for y, jp, n in ((300, "JP1", "chân 5V của ESP32"), (370, "JP2", "chân 5V của Nano")):
+P.wire((510, 80), (680, 80)); P.power(680, 80, "VM (9 V)"); P.text(696, 84, "tới U2, U3")
+P.box(360, 215, 150, 75, "U5 buck", "5,0 V, từ 2 A"); P.gnd(435, 290)
+P.wire((510, 250), (680, 250)); P.dot(570, 250); P.power(570, 250, "+5V")
+P.dot(640, 250); P.wire((640, 250), (640, 320), (680, 320))
+for y, jp, n in ((250, "JP1", "chân 5V của ESP32"), (320, "JP2", "chân 5V của Nano")):
     P.add(f'<path class="c2" d="M680 {y}a22 22 0 0 1 44 0"/>'); P.dot(680, y); P.dot(724, y)
     P.text(702, y + 18, jp, "r", "middle"); P.wire((724, y), (780, y)); P.text(790, y + 5, n)
-P.text(20, 405, "JP1, JP2 là dây cắm rút được: cắm USB vào board nào thì rút dây 5 V của board đó trước.", "n")
+P.text(20, 375, "JP1, JP2 là dây cắm rút được: cắm USB vào board nào thì rút dây 5 V của board đó trước.", "n")
 
 # ---------- 2. Nano ----------
 def board(b, h, ref, l1, l2, left, right, name, jumper):
@@ -129,7 +121,7 @@ def board(b, h, ref, l1, l2, left, right, name, jumper):
 
 N = Block("nano", 700, 395)
 board(N, 360, "U1", "Arduino Nano 5 V", "cảm biến, động cơ",
-      ["NANO_RX", "NANO_TX", "HX_DT", "ECHO_C", "ECHO_M", "ECHO_Y", "nFAULT", "ESTOP"],
+      ["NANO_RX", "NANO_TX", "HX_DT", "ECHO_C", "ECHO_M", "ECHO_Y", "nFAULT"],
       ["PWM_C", "PWM_M", "PWM_Y", "STIR", "nSLEEP", "HX_SCK", "TRIG_C", "TRIG_M", "TRIG_Y"], lambda n: NANO[n], "JP2")
 
 # ---------- 3. Lái động cơ ----------
@@ -212,7 +204,7 @@ A3_STYLE = """svg{background:#fff}text{font:13px 'DejaVu Sans',Arial,sans-serif;
 
 def sheet():
     W, HH = 1960, 1320
-    place = [(P, 20, 20, "1. Nguồn"), (D, 20, 480, "3. Lái động cơ"), (S, 20, 1080, "4. Mức màu"),
+    place = [(P, 20, 20, "1. Nguồn"), (D, 20, 450, "3. Lái động cơ"), (S, 20, 1050, "4. Mức màu"),
              (N, 1180, 20, "2. Nano"), (H, 1180, 455, "5. Cân"), (E, 1180, 780, "6. ESP32"), (L, 1180, 1000, "7. Nối hai board")]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {HH}"><style>{A3_STYLE}</style><rect width="{W}" height="{HH}" fill="#fff"/>']
     for b, x, y, title in place:
