@@ -216,18 +216,17 @@ func TestMayTuChanLenhSai(t *testing.T) {
 	}
 }
 
-// Bấm nút trên máy cùng lúc với lệnh từ web, và gửi trùng lệnh: vẫn chỉ một mẻ được pha.
-func TestNutVaLenhWebCungLuc(t *testing.T) {
+// Nhiều lệnh tới dồn dập, có cả lệnh gửi trùng: chỉ một mẻ được pha.
+func TestLenhDonDap(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.waitLog("khay trống")
-	d.do("nut 14")
-	for range 3 {
-		d.mix("w-1", 100, 0, 0, 30)
+	for _, id := range []string{"w-1", "w-1", "w-2", "w-1", "w-2"} {
+		d.mixRaw(id, 100, 0, 0, 30)
 	}
 	d.waitLog("Server đã lưu mẻ")
 	time.Sleep(time.Second)
-	if list, _ := d.fleet.store.deviceBatches(d.id); len(list) != 1 {
-		t.Errorf("có %d mẻ, cần 1", len(list))
+	if list, _ := d.fleet.store.deviceBatches(d.id); len(list) != 1 || list[0].CommandID != "w-1" {
+		t.Errorf("cần đúng một mẻ w-1: %+v", list)
 	}
 	if count := strings.Count(d.log(), "Nhận lệnh pha"); count != 1 {
 		t.Errorf("pha %d lần, cần 1", count)
@@ -274,46 +273,54 @@ func TestMangTreoVanPhaXong(t *testing.T) {
 	}
 }
 
-// Mất mạng rồi pha nhiều mẻ bằng nút, rút điện giữa mẻ cuối: có mạng lại thì đủ mọi mẻ, đúng thứ tự.
+// breakSaving làm server không lưu được mẻ, nên không xác nhận và máy phải giữ kết quả lại. Gọi hàm trả về để hết hỏng.
+func (d *virtualDevice) breakSaving() (repair func()) {
+	d.fleet.store.db.Exec(`CREATE TRIGGER hong BEFORE INSERT ON batches BEGIN SELECT RAISE(ABORT, 'hỏng đĩa'); END`)
+	return func() { d.fleet.store.db.Exec(`DROP TRIGGER hong`) }
+}
+
+// Mất mạng giữa mẻ thì máy pha nốt. Rồi rút điện giữa mẻ sau: có lại đủ thứ thì đủ mọi mẻ.
 func TestMatMangMatDienKhongMatKetQua(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
-	d.waitLog("khay trống")
-	d.do("wifi 0")
-	for i := range 2 {
-		d.do("nut 14")
+	repair := d.breakSaving()
+	for i, id := range []string{"w-1", "w-2"} {
+		d.mix(id, 40, 30, 30, 60)
+		d.waitFor("mẻ đang bơm", func() bool { return strings.Count(d.log(), "GPIO25 BẬT") == i+1 })
+		d.do("wifi 0")
 		d.waitFor("mẻ xong", func() bool { return strings.Count(d.log(), "Tắt hết động cơ") == i+1 })
+		d.do("wifi 1")
 		d.do("khay 0")
 		time.Sleep(200 * time.Millisecond) // chờ cân thấy khay trống
 	}
-	d.do("nut 14")
+	d.mix("w-3", 40, 30, 30, 60)
 	d.waitFor("mẻ thứ ba đang bơm", func() bool { return strings.Count(d.log(), "GPIO32 BẬT") == 3 })
 	d.powerOff()
+	repair()
 	if list, _ := d.fleet.store.deviceBatches(d.id); len(list) != 0 {
-		t.Fatalf("mất mạng mà vẫn có %d mẻ", len(list))
+		t.Fatalf("server hỏng mà vẫn có %d mẻ", len(list))
 	}
 
 	d.powerOn()
 	var list []Result
 	d.waitFor("đủ ba mẻ", func() bool { list, _ = d.fleet.store.deviceBatches(d.id); return len(list) == 3 })
-	states := map[string]int{}
+	states := map[string]string{}
 	for _, r := range list {
-		states[r.State]++
+		states[r.CommandID] = r.State
 	}
-	if states["DONE"] != 2 || states["POWER_LOSS"] != 1 {
+	if states["w-1"] != "DONE" || states["w-2"] != "DONE" || states["w-3"] != "POWER_LOSS" {
 		t.Errorf("trạng thái các mẻ: %v", states)
 	}
 	d.waitFor("flash trống", func() bool { files, _ := filepath.Glob(d.flash + "/results.m*"); return len(files) == 0 })
-	if strings.Count(d.log(), "BẬT: bơm") != 6 {
+	if strings.Count(d.log(), "BẬT: bơm") != 9 {
 		t.Error("có điện lại mà máy tự bơm tiếp")
 	}
 }
 
-// Bộ nhớ đầy 40 mẻ chưa gửi được thì không nhận mẻ mới. Có mạng lại thì gửi đủ 40.
+// Bộ nhớ đầy 40 mẻ chưa gửi được thì không nhận mẻ mới. Server lưu được trở lại thì gửi đủ 40.
 func TestDayBoNhoThiKhongPha(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
-	d.waitLog("khay trống")
-	d.do("wifi 0")
-	d.do("nut 14")
+	repair := d.breakSaving()
+	d.mix("w-1", 100, 0, 0, 30)
 	d.waitLog("Tắt hết động cơ")
 	d.powerOff()
 
@@ -324,16 +331,14 @@ func TestDayBoNhoThiKhongPha(t *testing.T) {
 	}
 	for i := 1; i < 40; i++ {
 		binary.LittleEndian.PutUint32(one, uint32(i+1))
-		copy(one[4:], fmt.Sprintf("l-%016d", i))
+		copy(one[4:], fmt.Sprintf("w-%016d", i))
 		os.WriteFile(fmt.Sprintf("%s/results.m%d", d.flash, i), one, 0o600)
 	}
-	d.powerOn("MAT_MANG=1")
-	d.do("khay 0")
-	time.Sleep(200 * time.Millisecond)
-	d.do("nut 14")
-	d.waitLog("Nút Bắt đầu bị từ chối: Day bo nho")
+	d.powerOn()
+	d.mix("w-2", 100, 0, 0, 30)
+	d.waitLog("Từ chối lệnh: Day bo nho")
 
-	d.do("wifi 1")
+	repair()
 	var count int
 	d.waitFor("đủ 40 mẻ", func() bool {
 		d.fleet.store.db.QueryRow(`SELECT count(*) FROM batches WHERE state = 'DONE'`).Scan(&count)
@@ -354,19 +359,16 @@ func TestTuChinhTatSom(t *testing.T) {
 		time.Sleep(200 * time.Millisecond)
 	}
 	t.Logf("sai số từng mẻ trên mô phỏng (g): %.2f", errors)
-	if errors[0] < 0.4 {
+	// Bơm chậm ở mức này ra 6 g/giây, cân 0,1 giây mới có một số, nên có học đúng thì vẫn lệch tới khoảng 0,6 g
+	if errors[0] < 1 {
 		t.Errorf("mẻ đầu phải dư rõ rệt thì test mới có nghĩa: %.2f", errors[0])
 	}
-	if last := errors[5]; !near(last, 0, 0.35) {
-		t.Errorf("mẻ thứ sáu vẫn lệch %.2f g", last)
+	if last := (errors[3] + errors[4] + errors[5]) / 3; !near(last, 0, 0.8) {
+		t.Errorf("ba mẻ cuối vẫn lệch trung bình %.2f g", last)
 	}
 	// Số đã học nằm trong flash, khởi động lại vẫn còn
-	before := strings.Count(d.log(), "lần sau tắt sớm")
+	learned := d.config().StopEarly[0]
 	d.powerOff()
 	d.powerOn()
-	d.do("bom 1.6")
-	d.mix("w-7", 100, 0, 0, 60)
-	if got := d.batch("w-7").Gram[0] - 60; !near(got, 0, 0.35) || before == 0 {
-		t.Errorf("sau khi khởi động lại lệch %.2f g", got)
-	}
+	d.waitFor("hệ số đã học", func() bool { return learned > 1.5 && near(d.config().StopEarly[0], learned, 0.001) })
 }

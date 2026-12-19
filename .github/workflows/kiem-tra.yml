@@ -1,4 +1,4 @@
-# Chạy mỗi khi đẩy code lên GitHub: test server, web, máy ảo, và biên dịch firmware cho ESP32 thật.
+# Chạy mỗi khi đẩy code lên GitHub: test server, web, máy ảo, và biên dịch firmware cho ESP32 và Nano thật.
 name: Kiểm tra
 on: [push, pull_request]
 permissions:
@@ -36,9 +36,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: arduino/setup-arduino-cli@v2
       - uses: actions/cache@v4   # bộ biên dịch khoảng 7 GB, chỉ tải lần đầu
-        with: { path: simulation/.arduino/data, key: esp32-4.0.0 }
+        with: { path: simulation/.arduino/data, key: esp32-4.0.0-avr-1.8.8 }
       - run: make -C simulation esp32-cai
       - run: make -C simulation esp32
+      - run: make -C simulation nano
 
   # Chạy cả hệ thống như trong README, chờ đủ ba máy ảo nối vào server
   docker:

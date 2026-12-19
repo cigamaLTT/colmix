@@ -38,22 +38,14 @@ inline void delay(uint32_t ms) { std::this_thread::sleep_for(std::chrono::durati
 inline void delayMicroseconds(int) {}
 inline void yield() {}
 extern volatile int pinv[64];
-extern float cm[3];
 inline void pinMode(int, int) {}
-// HX711 giả trên chân 19 (data) và 23 (clock): mỗi xung clock đưa ra một bit, từ bit cao nhất.
-// Xung thứ 25 là xong một lần đọc. Chưa có xung nào thì data ở mức thấp, tức là "có số mới".
-extern volatile int hx711Value;
-inline int hx711Bit = 0;
-inline void digitalWrite(int p, int v) {
-  if (p == 23 && v == HIGH) hx711Bit = hx711Bit == 24 ? 0 : hx711Bit + 1;
-  pinv[p] = v;
-}
-inline int digitalRead(int p) {
-  if (p == 19) return hx711Bit == 0 ? LOW : (hx711Value >> (24 - hx711Bit)) & 1;
-  return pinv[p];
-}
+inline void digitalWrite(int p, int v) { pinv[p] = v; }
+inline int digitalRead(int p) { return pinv[p]; }
+#define FALLING 2
+#define IRAM_ATTR
+#define digitalPinToInterrupt(p) (p)
+inline void attachInterrupt(int, void (*)(), int) {}
 inline void analogWrite(int p, int v) { pinv[p] = v; }
-inline unsigned long pulseIn(int p, int, int) { return cm[p - 34] * 58; }
 inline uint32_t esp_random() {
   static std::random_device r;
   return r();
@@ -83,11 +75,33 @@ struct SerialT {
   }
 };
 extern SerialT Serial;
+// Dây UART từ Nano: Nano giả trong main.cpp gọi feed(), firmware đọc bằng available() và read()
+#define SERIAL_8N1 0
+struct UartT {
+  std::mutex m;
+  std::string waiting;
+  void begin(int, int, int, int) {}
+  void feed(const std::string& text) {
+    std::lock_guard l(m);
+    waiting += text;
+  }
+  int available() {
+    std::lock_guard l(m);
+    return waiting.size();
+  }
+  int read() {
+    std::lock_guard l(m);
+    if (waiting.empty()) return -1;
+    char first = waiting[0];
+    waiting.erase(0, 1);
+    return (uint8_t)first;
+  }
+};
+extern UartT Serial1;
 // Khởi động lại: chạy lại chính chương trình này từ đầu. Flash nằm trên đĩa nên còn nguyên.
 struct EspT {
   void restart() {
     unsetenv("SETUP");
-    unsetenv("GIU_NUT");  // lúc này người dùng đã thả nút
     execl("/proc/self/exe", "may-ao", nullptr);
   }
 };
@@ -132,9 +146,10 @@ inline int xQueueSend(Q* q, const void* p, int) {
   q->c.notify_one();
   return 1;
 }
-inline int xQueueReceive(Q* q, void* p, uint32_t) {
+inline int xQueueReceive(Q* q, void* p, uint32_t ms) {
   std::unique_lock l(q->m);
-  q->c.wait(l, [&] { return q->full; });
+  std::chrono::duration<double, std::milli> limit(ms / clockSpeed());
+  if (!q->c.wait_for(l, limit, [&] { return q->full; })) return 0;
   memcpy(p, q->d.data(), q->n);
   q->full = false;
   return 1;
