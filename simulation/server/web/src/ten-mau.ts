@@ -1,4 +1,4 @@
-// Danh sách màu đã lưu, và tên có dấu của chúng. LCD không có dấu nên máy gửi về "Xanh la", ở đây tìm lại "Xanh lá".
+// Danh sách màu đã lưu, và tên có dấu của chúng. Tên gửi cho máy không có dấu nên nhận về "Xanh la", ở đây tìm lại "Xanh lá".
 import { useCallback, useEffect, useState } from 'react';
 import { api, type Recipe } from './api.ts';
 import { sameName } from './mau.ts';

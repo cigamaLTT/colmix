@@ -4,8 +4,6 @@ export function createMachine(view: HTMLElement): {
     level: number[]; gram: number; color: number[]; pump: number;
     flowing: boolean; stirring: boolean; trayAway: boolean;
   };
-  writeLcd(rows: string[]): void;
-  onButton(handler: (name: 'next' | 'start' | 'stop') => void): void;
   setXray(on: boolean): void;
   dispose(): void;
 };

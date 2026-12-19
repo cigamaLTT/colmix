@@ -142,39 +142,10 @@ export function createMachine(view) {
   tray.add(...scene.children.slice(trayStart));
   scene.add(lid, tray);
 
-  // ==================== MÀN HÌNH, NÚT, MẠCH ====================
-  box([22, -9, 122], [98, 9, 60], matte(0x1d7a4c));
-  box([26, -12, 133], [90, 3, 38], DARK);
-  const lcd = document.createElement('canvas');
-  lcd.width = 640;
-  lcd.height = 256;
-  const lcdTexture = new THREE.CanvasTexture(lcd);
-  lcdTexture.colorSpace = THREE.SRGBColorSpace;
-  add(new THREE.PlaneGeometry(85, 34), new THREE.MeshBasicMaterial({ map: lcdTexture }), at(71, -12.4, 152), false);
-
-  let written = '';
-  function writeLcd(rows) {
-    if (rows.join() === written) return;
-    written = rows.join();
-    moved = true;
-    const pen = lcd.getContext('2d');
-    pen.fillStyle = '#a9cf38';
-    pen.fillRect(0, 0, 640, 256);
-    pen.fillStyle = '#1c2a08';
-    pen.font = 'bold 50px monospace';
-    rows.forEach((row, i) => pen.fillText(row.slice(0, 20), 18, 52 + i * 60, 604));
-    lcdTexture.needsUpdate = true;
-  }
-
-  // Ba nút như trên mạch: đổi màu, bắt đầu, dừng
-  const buttons = ['next', 'start', 'stop'].map((name, i) => {
-    const button = add(new THREE.CylinderGeometry(10, 10, 10, 32), matte([0x2456c4, 0x1f8f3f, 0xd12b2b][i]), at(150 + i * 32, -5, 152));
-    button.rotation.x = Math.PI / 2;
-    button.name = name;
-    return button;
-  });
+  // ==================== MẠCH ====================
   box([250, 60, 100], [5, 28, 56], DARK); // ESP32
   box([255, 65, 128], [3, 18, 24], METAL);
+  box([250, 65, 48], [4, 18, 43], matte(0x1a5fa8)); // Arduino Nano
   box([250, 105, 128], [4, 20, 28], matte(0x1f8f4f)); // HX711
   box([250, 105, 96], [4, 18, 18], matte(0xa33a3a)); // hai mạch lái động cơ DRV8833
   box([250, 28, 96], [4, 18, 18], matte(0xa33a3a));
@@ -225,25 +196,6 @@ export function createMachine(view) {
     SHELL.depthWrite = !on;
     SHELL.needsUpdate = true;
     moved = true;
-  }
-
-  // Bấm vào nút trên máy. Kéo chuột để xoay thì không tính là bấm.
-  function onButton(handler) {
-    const ray = new THREE.Raycaster();
-    const hit = (event) => {
-      const area = renderer.domElement.getBoundingClientRect();
-      const point = new THREE.Vector2(((event.clientX - area.x) / area.width) * 2 - 1, 1 - ((event.clientY - area.y) / area.height) * 2);
-      ray.setFromCamera(point, camera);
-      return ray.intersectObjects(buttons, false)[0]?.object;
-    };
-    let down = [0, 0];
-    renderer.domElement.addEventListener('pointerdown', (event) => (down = [event.clientX, event.clientY]));
-    renderer.domElement.addEventListener('pointermove', (event) => (view.style.cursor = hit(event) ? 'pointer' : ''));
-    renderer.domElement.addEventListener('click', (event) => {
-      if (Math.hypot(event.clientX - down[0], event.clientY - down[1]) > 5) return;
-      const button = hit(event);
-      if (button) handler(button.name);
-    });
   }
 
   // ==================== CHUYỂN ĐỘNG ====================
@@ -306,10 +258,9 @@ export function createMachine(view) {
       part.geometry?.dispose();
       part.material?.dispose();
     });
-    lcdTexture.dispose();
     renderer.dispose();
     renderer.domElement.remove();
   }
 
-  return { goal, writeLcd, onButton, setXray, dispose };
+  return { goal, setXray, dispose };
 }

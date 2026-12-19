@@ -92,7 +92,7 @@ export function colorAt(x: number, y: number): Color {
   return { hue: ((Math.atan2(x, -y) / Math.PI) * 3 + 6) % 6, vivid: Math.min(1, Math.hypot(x, y)), name: null };
 }
 
-// LCD của máy không hiện được dấu tiếng Việt
+// Máy chỉ nhận tên màu không dấu, tối đa 16 chữ
 export function removeAccents(text: string) {
   return text
     .normalize('NFD')

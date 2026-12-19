@@ -27,13 +27,16 @@ function startOf(job: string) {
   return time;
 }
 
+const NO_SCALE = 'Mat so can'; // mã lỗi của máy khi không nhận được số đo từ Nano
+
 // Lý do chưa pha được, hoặc chuỗi rỗng nếu pha được. ESP32 vẫn tự kiểm tra lại.
 function findProblem(connected: boolean, online: boolean, { status, config }: Machine, gram: number, recipe: Three) {
   if (!connected) return 'Mất kết nối tới server, đang thử lại.';
-  if (!online && isMixing(status)) return 'Máy có thể vẫn đang pha, bấm DỪNG trên máy.';
+  if (!online && isMixing(status)) return 'Máy có thể vẫn đang pha. Cần dừng ngay thì cắt điện máy.';
   if (!online) return 'Máy ngoại tuyến. Bật ESP32 rồi đợi kết nối.';
   if (isMixing(status)) return '';
   if (config && !config.ready) return 'Máy chưa hiệu chuẩn. Quản trị viên vào Cài đặt để làm.';
+  if (status?.error === NO_SCALE && status.state !== 'ERROR') return `${errorText(NO_SCALE)}. ${errorAdvice(NO_SCALE)}`;
   if (status?.tray === 'MISSING') return 'Cân thấy chưa có khay.';
   if (status?.tray === 'DIRTY') return `Cân thấy khay còn ${oneDigit(status.trayGram)} g màu, hãy đổ đi.`;
   if (!(gram >= 30 && gram <= 300)) return 'Nhập số gam từ 30 đến 300.';
@@ -94,7 +97,7 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
   const mixing = isMixing(status);
 
   // Thấy mẻ mới bắt đầu thì chuyển sang hiện tiến độ, và chọn sẵn màu, cỡ của mẻ đó để "Pha lại"
-  // luôn đúng, kể cả khi mẻ được bấm từ nút trên máy.
+  // luôn đúng, kể cả khi mẻ do người khác hay trang khác bắt đầu.
   function followJob(status: Telemetry) {
     if (status.state === 'IDLE') setShowJob(false); // khay đã được lấy ra, hoặc máy vừa khởi động lại
     if (!isMixing(status)) return;
@@ -165,17 +168,6 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
     scrollTo({ top: 0, behavior: 'instant' }); // màn hình nhỏ: phần tiến độ nằm phía trên nút
   }
 
-  // Ba nút trên thân máy: xanh dương đổi màu, xanh lá bắt đầu, đỏ dừng
-  function pressButton(name: 'next' | 'start' | 'stop') {
-    if (name === 'stop' && mixing) go();
-    if (name === 'start' && !mixing && !problem && !sending) go();
-    if (name === 'next' && !mixing && !sending && recipes.length) {
-      const { name, c, m, y } = recipes[(recipes.findIndex((r) => r.name === color.name) + 1) % recipes.length];
-      setShowJob(false);
-      pick({ ...fromRatio([c, m, y]), name });
-    }
-  }
-
   function reuse(batch: Batch) {
     setShowJob(false);
     setGram(Math.round(sum(batch.target)));
@@ -241,8 +233,6 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
           <SoLieu status={status} name={status && nameOf(status.label)} />
           <MayHinh
             machine={{ ...machine, online }}
-            label={removeAccents(color.name ?? CUSTOM)}
-            onButton={pressButton}
             onTray={(step) => api('POST', `devices/${device.id}/tray`, { step }).catch(showError)}
           />
         </div>
