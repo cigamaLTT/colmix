@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 
 HERE = Path(__file__).parent
-FIRMWARE = HERE / "../../simulation/wokwi/sketch.ino"
+FIRMWARE = HERE / "../../simulation/esp32/sketch.ino"
 
 # Nano chỉ đọc cảm biến. Chân cảm biến theo cách nối của nhóm.
 NANO = {

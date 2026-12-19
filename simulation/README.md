@@ -2,9 +2,7 @@
 
 Máy tự pha màu từ 3 lọ C, M, Y: xanh lơ, hồng, vàng. Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. Một server quản lý nhiều máy.
 
-| Web | Mạch trên Wokwi |
-|---|---|
-| ![Dashboard](docs/dashboard.png) | ![Wokwi](docs/wokwi.png) |
+![Dashboard](docs/dashboard.png)
 
 ## Kiến trúc
 
@@ -18,7 +16,7 @@ Trình duyệt ──HTTP, WebSocket── API ── SQLite                 │
 
 | Tầng | Thư mục | Ngôn ngữ |
 |---|---|---|
-| Perception | `wokwi/` | C++ (Arduino, FreeRTOS) |
+| Perception | `esp32/` | C++ (Arduino, FreeRTOS) |
 | Network | Wi-Fi, MQTT qua TLS, broker nằm trong server | – |
 | Middleware | `server/*.go` | Go, SQL (SQLite) |
 | Application | `server/web/src/` | TypeScript, React |
@@ -31,7 +29,7 @@ Ba nguyên tắc:
 
 ## Đọc code theo thứ tự nào
 
-1. `wokwi/sketch.ino`: phần giới thiệu đầu file, rồi `runJob()` và `pumpColor()`. Đây là toàn bộ quy trình pha.
+1. `esp32/sketch.ino`: phần giới thiệu đầu file, rồi `runJob()` và `pumpColor()`. Đây là toàn bộ quy trình pha.
 2. `server/main.go`: đầu file có danh sách các file còn lại làm gì.
 3. `server/fleet.go` và `server/broker.go`: lệnh đi xuống đúng máy, trạng thái đi lên, ai được nối vào.
 4. `server/web/src/App.tsx`: đầu file có danh sách các trang. Trang chính là `ChiTietMay.tsx`.
@@ -46,7 +44,7 @@ docker compose up              # sửa code rồi thì thêm --build
 | Container | Chạy gì |
 |---|---|
 | `server` | Server Go, trong đó có broker MQTT, database và giao diện web |
-| `may-1`, `may-2`, `may-3` | ESP32 ảo: đúng file `wokwi/sketch.ino`, biên dịch để chạy trên Linux |
+| `may-1`, `may-2`, `may-3` | ESP32 ảo: đúng file `esp32/sketch.ino`, biên dịch để chạy trên Linux |
 
 Mở http://localhost:8080. Mật khẩu của `admin` hiện trên terminal ở lần chạy đầu. Dữ liệu nằm trong volume của Docker, `docker compose down -v` là làm lại từ đầu.
 
@@ -118,14 +116,6 @@ Tiền tố `colmix/<mã máy>/`. Mỗi máy chỉ gửi được vào topic c�
 
 CPU 80 MHz thay vì 240, Wi-Fi modem sleep, đo và gửi thưa hơn, tắt đèn LCD sau 1 phút. Chưa đo dòng điện. Không dùng deep sleep vì máy phải luôn nhận được lệnh.
 
-## Chạy trên Wokwi
-
-Bản mới **chưa thử lại trên Wokwi**. ESP32 trên Wokwi nằm ngoài Internet, nên chỉ nối được khi cổng MQTT của server mở ra Internet (xem [TRIEN-KHAI.md](TRIEN-KHAI.md)). Không nối thì vẫn pha được bằng nút.
-
-1. Mở https://wokwi.com/projects/new/esp32, dán `sketch.ino` và `diagram.json`, thêm file `kieu.h`.
-2. Mũi tên cạnh tab `Library Manager` → **Upload file(s)...** → `libraries.txt`.
-3. Chạy, rồi dán mã cài đặt lấy từ web vào Serial Monitor và Enter.
-
 ## Chân ESP32
 
 | Thiết bị | GPIO |
@@ -143,6 +133,5 @@ Bản mới **chưa thử lại trên Wokwi**. ESP32 trên Wokwi nằm ngoài In
 
 - Bản mô phỏng biên dịch với `MO_PHONG=1`: cân là số đọc HX711 cộng lượng màu giả lập trong `simulatedTray()`. Bản cho máy thật (`MO_PHONG=0`) bỏ hẳn phần này.
 - Máy thật phải hiệu chuẩn xong ba bước đầu trên web mới cho bơm.
-- LED trên Wokwi thay cho DRV8833, bơm và động cơ khuấy.
 - Echo của HC-SR04 thật là 5 V, phải qua cầu phân áp xuống 3,3 V.
 - Nút Dừng do phần mềm đọc. Máy thật nên có thêm nút cắt thẳng nguồn động cơ.
