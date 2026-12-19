@@ -48,16 +48,20 @@ Tường lửa chỉ cần mở 443 (web) và 8883 (máy pha màu).
 
 ## 3. Thêm một máy
 
-1. Biên dịch và nạp firmware. Mọi máy dùng chung một bản:
+1. Biên dịch và nạp firmware cho hai board. Mọi máy dùng chung một bản. Trước khi cắm USB vào board nào thì rút dây 5 V của board đó:
    ```bash
    cd simulation
    make esp32-cai     # một lần, khoảng 7 GB
-   make esp32
+   make esp32 nano
+   arduino-cli --config-file .arduino/arduino-cli.yaml upload --fqbn arduino:avr:nano \
+     --input-dir .arduino/build-nano -p /dev/ttyUSB0      # Nano. Không nạp được thì thử arduino:avr:nano:cpu=atmega328old
    arduino-cli --config-file .arduino/arduino-cli.yaml upload --fqbn esp32:esp32:esp32 \
-     --input-dir .arduino/build -p /dev/ttyUSB0
+     --input-dir .arduino/build -p /dev/ttyUSB0           # ESP32
    ```
+   Nạp xong Nano, mở Serial Monitor ở 38400: mỗi giây khoảng 10 dòng số, đặt vật lên cân thì số đầu dòng đổi.
+   Nạp xong ESP32, mở Serial Monitor ở 115200: chép dòng `Ghi lên nhãn: Wi-Fi COLMIX-…, mật khẩu …` lên nhãn dán ở máy. Hai thứ này cố định, chỉ đổi khi xóa flash.
 2. Trên web bấm **Thêm máy**, chép mã cài đặt. Mã chỉ hiện một lần.
-3. Cắm điện cho máy. LCD hiện tên Wi-Fi `COLMIX-…` và mật khẩu. Dùng điện thoại vào Wi-Fi đó, mở http://192.168.4.1, nhập Wi-Fi của nơi đặt máy (loại 2,4 GHz) và dán mã. Máy khởi động lại, LCD hiện `ONLINE`.
+3. Cắm điện cho máy. Dùng điện thoại vào Wi-Fi ghi trên nhãn, mở http://192.168.4.1, nhập Wi-Fi của nơi đặt máy (loại 2,4 GHz) và dán mã. Máy khởi động lại, khoảng một phút sau web hiện **Trực tuyến**.
 4. Trên web vào máy đó, **Cài đặt**, làm lần lượt các bước **Hiệu chuẩn**. Cần một vật biết trước khối lượng, tốt nhất từ 500 g trở lên. Chưa xong bước 3 thì máy không cho bơm.
 5. Vào **Người dùng**, giao máy cho người pha.
 
@@ -67,12 +71,14 @@ Không vào được Wi-Fi của máy thì cắm USB, mở Serial Monitor (11520
 
 | Việc | Cách làm |
 |---|---|
-| Đổi Wi-Fi của máy | Giữ nút **Chọn màu** trong lúc cắm điện, vào lại trang cài đặt, để trống ô mã |
+| Đổi Wi-Fi của máy | Lúc máy đang rảnh, giữ nút **BOOT** trên board ESP32 khoảng 4 giây rồi thả, vào lại trang cài đặt, để trống ô mã. Đổi ý thì tắt bật điện là máy về như cũ |
 | Thay board ESP32, mất mã, nghi lộ khóa | Web: Cài đặt máy → **Cấp mã cài đặt mới**, rồi cài lại. Lịch sử vẫn nối tiếp. Board mới phải hiệu chuẩn lại |
 | Bỏ hẳn một máy | Cài đặt máy → **Thu hồi máy** |
 | Quên mật khẩu admin | `docker compose exec server colmix mat-khau admin` |
 | Đổi địa chỉ server | Sửa `MQTT_HOST` trong `.env`, chạy lại `docker compose up -d server`, rồi cấp mã mới cho từng máy |
-| LCD hiện `OFFLINE` | Xem Serial Monitor. Mã lỗi `-2`: không tới được server hoặc chứng chỉ không đúng. `5`: sai khóa hoặc máy đã bị thu hồi |
+| Web báo mất số cân | Kiểm tra dây từ D1 của Nano sang IO16, nguồn của Nano, dây của cân. Cắm USB vào Nano xem còn ra số không |
+| Web báo driver quá tải | Bơm hoặc motor khuấy bị kẹt, dây động cơ chạm nhau |
+| Máy không lên Trực tuyến | Xem Serial Monitor của ESP32. Mã lỗi `-2`: không tới được server hoặc chứng chỉ không đúng. `5`: sai khóa hoặc máy đã bị thu hồi |
 
 ## 5. Sao lưu và khôi phục
 
