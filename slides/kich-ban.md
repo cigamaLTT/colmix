@@ -33,17 +33,17 @@
 
 **3. Phạm vi và yêu cầu.** Người dùng chọn màu, chọn khối lượng từ 30 đến 300 gam, rồi theo dõi mẻ pha trên web. Một server quản lý được nhiều máy ở nhiều nơi. Về phía máy có ba yêu cầu: bơm đúng khối lượng, tự dừng khi gặp sự cố kể cả lúc mất mạng, và không làm mất kết quả của mẻ nào. Các phần sau đều xoay quanh ba yêu cầu này. Hiện hệ thống chạy trên máy ảo, phần cứng hoàn chỉnh chưa lắp xong. **[→]**
 
-**4. Kiến trúc.** Bên trái là trình duyệt, ở giữa là server, bên phải là các máy pha, mỗi máy có một ESP32. Server và máy trao đổi qua MQTT có mã hóa. Server chỉ gửi xuống tỉ lệ và khối lượng, còn bật tắt bơm lúc nào là do ESP32 quyết định dựa trên số cân. Vì vậy mạng chậm cũng không làm bơm quá tay. Tiếp theo bạn Tuấn Anh sẽ đi vào bên trong máy. **[→]**
+**4. Kiến trúc.** Bên trái là trình duyệt, ở giữa là server, bên phải là các máy pha, mỗi máy có một ESP32. Server và máy trao đổi qua MQTT có mã hóa. Server chỉ gửi xuống tỉ lệ và khối lượng, còn bật tắt bơm lúc nào là do ESP32 trong máy quyết định dựa trên số cân. Vì vậy mạng chậm cũng không làm bơm quá tay. Tiếp theo bạn Tuấn Anh sẽ đi vào bên trong máy. **[→]**
 
 ---
 
 ## Lượt 2: TUẤN ANH (slide 5–14)
 
-**5. Cấu tạo máy.** Đây là mô hình 3D của máy. Ba chai màu nằm trong hộp, mỗi chai có một bơm nhu động và một cảm biến siêu âm ở trên nắp. Màu chảy xuống khay phía trước. Dưới khay là cân, trên khay là động cơ khuấy. Mặt trước có màn hình và ba nút, nên người dùng pha được ngay tại máy mà không cần web. **[→]**
+**5. Cấu tạo máy.** Đây là mô hình 3D của máy. Ba chai màu nằm trong hộp, mỗi chai có một bơm nhu động và một cảm biến siêu âm ở trên nắp. Màu chảy xuống khay phía trước. Dưới khay là cân, trên khay là động cơ khuấy. Bên hông là mạch điện, gồm ESP32, Arduino Nano và mạch lái động cơ. Máy không có màn hình hay nút, mọi thao tác làm trên web. **[→]**
 
-**6. Kết nối phần cứng.** ESP32 nằm giữa. Bên trái là tín hiệu vào: ba cảm biến mức, bộ đọc cân HX711 và ba nút bấm. Bên phải là tín hiệu ra: ba bơm, động cơ khuấy và màn hình. Có hai điểm phải xử lý khi lắp máy thật. Chân ESP32 không đủ dòng cho động cơ nên phải qua mạch DRV8833. Chân Echo của cảm biến trả về 5 vôn, phải hạ xuống 3,3 vôn. **[→]**
+**6. Kết nối phần cứng.** Máy có hai board. Arduino Nano chỉ đọc cảm biến: ba cảm biến mức và cân. Nó gửi số đo sang ESP32 mười lần mỗi giây qua một dây UART. ESP32 dùng số đó để điều khiển bơm và khuấy, đồng thời lo phần mạng. Nhóm chia như vậy vì cảm biến chạy 5 vôn, nối thẳng vào Nano được, còn chân ESP32 chỉ chịu khoảng 3,6 vôn. Chân ESP32 cũng không đủ dòng cho động cơ nên phải qua mạch DRV8833, dùng nguồn 9 vôn riêng. Sơ đồ mạch đã vẽ xong, chưa lắp. **[→]**
 
-**7. Đo khối lượng.** Khi có vật đè lên, load cell cong đi một chút và sinh ra điện áp rất nhỏ. HX711 khuếch đại điện áp đó và đổi thành số 24 bit. Để đổi sang gam cần hai số: số đọc khi cân trống và số đọc tăng thêm cho mỗi gam. Mỗi máy lắp ra một khác, nên hai số này đo riêng cho từng máy, theo ba bước trên slide, rồi lưu vào bộ nhớ flash. Máy thật chưa hiệu chuẩn xong thì từ chối bơm. **[→]**
+**7. Đo khối lượng.** Khi có vật đè lên, load cell cong đi một chút và sinh ra điện áp rất nhỏ. HX711 khuếch đại điện áp đó và đổi thành số 24 bit, Nano chuyển nguyên số đó sang ESP32. Để đổi sang gam cần hai số: số đọc khi cân trống và số đọc tăng thêm cho mỗi gam. Mỗi máy lắp ra một khác, nên hai số này đo riêng cho từng máy, theo ba bước trên slide, rồi lưu vào bộ nhớ flash. Máy thật chưa hiệu chuẩn xong thì từ chối bơm. **[→]**
 
 **8. Đo mức màu.** Cảm biến phát sóng siêu âm xuống mặt màu rồi đo thời gian dội về. Cách 3 xăng-ti-mét là chai đầy, cách 20 là cạn. Số đo này dùng để kiểm tra trước khi pha: chai phải còn đủ lượng cần dùng cộng 50 gam dự trữ, để ống không hút phải không khí. Nếu ba lần liền không có sóng dội về, máy kết luận cảm biến bị hỏng. **[→]**
 
@@ -51,11 +51,11 @@
 
 **10. Điều khiển bơm.** Đây là số cân thực tế của một mẻ màu nâu 100 gam chạy trên mô phỏng. Ba đoạn dốc là ba lần bơm. Cứ 20 mili giây ESP32 so lượng đã bơm với lượng cần. Còn hơn 8 gam thì bơm hết tốc độ, còn dưới 8 gam thì giảm tốc, và tắt sớm khoảng 1,2 gam vì màu trong ống vẫn chảy thêm. Sau đó máy chờ 2 giây cho cân đứng yên rồi mới ghi số. **[→]**
 
-**11. Tự chỉnh điểm tắt.** Con số 1,2 gam chỉ là giá trị ban đầu, vì mỗi bơm chảy thêm một lượng khác nhau. Sau mỗi mẻ, máy đo lượng chảy thêm thật rồi dịch điểm tắt một nửa khoảng cách tới số đó. Biểu đồ là phép thử với bơm mạnh gấp 1,6 lần bình thường. Hai mẻ đầu dư hơn nửa gam, từ mẻ thứ năm sai lệch còn không quá 0,1 gam. **[→]**
+**11. Tự chỉnh điểm tắt.** Con số 1,2 gam chỉ là giá trị ban đầu, vì mỗi bơm chảy thêm một lượng khác nhau. Sau mỗi mẻ, máy đo lượng chảy thêm thật rồi dịch điểm tắt một nửa khoảng cách tới số đó. Biểu đồ là phép thử với bơm mạnh gấp 1,6 lần bình thường. Hai mẻ đầu dư hơn 1,2 gam, từ mẻ thứ tư sai lệch còn không quá 0,4 gam. Không về hẳn 0 được, vì cân 0,1 giây mới có một số, mà trong 0,1 giây đó bơm đã chảy khoảng 0,6 gam. **[→]**
 
-**12. Phần mềm trên ESP32.** Chương trình chia thành ba task và vòng lặp chính. Task điều khiển và task cảm biến chạy trên lõi 1, task mạng chạy riêng trên lõi 0. Khi mất kết nối, việc nối lại có thể mất vài giây. Nhờ tách riêng, trong vài giây đó task điều khiển vẫn tắt bơm đúng lúc. Lệnh pha đi qua hàng đợi, còn lệnh dừng dùng cờ riêng, được xem mỗi 20 mili giây. **[→]**
+**12. Phần mềm trên ESP32.** Chương trình chia thành ba task và vòng lặp chính. Task điều khiển và task nhận số đo từ Nano chạy trên lõi 1, task mạng chạy riêng trên lõi 0. Khi mất kết nối, việc nối lại có thể mất vài giây. Nhờ tách riêng, trong vài giây đó task điều khiển vẫn tắt bơm đúng lúc. Lệnh pha đi qua hàng đợi, còn lệnh dừng dùng cờ riêng, được xem mỗi 20 mili giây. **[→]**
 
-**13. Xử lý sự cố.** Máy nhận ra sự cố bằng chính cân và cảm biến mức. Ví dụ bơm chạy 3 giây mà cân tăng chưa tới 1 gam thì ống bị nghẹt hoặc hết màu. Cân tụt xuống dưới 100 gam nghĩa là khay đã bị nhấc ra. Tất cả đều được xử lý trên ESP32, không cần hỏi server. **[→]**
+**13. Xử lý sự cố.** Máy nhận ra sự cố bằng chính cân và cảm biến mức. Ví dụ bơm chạy 3 giây mà cân tăng chưa tới 1 gam thì ống bị nghẹt hoặc hết màu. Cân tụt xuống dưới 100 gam nghĩa là khay đã bị nhấc ra. Nếu nửa giây không nhận được số từ Nano, ví dụ tuột dây, thì ESP32 không còn biết đã bơm bao nhiêu nên tắt bơm ngay. Tất cả đều được xử lý trên ESP32, không cần hỏi server. **[→]**
 
 **14. Tính màu hiển thị.** Trên web, người dùng thấy trước màu sẽ pha ra. Nếu lấy trung bình mã RGB thì kết quả nhạt hơn thực tế, vì màu vẽ hút ánh sáng chứ không phát sáng. Nhóm dùng mô hình Kubelka–Munk, tính ở 16 bước sóng. Đường cam trên hình là hỗn hợp 30 hồng, 70 vàng: vùng xanh bị hút, vùng đỏ dội lại hơn 80%. Số liệu của ba lọ màu đang là ước lượng. Phần này chỉ để hiển thị, số gam bơm không phụ thuộc vào nó. Em xin mời Long trình bày phần mạng. **[→]**
 
@@ -67,13 +67,13 @@
 
 **16. Bảo mật đường truyền.** Khi nối vào, máy kiểm tra chứng chỉ của server trước. Đúng server của mình thì mới gửi mã máy và khóa. Mỗi máy có một khóa riêng, nên nếu lộ thì chỉ thu hồi đúng máy đó. Broker cũng chỉ cho máy dùng các kênh mang mã của nó, vì vậy máy này không nghe hay giả được tin của máy khác. **[→]**
 
-**17. Khi mất mạng.** Hình này là một mẻ bị mất mạng giữa chừng. Dòng trên cùng là máy: nó vẫn bơm, khuấy xong rồi cất kết quả vào flash. Server không thấy máy trả lời, sau tối đa khoảng 22 giây thì hiện ngoại tuyến, và quá 90 giây thì tạo cảnh báo. Khi có mạng lại, máy gửi kết quả lên. Trong lúc máy ngoại tuyến, server từ chối lệnh pha mới, để máy không tự bơm khi không có ai đứng cạnh. **[→]**
+**17. Khi mất mạng.** Hình này là một mẻ bị mất mạng giữa chừng. Dòng trên cùng là máy: nó vẫn bơm, khuấy xong rồi cất kết quả vào flash. Server không thấy máy trả lời, sau tối đa khoảng 22 giây thì hiện ngoại tuyến, và quá 90 giây thì tạo cảnh báo. Khi có mạng lại, máy gửi kết quả lên. Trong lúc máy ngoại tuyến, server từ chối lệnh pha mới, để máy không tự bơm khi không có ai đứng cạnh. Nghĩa là mất mạng thì pha nốt được mẻ dở, nhưng không bắt đầu được mẻ mới. **[→]**
 
 **18. Khi mất điện.** Lúc mất điện, chương trình không kịp ghi gì cả. Vì vậy ngay khi bắt đầu mẻ, máy đã ghi sẵn một bản ghi "mất điện". Pha xong thì thay bằng kết quả thật. Nếu điện mất giữa chừng, bản ghi đó còn nguyên và được gửi đi khi có điện lại. Bộ nhớ giữ được 40 mẻ chưa gửi. Đầy thì máy ngừng nhận mẻ mới. **[→]**
 
-**19. Đưa máy mới vào hệ thống.** Mọi máy nạp cùng một bản firmware. Quản trị viên bấm thêm máy trên web và nhận một mã cài đặt. Máy mới tự phát ra một mạng Wi-Fi, tên mạng và mật khẩu hiện trên màn hình. Người lắp dùng điện thoại vào mạng đó, nhập Wi-Fi của nơi đặt máy và dán mã. Máy khởi động lại, nối vào server, rồi được hiệu chuẩn và giao cho người pha. **[→]**
+**19. Đưa máy mới vào hệ thống.** Mọi máy nạp cùng một bản firmware. Quản trị viên bấm thêm máy trên web và nhận một mã cài đặt. Máy mới tự phát ra một mạng Wi-Fi, tên mạng và mật khẩu in trên nhãn dán ở máy. Người lắp dùng điện thoại vào mạng đó, nhập Wi-Fi của nơi đặt máy và dán mã. Máy khởi động lại, nối vào server, rồi được hiệu chuẩn và giao cho người pha. **[→]**
 
-**20. Tiết kiệm điện.** Phần lớn thời gian máy ở trạng thái chờ. Lúc đó ESP32 giảm xung nhịp từ 240 xuống 80 mê-ga-héc, đọc cân và gửi tin thưa hơn, tắt đèn màn hình sau một phút. Wi-Fi chỉ ngủ ngắn giữa các lần nhận sóng nên máy vẫn nhận được lệnh. Nhóm chưa đo dòng điện thật, nên chưa có con số tiết kiệm được bao nhiêu. Tiếp theo là phần server của bạn Trung. **[→]**
+**20. Tiết kiệm điện.** Phần lớn thời gian máy ở trạng thái chờ. Lúc đó ESP32 giảm xung nhịp từ 240 xuống 80 mê-ga-héc, gửi tin thưa hơn và cho mạch lái động cơ ngủ. Wi-Fi chỉ ngủ ngắn giữa các lần nhận sóng nên máy vẫn nhận được lệnh. Nhóm chưa đo dòng điện thật, nên chưa có con số tiết kiệm được bao nhiêu. Tiếp theo là phần server của bạn Trung. **[→]**
 
 ---
 
@@ -91,11 +91,11 @@
 
 **26. Theo dõi nhiều máy.** Trang danh sách cho thấy tất cả các máy cùng lúc. Trong ảnh, máy 1 vừa bơm xong, máy 2 đang bơm xanh lơ, còn máy 3 bị nghẹt ống và sắp hết vàng. Server xem lại các máy mỗi 10 giây và tự mở cảnh báo, hết sự cố thì cảnh báo tự đóng. Riêng mẻ lỗi thì đóng khi mẻ sau pha xong hoặc người dùng bấm đã xem. **[→]**
 
-**27. Phương pháp kiểm thử.** Chưa có máy hoàn chỉnh nên nhóm làm máy ảo. Cùng một file firmware được biên dịch theo hai cách: cho ESP32, và cho Linux với cân, cảm biến, bơm được giả lập. Nhờ vậy logic điều khiển được kiểm tra chính là logic sẽ nạp vào máy. Server và máy ảo có 46 bài test tự động, chạy lại mỗi lần đẩy code lên GitHub. **[→]**
+**27. Phương pháp kiểm thử.** Chưa có máy hoàn chỉnh nên nhóm làm máy ảo. Cùng một file firmware của ESP32 được biên dịch theo hai cách: cho ESP32 thật, và cho Linux. Trên Linux, Nano, cân và bơm được giả lập, gửi số theo đúng định dạng của Nano thật. Nhờ vậy logic điều khiển được kiểm tra chính là logic sẽ nạp vào máy. Server và máy ảo có 50 bài test tự động, chạy lại mỗi lần đẩy code lên GitHub. **[→]**
 
-**28. Kết quả.** Bảng bên trái là 18 mẻ pha trên mô phỏng, mỗi loại ba lần. Sai lệch lớn nhất của một màu là 0,24 gam. Bên phải là các sự cố nhóm chủ động tạo ra, máy đều dừng hoặc giữ được kết quả đúng như thiết kế. Đây là sai số của thuật toán trên mô hình dòng chảy giả lập. Máy thật có rung, bọt khí và nhiễu cân nên sai số sẽ lớn hơn. **[→]**
+**28. Kết quả.** Bảng bên trái là 18 mẻ pha trên mô phỏng, mỗi loại ba lần. Sai lệch lớn nhất của một màu là 0,44 gam. Bên phải là các sự cố nhóm chủ động tạo ra, máy đều dừng hoặc giữ được kết quả đúng như thiết kế. Đây là sai số của thuật toán trên mô hình dòng chảy giả lập. Máy thật có rung, bọt khí và nhiễu cân nên sai số sẽ lớn hơn. **[→]**
 
-**29. Hạn chế và hướng phát triển.** Việc lớn nhất còn lại là lắp máy thật. Nhóm đã kiểm tra riêng một board ESP32 và chạy thử tín hiệu điều khiển bơm, nhưng chưa nạp firmware chính. Tiếp đó là đo màu thật để thay số liệu ước lượng, thêm nút cắt nguồn động cơ không phụ thuộc phần mềm, và đo điện năng tiêu thụ. Bây giờ em xin demo. **[→]**
+**29. Hạn chế và hướng phát triển.** Việc lớn nhất còn lại là lắp máy thật. Nhóm đã kiểm tra riêng một board ESP32 và chạy thử tín hiệu điều khiển bơm, nhưng mạch hai board chưa lắp và firmware chính chưa nạp. Tốc độ bơm trong mô phỏng cũng là giả định, nên khi có bơm thật phải đo và chỉnh lại. Tiếp đó là đo màu thật để thay số liệu ước lượng, thêm nút cắt nguồn động cơ không phụ thuộc phần mềm, và đo điện năng tiêu thụ. Bây giờ em xin demo. **[→]**
 
 ### 30. Demo
 
@@ -138,8 +138,10 @@ Bấm sang trang cuối: **Phần trình bày của nhóm em đến đây là h�
 | Số 1,2 g ở đâu ra? | Bơm chậm chảy khoảng 3,9 g/giây, dòng tắt dần với hằng số 0,3 giây, tích lại gần 1,2 g. Đó là số ban đầu theo mô hình, sau đó máy tự chỉnh. | 10, 11 |
 | Sao chỉ dịch nửa đường? | Để một mẻ bất thường không kéo lệch hẳn. Điểm tắt cũng bị giới hạn trong khoảng 0,3–3 g. | 11 |
 | Sao không dùng PID? | Bơm chỉ thêm được, không rút lại được, nên quan trọng là không vượt. Hai tốc độ và tắt sớm là đủ. | 10 |
-| Bấm nút trên máy cùng lúc với lệnh từ web? | Hai bên cùng qua một khóa, chỉ một lệnh được nhận. Có bài test cho trường hợp này. | 12 |
-| Nút Dừng có phải dừng khẩn cấp không? | Không, vì do phần mềm đọc. Máy thật cần thêm nút cắt nguồn động cơ. | 29 |
+| Hai người cùng bấm Pha một lúc? | Các lệnh cùng qua một khóa trên ESP32, chỉ một lệnh được nhận. Có bài test cho trường hợp này. | 12 |
+| Sao phải dùng hai board? | Cảm biến chạy 5 V, nối thẳng vào Nano được. ESP32 dành cho bơm và mạng. Đổi lại có thêm một dây UART, nên phải có mã kiểm tra và luật nửa giây. | 6 |
+| Tuột dây giữa Nano và ESP32 thì sao? | Quá 0,5 giây không có tin đúng thì tắt bơm và báo mất số cân. Có bài test cho cả tuột dây lẫn dây nhiễu. | 13 |
+| Dừng khẩn cấp thế nào? | Bấm Dừng trên web. Mất mạng thì phải cắt điện máy. Nên có thêm nút cắt nguồn động cơ, hiện nhóm chưa có. | 29 |
 | Màu trên web có đúng màu thật không? | Mới gần đúng. Mã màu ba lọ và độ tán xạ là ước lượng, phải đo mẫu thật để chỉnh. | 14, phụ lục A, B |
 | Pha được mọi màu không? | Không, chỉ các màu trộn được từ ba lọ này. | 25 |
 
@@ -149,10 +151,10 @@ Bấm sang trang cuối: **Phần trình bày của nhóm em đến đây là h�
 |---|---|---|
 | Có REST rồi sao còn WebSocket? | REST hợp với hành động: hỏi một lần, trả lời một lần. Số gam đổi liên tục thì server tự đẩy qua WebSocket. | 22 |
 | Sao web không nối thẳng MQTT? | Khóa sẽ lộ ra trình duyệt, và không có chỗ kiểm tra quyền, lưu lịch sử. | 4 |
-| Server hỏng thì sao? | Máy vẫn pha bằng nút và giữ được 40 mẻ. Cơ sở dữ liệu được sao lưu mỗi ngày, giữ 14 bản. | 21 |
+| Server hỏng thì sao? | Máy pha nốt mẻ đang làm và giữ kết quả, tối đa 40 mẻ. Không pha được mẻ mới cho tới khi server chạy lại. Cơ sở dữ liệu được sao lưu mỗi ngày, giữ 14 bản. | 21 |
 | SQLite có chịu nổi nhiều máy không? | Server chỉ ghi khi có mẻ xong hoặc có người thao tác. Đã thử 20 máy ảo pha liên tục 8 phút: 274 lệnh, đủ 274 mẻ. | 23 |
 | Gọi thẳng API pha 5000 g thì sao? | Server trả lỗi. Nếu lọt xuống thì máy cũng từ chối. | 22 |
 | Mô phỏng thì chứng minh được gì? | Chứng minh logic điều khiển, giao thức và xử lý lỗi. Chưa chứng minh được sai số cân thật và việc chia lõi trên chip thật. | 27, 28 |
-| Đã chạy trên ESP32 thật chưa? | Firmware biên dịch được cho ESP32 nhưng chưa nạp. Nhóm mới kiểm tra riêng board và tín hiệu điều khiển bơm. | 29, phụ lục E |
+| Đã chạy trên ESP32 thật chưa? | Firmware biên dịch được cho ESP32 nhưng chưa nạp, bản cho Nano cũng vậy. Nhóm mới kiểm tra riêng board và tín hiệu điều khiển bơm. | 29, phụ lục E |
 
 Không ai biết câu trả lời thì nói "phần này nhóm em chưa làm", không đoán.
