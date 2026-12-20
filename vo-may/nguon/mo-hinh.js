@@ -1,6 +1,6 @@
 // Mô hình 3D máy pha màu đủ đồ. Đơn vị mm.
 // Tọa độ viết trong file: x trái sang phải, y trước ra sau, z dưới lên trên (z = 0 là mặt trên của đáy).
-// Vị trí bơm, cảm biến, giá vòi, cân, khay lấy từ bản vẽ FreeCAD. LCD, nút, mạch là vị trí gợi ý.
+// Vị trí bơm, cảm biến, giá vòi, cân, khay lấy từ bản vẽ FreeCAD. Mạch là vị trí gợi ý.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -111,15 +111,10 @@ tube([tx, ty - 5, 76.7], 12, 16, DARK);
 tube([tx, ty - 5, 30], 2, 32, METAL);
 box([tx - 30, ty - 6, 28], [60, 2, 11], paint(0xf4f4f0));
 
-// ---------- LCD, nút, mạch (vị trí gợi ý) ----------
-box([22, -9, 122], [98, 9, 60], paint(0x1d7a4c));
-box([28, -12, 134], [86, 3, 34], paint(0xa9cf38));
-[0x2456c4, 0x1f8f3f, 0xd12b2b].forEach((color, i) => {
-  const button = add(new THREE.CylinderGeometry(9, 9, 10, 32), paint(color), at(150 + i * 32, -5, 152));
-  button.rotation.x = Math.PI / 2;
-});
+// ---------- Mạch (vị trí gợi ý) ----------
 box([250, 60, 100], [5, 28, 56], DARK); // ESP32
 box([255, 65, 128], [3, 18, 24], METAL);
+box([250, 65, 48], [4, 18, 43], paint(0x1a5fa8)); // Arduino Nano
 box([250, 105, 128], [4, 20, 28], paint(0x1f8f4f)); // HX711
 box([250, 105, 96], [4, 18, 18], paint(0xa33a3a)); // hai mạch lái bơm DRV8833
 box([250, 28, 96], [4, 18, 18], paint(0xa33a3a));
@@ -168,7 +163,6 @@ const PINS = [
   { at: [205, -20, 80] },
   { at: [70, -160, 50] },
   { at: [180, -195, 8] },
-  { at: [70, -14, 152] },
   { at: [258, 74, 125] },
 ];
 const xray = document.getElementById('xray');
