@@ -71,11 +71,11 @@ Lê Thành Trung & 202400076\\ Trần Tuấn Anh & 202416124\\ Nguyễn Tuấn L
 \addcontentsline{toc}{chapter}{Tóm tắt}
 COLMIX là máy pha màu IoT. Máy nhận một màu người dùng chọn trên web, đổi màu đó thành số gam của ba màu gốc C, M, Y (xanh lơ, hồng, vàng), rồi tự bơm từng màu vào khay theo số cân đo được và khuấy đều. Trạng thái được cập nhật liên tục lên web, kết quả mỗi mẻ được lưu vào cơ sở dữ liệu.
 
-Hệ thống gồm bốn phần: firmware ESP32 viết bằng C++ trên FreeRTOS, MQTT broker có tài khoản và phân quyền, server viết bằng Go với cơ sở dữ liệu SQLite, và dashboard viết bằng HTML, CSS, JavaScript.
+Hệ thống gồm bốn phần: firmware viết bằng C++ cho hai board (Arduino Nano đọc cảm biến, ESP32 điều khiển động cơ và nối mạng), MQTT broker có tài khoản và phân quyền, server viết bằng Go với cơ sở dữ liệu SQLite, và dashboard viết bằng HTML, CSS, JavaScript.
 
-\textbf{Phạm vi.} Đây là bản mô phỏng. Firmware viết cho ESP32 được biên dịch để chạy trên máy tính; cân, cảm biến, bơm, màn hình là giả lập. Phần mạng, MQTT, server, cơ sở dữ liệu và web chạy thật. Các số đo trong báo cáo lấy từ bản mô phỏng này, không phải từ máy thật.
+\textbf{Phạm vi.} Đây là bản mô phỏng. Firmware viết cho ESP32 được biên dịch để chạy trên máy tính; Arduino Nano, cân, cảm biến và bơm là giả lập. Sơ đồ mạch đã vẽ xong, mạch thật chưa lắp. Phần mạng, MQTT, server, cơ sở dữ liệu và web chạy thật. Các số đo trong báo cáo lấy từ bản mô phỏng này, không phải từ máy thật.
 
-\textbf{Kết quả.} Trong 8 mẻ hoàn thành khi kiểm thử, cỡ từ 30 đến 300 g, sai lệch lớn nhất của mỗi màu là 0,2 g. Hệ thống xử lý đúng các tình huống nghẹt ống, thiếu màu, nhấc khay giữa mẻ, mất mạng, mất điện và bấm Dừng.
+\textbf{Kết quả.} Trong 8 mẻ hoàn thành khi kiểm thử, cỡ từ 30 đến 300 g, sai lệch lớn nhất của một màu là 0,4 g. Hệ thống xử lý đúng các tình huống nghẹt ống, thiếu màu, nhấc khay giữa mẻ, tuột dây giữa hai board, mất mạng, mất điện và bấm Dừng.
 
 \begingroup\setstretch{1.1}\tableofcontents\endgroup
 \clearpage\pagenumbering{arabic}

@@ -11,11 +11,11 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 
 ## 1. Năm ý chính, từ đó suy ra gần hết
 
-1. **Bật tắt bơm do ESP32 quyết định, không do server.** Mạng chậm hay đứt thì bơm vẫn tắt đúng lúc. Server chỉ gửi tỉ lệ và khối lượng.
+1. **Bật tắt bơm do ESP32 quyết định, không do server.** Mạng chậm hay đứt thì bơm vẫn tắt đúng lúc. Server chỉ gửi tỉ lệ và khối lượng. Nano chỉ đọc cảm biến, không quyết định gì.
 2. **Đo bằng cân, không đo bằng thời gian.** Lưu lượng bơm thay đổi, còn số gam trên cân thì không phụ thuộc vào bơm.
-3. **Thà không pha còn hơn pha sai.** Thiếu màu, chưa có khay, khay còn màu, vừa có điện lại: đều không bơm.
+3. **Thà không pha còn hơn pha sai.** Thiếu màu, chưa có khay, khay còn màu, mất số cân, vừa có điện lại: đều không bơm.
 4. **Không mất bản ghi của mẻ.** Ghi vào flash trước, chỉ xóa khi server báo đã lưu vào database.
-5. **Cùng một firmware cho mô phỏng và máy thật.** Phần giả lập được tách riêng và ghi rõ trong code, để sau này bỏ đi dễ.
+5. **Cùng một firmware ESP32 cho mô phỏng và máy thật.** Phần giả lập nằm ngoài, trong máy ảo: một Nano giả gửi số đúng định dạng của Nano thật.
 
 ---
 
@@ -25,7 +25,7 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 |---|---|
 | Chia 4 tầng: Perception, Network, Middleware, Application | Đổi một tầng mà không phải sửa tầng khác. Ví dụ thay toàn bộ giao diện bằng React mà firmware không phải sửa. |
 | Có server đứng giữa web và ESP32 | Lưu lịch sử, kiểm tra đăng nhập, và không để lộ tài khoản MQTT ra trình duyệt. |
-| Broker MQTT chạy **ngay trong server** (thư viện mochi-mqtt) | Thêm hay thu hồi máy có tác dụng ngay, không phải sửa file cấu hình rồi khởi động lại broker. Cả hệ thống là một file chạy. Đổi lại: server dừng thì broker cũng dừng, nhưng máy vẫn pha và giữ kết quả trong flash. |
+| Broker MQTT chạy **ngay trong server** (thư viện mochi-mqtt) | Thêm hay thu hồi máy có tác dụng ngay, không phải sửa file cấu hình rồi khởi động lại broker. Cả hệ thống là một file chạy. Đổi lại: server dừng thì broker cũng dừng, nhưng máy vẫn pha nốt mẻ dở và giữ kết quả trong flash. |
 | Nhiều máy, mỗi máy một mã (`may-01`), một khóa, một nhóm topic riêng | Lệnh không thể đến nhầm máy, và lộ khóa một máy thì chỉ thu hồi máy đó. |
 | Mọi máy dùng **chung một bản firmware** | Thứ riêng của từng máy (Wi-Fi, địa chỉ, khóa, hệ số cân) nằm trong flash, không nằm trong code. |
 | Vẫn là một chương trình Go, không tách dịch vụ nhỏ | Vài chục máy thì một tiến trình là thừa sức, và dễ giải thích. |
@@ -87,32 +87,43 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 
 | Linh kiện | Vì sao |
 |---|---|
+| Hai board: Nano đọc cảm biến, ESP32 lái bơm và lo mạng | HC-SR04 và HX711 chạy 5 V, nối thẳng vào Nano được. Chân ESP32 chỉ chịu khoảng 3,6 V, nối thẳng thì mỗi Echo phải có cầu chia áp. Đổi lại phải nuôi hai firmware và một dây UART. |
+| Bơm nằm ở ESP32, không nằm ở Nano | Quy trình pha đã có sẵn và đã test trên ESP32, và ESP32 còn đủ chân PWM. |
 | ESP32 | Có sẵn Wi-Fi, 2 lõi, nhiều PWM. Arduino Uno không có Wi-Fi. Raspberry Pi đắt hơn và chạy cả Linux nên không hợp việc bật tắt đúng thời điểm. |
-| Load cell + HX711 | Điện áp load cell quá nhỏ, ESP32 không đọc trực tiếp được. HX711 vừa khuếch đại vừa đổi ra số 24 bit. |
+| Load cell + HX711 | Điện áp load cell quá nhỏ, vi điều khiển không đọc trực tiếp được. HX711 vừa khuếch đại vừa đổi ra số 24 bit. |
 | HC-SR04 đo mức | Không chạm vào màu nên không bị bẩn. Rẻ. |
 | Bơm nhu động | Màu chỉ chạm vào ống, dễ rửa, hợp chất lỏng đặc. Dừng thì con lăn kẹp ống nên khó chảy ngược. |
-| LCD 20×4 qua I2C | Chỉ tốn 2 chân. Mất mạng vẫn xem được trạng thái. |
-| 3 nút trên máy | Mất mạng vẫn pha được, và có nút Dừng ngay tại chỗ. |
-| DRV8833 (dự kiến) | Chân ESP32 không đủ dòng cho động cơ. Mỗi module có 2 kênh; 3 bơm + 1 khuấy là 4 kênh, nên cần 2 module. |
+| Không có màn hình và nút | Nhóm không có các linh kiện này, và web đã làm được mọi việc. Cái giá: mất mạng thì không pha được mẻ mới, và dừng gấp phải cắt điện. |
+| DRV8833 | Chân ESP32 không đủ dòng cho động cơ. Mỗi module có 2 kênh; 3 bơm + 1 khuấy là 4 kênh, nên cần 2 module. |
 
 ### Chọn chân
 
 | Chân | Vì sao |
 |---|---|
-| Echo và công tắc nghẹt ở 34, 35, 36, 39 | Các chân này chỉ làm ngõ vào được, nên để dành cho ngõ vào. |
-| Bơm và khuấy ở 25, 27, 32, 33 | Xuất PWM được, và không phải chân quyết định chế độ khởi động (0, 2, 5, 12, 15). (◦) |
-| LCD ở 21, 22 | Chân I2C mặc định của ESP32. |
-| Nút dùng `INPUT_PULLUP`, bấm = LOW | Dùng điện trở có sẵn trong chip, không phải lắp thêm. |
+| Bơm và khuấy ở 25, 27, 32, 33 của ESP32 | Xuất PWM được, và không phải chân quyết định chế độ khởi động (0, 2, 5, 12, 15). (◦) |
+| UART vào ở 16 | Còn trống, không dính cổng USB (1, 3). (◦) |
+| EEP của driver ở 26 | ESP32 chưa chạy hay đang reset thì chân này thấp, driver ngủ, động cơ tắt. |
+| ULT của driver ở 13, `INPUT_PULLUP` | Driver chỉ kéo chân này xuống khi quá tải, nên cần điện trở kéo lên, dùng luôn loại có sẵn trong chip. |
+| Cảm biến ở D2–D9 của Nano, D0 để trống | D0 là chân nhận của cổng USB. Để trống thì nạp code không phải rút dây. |
 
-**Echo 5 V:** HC-SR04 trả tín hiệu 5 V, ESP32 chỉ chịu 3,3 V. Máy thật phải có cầu phân áp. Trên Wokwi thì không cần.
+**Dây Nano sang ESP32:** Nano phát 5 V, qua cầu 1k/2k còn 3,3 V. Mức logic thì ESP32 vẫn đọc đúng nếu nối thẳng, nhưng 5 V vượt giới hạn điện áp của chân.
 
-### Đọc cân (`readHx711`)
+### Dòng số từ Nano (`parseFrame`)
+
+- **Chỉ một chiều:** Nano không cần biết gì từ ESP32, nên khỏi dây và khỏi giao thức chiều ngược lại.
+- **Dạng chữ, một dòng một lần đo:** cắm USB vào Nano là đọc được bằng mắt.
+- **Có mã kiểm tra XOR:** dây chạy gần động cơ. Một ký tự hỏng có thể làm số cân vọt lên hàng triệu, không có mã thì ESP32 tưởng đã bơm đủ.
+- **Quá 0,5 giây không có dòng đúng thì tắt bơm:** Nano gửi 10 lần/giây, nên lỡ vài dòng thì chưa sao. Tuột dây, Nano treo, cân hỏng đều lộ ra bằng im lặng, một luật lo cả ba.
+- **Nano gửi số thô, không gửi gam:** hệ số hiệu chuẩn nằm một chỗ ở ESP32. Thay Nano thì không phải hiệu chuẩn lại.
+- **Máy ảo để 1,5 giây thay cho 0,5:** khi test nó chạy nhanh gấp 5, máy tính bận một chút là báo nhầm.
+
+### Đọc cân (`readHx711`, trên Nano)
 
 - **24 xung lấy 24 bit, bit cao trước.** Đó là giao thức của HX711.
 - **Xung thứ 25:** chọn kênh A, độ khuếch đại 128 cho lần đo sau.
-- **Vùng găng (`portENTER_CRITICAL`):** nếu chân SCK bị giữ ở mức cao quá 60 µs thì HX711 ngủ. Vì vậy không cho việc khác chen vào giữa.
+- **Tắt ngắt trong lúc SCK ở mức cao:** giữ mức cao quá 60 µs thì HX711 ngủ.
 - **`value -= 0x1000000`:** đổi số âm 24 bit sang 32 bit.
-- **Chỉ đọc khi DT = LOW:** nghĩa là có số mới. Chưa có thì dùng số cũ, không đứng chờ.
+- **Chỉ đọc khi DT = LOW:** nghĩa là có số mới. DT dùng `INPUT_PULLUP`, nên đứt dây thì chân ở mức cao và Nano không gửi gì, không ra số giả.
 
 ### Đo mức
 
@@ -120,7 +131,7 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 - **Ba lần liền không có sóng dội về thì báo hỏng cảm biến,** gửi mức −1. Một hai lần thì giữ số cũ, vì lỡ một lần là chuyện thường.
 - **3 cm là đầy, không phải 0:** HC-SR04 không đo được dưới khoảng 2 cm. (◦)
 - **Đo lần lượt từng ô:** để sóng của cảm biến này không lọt vào cảm biến kia.
-- **Đọc cân 5 lần mới đo mức 1 lần:** cân quan trọng hơn khi đang bơm, còn mức màu đổi chậm.
+- **Mỗi số cân đo kèm một cảm biến mức:** đo một cái mất tối đa 30 ms, kịp trước khi HX711 có số mới. Mức màu đổi chậm nên 0,3 giây cập nhật một lần là đủ.
 - **Chừa 50 g:** để ống không hút phải không khí.
 - **1% = 7,8 g:** chỉ là số ban đầu, ô 6,8 × 6,8 × 17 cm ≈ 786 cm³, coi 1 cm³ nặng 1 g. Máy thật nhập lại ở bước 5 của phần hiệu chuẩn.
 
@@ -151,7 +162,7 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 | `controlTask` | 1 | 3 | Tắt bơm trễ là hỏng mẻ, nên cao nhất. |
 | `sensorTask` | 1 | 2 | Điều khiển cần số cân mới. |
 | `mqttTask` | 0 | 1 | Nối lại mạng có thể mất vài giây. Để riêng lõi 0, cùng lõi với phần Wi-Fi của ESP32. |
-| `loop()` | 1 | 1 | Nút và LCD chậm vài chục ms không ai thấy. |
+| `loop()` | 1 | 1 | Chỉ xem nút BOOT và mã cài đặt dán qua USB. |
 
 - **`mqttTask` có 12288 byte ngăn xếp, các task kia 4096:** vì nó xử lý JSON và bắt tay TLS. (◦)
 - **`vTaskDelay` thay vì vòng lặp chờ:** nhường CPU cho task khác.
@@ -160,12 +171,13 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 | Quyết định | Vì sao |
 |---|---|
-| Lệnh pha đi qua **queue** | Chép an toàn cả gói lệnh. Không có lệnh thì `controlTask` ngủ hẳn. |
+| Lệnh pha đi qua **queue** | Chép an toàn cả gói lệnh. Không có lệnh thì `controlTask` ngủ, mỗi giây thức một lần để báo cho watchdog. |
+| **Watchdog** 3 giây cho `controlTask` | Task giữ bơm mà treo thì bơm chạy mãi. ESP32 khởi động lại thì driver ngủ, và mẻ dở được ghi là mất điện. |
 | Queue chỉ dài **1** | Máy chỉ pha một mẻ mỗi lúc. Không xếp hàng, vì pha xong phải có người đổ khay. |
 | Lệnh Dừng dùng **cờ riêng**, không qua queue | `controlTask` đang bận pha nên không đọc queue. Cờ được xem mỗi 20 ms. |
 | `volatile` | Buộc đọc giá trị mới từ bộ nhớ. Đọc ghi một số 32 bit trên ESP32 không bị cắt đôi, nên biến đơn không cần khóa. |
 | Mutex cho danh sách kết quả và nhật ký | Đây là mảng, sửa nhiều bước, hai task cùng sửa thì hỏng. |
-| Kiểm tra và đặt `busy` trong **cùng một khóa** (`jobLock`) | Nút trên máy và lệnh từ web đến cùng lúc thì chỉ một bên được nhận. |
+| Kiểm tra và đặt `busy` trong **cùng một khóa** (`jobLock`) | Hai lệnh đến cùng lúc thì chỉ một lệnh được nhận. |
 | Nhật ký chép ra rồi mở khóa, xong mới gửi | Mạng treo thì `controlTask` vẫn ghi nhật ký được, không phải chờ. |
 | Mỗi biến gần như chỉ một task ghi | Ví dụ `weight` chỉ `sensorTask` ghi, nơi khác chỉ đọc. |
 
@@ -175,7 +187,7 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 | Quyết định | Vì sao |
 |---|---|
-| CHECK chờ 1 giây | Lúc rảnh đo thưa, phải chờ đo lại đủ 3 ô. |
+| CHECK chờ 1 giây | Chờ Nano gửi đủ số mới của 3 ô. |
 | Chỉ kiểm tra màu mẻ này có dùng | Hết xanh thì vẫn pha được cam. |
 | Kiểm tra **trước** khi bơm | Thiếu giữa chừng là hỏng cả mẻ. |
 | Trừ bì mỗi mẻ | Bỏ đi khối lượng khay và chút màu còn dính. |
@@ -196,15 +208,9 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 - **Nhấc khay giữa mẻ thì dừng:** bơm tiếp là đổ ra bàn.
 - **Nhấc khay lúc rảnh thì về IDLE:** coi như người dùng đã lấy màu đi.
 
-### Nút và LCD
+### Khác
 
-- **`justPressed` chỉ trả true một lần mỗi lần nhấn:** giữ nút không bị tính nhiều lần.
-- **`delay(50)` trong `loop()`:** bỏ qua hiện tượng nảy tiếp điểm.
-- **Nút Dừng do `controlTask` tự đọc mỗi 20 ms,** không đợi `loop()`.
-- **LCD không dấu:** bộ chữ của màn hình không có tiếng Việt.
-- **`%-20s`:** chèn dấu cách để xóa chữ cũ, không dùng `clear()` vì sẽ nháy. (◦)
-- **5 màu cài sẵn, mỗi mẻ 150 g:** mất mạng vẫn dùng được.
-- **Mã `l-...` cho mẻ bấm tại máy:** phân biệt với `w-...` từ web. Phần sau là số ngẫu nhiên, nên hai máy không trùng mã.
+- **Mã `l-...` trong lịch sử cũ:** mẻ bấm bằng nút ở bản máy trước. Nay mọi mẻ đều từ web, mã `w-...`.
 - **`millis() - start < duration`:** vẫn đúng khi bộ đếm quay về 0 sau khoảng 49 ngày.
 
 ---
@@ -220,19 +226,21 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 **1,2 g ở đâu ra?** PWM 100 cho 100/255 × 10 ≈ 3,9 g/giây. Dòng tắt dần với hằng số thời gian 0,3 giây. Lượng chảy thêm là 3,9 × 0,3 ≈ 1,2 g.
 
-**Vì sao kết quả thường thiếu 0,1–0,2 g?** Mô phỏng tính theo từng bước 50 ms, nên thực ra chỉ chảy thêm khoảng 0,98 g, hụt 0,22 g so với 1,2 g. Mặt khác, mỗi lần đọc cân cách nhau 50 ms, trong lúc đó chảy thêm tới 0,2 g. Cộng lại thì lệch từ khoảng −0,2 đến 0 g, khớp với bảng kiểm thử.
+**Vì sao kết quả thường dư 0,1–0,4 g?** Cân 0,1 giây mới có một số. Bơm chậm ra 3,9 g/giây, nên lúc ESP32 thấy đủ thì màu đã chảy thêm từ 0 đến 0,4 g. Phần tắt sớm 1,2 g bù được lượng chảy sau khi tắt, không bù được khoảng trễ này. Vì vậy mẻ đầu thường dư 0 đến 0,4 g, khớp với bảng kiểm thử. Các mẻ sau máy tự chỉnh về quanh 0.
 
-**Máy tự chỉnh số tắt sớm (`learnStopEarly`).** 1,2 g chỉ đúng với bơm giả lập. Sau mỗi mẻ, máy đo phần chảy thêm tính từ mốc định tắt (gồm cả phần dư do cân đọc trễ một nhịp) rồi dịch **nửa đường** tới số đó, để một mẻ bất thường không kéo lệch hẳn. Chỉ nhận trong khoảng 0,3–3 g và chỉ học khi bơm từ 15 g trở lên. Thử trên mô phỏng với bơm mạnh gấp 1,6: mẻ đầu dư 0,59–0,86 g, mẻ thứ sáu lệch không quá 0,16 g (sáu lần chạy, mỗi lần một khác vì thời điểm đọc cân khác nhau).
+**Máy tự chỉnh số tắt sớm (`learnStopEarly`).** 1,2 g chỉ đúng với bơm giả lập. Sau mỗi mẻ, máy đo phần chảy thêm tính từ mốc định tắt (gồm cả phần dư do cân đọc trễ một nhịp) rồi dịch **nửa đường** tới số đó, để một mẻ bất thường không kéo lệch hẳn. Chỉ nhận trong khoảng 0,3–3 g và chỉ học khi bơm từ 15 g trở lên. Thử trên mô phỏng với bơm mạnh gấp 1,6: mẻ đầu dư 1,34 g, từ mẻ thứ tư lệch không quá 0,35 g. Mỗi lần chạy một khác, vì ở mức bơm này riêng một nhịp cân đã là 0,6 g.
 
 **Vì sao đổi tốc độ ở 8 g?** Khi giảm từ nhanh sang chậm, dòng chưa giảm ngay, dư khoảng (10 − 3,9) × 0,3 ≈ 1,8 g. Chừa 8 g là dư chỗ để dòng ổn định. (◦)
 
 **Lượng nhỏ thì tắt sớm 60% số gam cần:** nếu cần 1 g mà tắt sớm 1,2 g thì bơm không chạy lần nào. Lượng nhỏ cũng chưa kịp chảy mạnh nên chảy thêm ít hơn.
 
-**Phát hiện nghẹt:** 3 giây mà cân không tăng quá 1 g. Bơm chậm nhất cũng ra 1 g trong chưa tới 1 giây, nên 3 giây không báo nhầm. Cân bị treo khi đang bơm thì cũng rơi vào lỗi này và bơm tắt.
+**Phát hiện nghẹt:** 3 giây mà cân không tăng quá 1 g. Bơm chậm nhất cũng ra 1 g trong chưa tới 1 giây, nên 3 giây không báo nhầm. **Đó là với bơm giả lập.** Bơm nhu động nhỏ thật có thể mất 2–3 giây mới ra 1 g ở tốc độ chậm, nên phải đo rồi chỉnh `SLOW_SPEED` và `NO_FLOW_MS`.
+
+**Bơm chạy quá lâu thì sao?** Không cần giới hạn riêng: cứ 3 giây phải tăng hơn 1 g, nên mẻ nào cũng phải kết thúc.
 
 **Vì sao không dùng PID?** Bơm chỉ thêm được, không rút lại được. Quan trọng là không vượt. PID có thể vượt rồi mới sửa, mà ở đây không sửa được.
 
-**Vì sao không bơm bù khi thiếu 0,2 g?** Bơm bù một lượng quá nhỏ dễ thành vượt. 0,2 g đã đủ tốt. (◦)
+**Vì sao không bơm bù khi thiếu vài phần mười gam?** Bơm bù một lượng quá nhỏ dễ thành vượt. (◦)
 
 ---
 
@@ -256,9 +264,8 @@ Mất điện thì chương trình không kịp làm gì. Vì vậy **vừa bắ
 | | Đang pha | Rảnh |
 |---|---|---|
 | CPU | 240 MHz | 80 MHz |
-| Đọc cân | 50 ms | 200 ms |
 | Gửi trạng thái | 0,5 giây | 5 giây |
-| Đèn LCD | bật | tắt sau 1 phút |
+| Mạch lái động cơ | thức | ngủ |
 
 - **80 MHz:** mức thấp nhất mà Wi-Fi còn chạy.
 - **Modem sleep:** Wi-Fi ngủ giữa các lần router phát tín hiệu, vẫn giữ kết nối.
@@ -360,7 +367,7 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 | Web kiểm tra trước (`findProblem`) rồi khóa nút, ghi lý do | Người dùng biết sớm. **ESP32 vẫn kiểm tra lại**, vì web có thể đang giữ số cũ. |
 | Một nút lớn, vừa Pha vừa Dừng | Đang pha thì chỉ cần Dừng, khỏi tìm. |
 | 8 giây không thấy máy chạy thì báo bấm lại | Lệnh có thể bị máy bỏ qua, không để người dùng chờ mãi. |
-| Bám theo telemetry, không tự đoán "đang pha" | Bấm từ nút trên máy thì web cũng chuyển theo. |
+| Bám theo telemetry, không tự đoán "đang pha" | Người khác bấm pha thì trang của mình cũng chuyển theo. |
 | Đĩa màu bằng Canvas | Tô từng điểm ảnh, vẽ một lần lúc mở trang. |
 | Biểu đồ bằng SVG | Nét đều, không vỡ khi phóng to. |
 | Tô nền biểu đồ theo màu đang bơm | Nhìn là biết đoạn nào bơm màu nào. |
@@ -377,7 +384,7 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 | Tên màu tối đa 16 ký tự | Vừa mảng 17 byte trên ESP32 (1 byte kết thúc chuỗi). |
 | Nhớ giờ bắt đầu trong `localStorage` | Tải lại trang giữa mẻ thì đồng hồ vẫn đúng. |
 | Mất kết nối, 2 giây sau tự nối lại | Không phải tải lại trang. |
-| Cỡ 30–300 g | Dưới 30 g thì 0,2 g sai số là đáng kể. 300 g chỉ cao khoảng 1,2 cm trong khay sâu 4 cm. (◦ với mức 300) |
+| Cỡ 30–300 g | Dưới 30 g thì vài phần mười gam sai số là đáng kể. 300 g chỉ cao khoảng 1,2 cm trong khay sâu 4 cm. (◦ với mức 300) |
 
 ---
 
@@ -405,10 +412,9 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 | Quyết định | Vì sao |
 |---|---|
 | Máy tự phát Wi-Fi, mở trang ở `192.168.4.1` | Không cần cáp, không cần sửa code. Điện thoại nào cũng làm được. |
-| Mật khẩu Wi-Fi đó ngẫu nhiên, hiện trên LCD | Phải đứng cạnh máy mới cài được. |
+| Mật khẩu Wi-Fi đó sinh ngẫu nhiên một lần, in trên nhãn dán ở máy | Phải đứng cạnh máy mới cài được. Mật khẩu chỉ in ra cáp USB, không gửi lên nhật ký web. |
 | Dán một **mã cài đặt** thay vì gõ từng ô | Có mã máy, khóa, địa chỉ và chứng chỉ CA, gõ tay thì chắc chắn sai. |
-| Chưa cài đặt vẫn pha được bằng nút | Mạng không phải là điều kiện để máy chạy. |
-| Vào lại bằng cách giữ nút Chọn màu lúc cắm điện | Đổi Wi-Fi mà không cần máy tính. |
+| Vào lại bằng cách giữ nút BOOT có sẵn trên board | Đổi Wi-Fi mà không cần máy tính. Chờ thả tay mới khởi động lại, vì bật lên mà BOOT bị giữ thì ESP32 có thể vào chế độ nạp code. |
 
 ### Cảnh báo (`alerts.go`)
 
@@ -420,14 +426,14 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 
 | Quyết định | Vì sao |
 |---|---|
-| Có thêm bản chạy trên máy tính ngoài Wokwi | Wokwi cần Internet, tab ẩn đi là chạy chậm. Bản trên máy tính chạy được nhiều máy cùng lúc, và chạy tự động trong test. |
+| Máy ảo chạy trên máy tính, đã bỏ Wokwi | Máy ảo chạy được nhiều máy cùng lúc và chạy tự động trong test. Bản Wokwi chỉ có một board theo mạch cũ. |
 | Biên dịch **đúng file `sketch.ino`** | Demo chính là firmware, không phải một bản viết lại. Mã cài đặt đưa vào y như máy thật. |
 | Giả lập thư viện cùng tên hàm | Firmware không biết mình đang chạy ở đâu. |
 | Nút "Nhấc khay, Đổ màu, Đặt lại" chỉ đổi **số cân** | Máy vẫn phải tự đọc cân mà nhận ra, giống thật. |
 | Dòng chảy giả lập tăng giảm dần | Để có hiện tượng chảy thêm, nếu không thì thuật toán tắt sớm không được thử. |
 
-**Chạy thật:** logic firmware, giao thức đọc HX711, MQTT, TLS, phân quyền, trang cài đặt, server, database, web.
-**Giả lập:** cân, cảm biến, bơm, động cơ, LCD, nút, xung nhịp, chia lõi và độ ưu tiên.
+**Chạy thật:** logic firmware ESP32, cách đọc và kiểm tra dòng số từ Nano, MQTT, TLS, phân quyền, trang cài đặt, server, database, web.
+**Giả lập:** Arduino Nano, cân, cảm biến, bơm, động cơ, xung nhịp, chia lõi và độ ưu tiên.
 
 ### Triển khai
 
@@ -445,13 +451,13 @@ Bị hỏi trúng thì nhận thẳng, rồi nói cách sửa. Tránh cãi.
 
 ### Từng là điểm yếu, nay đã sửa
 
-Báo cáo và slides viết trước khi sửa, nên thầy cô có thể vẫn hỏi. Phần lớn có test tự động (`simulation/server/*_test.go`). Riêng khe hở bấm nút đúng lúc web gửi lệnh quá nhỏ, nhóm chưa làm lỗi cũ xảy ra được, chỉ sửa theo lý thuyết.
+Báo cáo và slides viết trước khi sửa, nên thầy cô có thể vẫn hỏi. Phần lớn có test tự động (`simulation/server/*_test.go`). Riêng khe hở hai lệnh đến cùng lúc quá nhỏ, nhóm chưa làm lỗi cũ xảy ra được, chỉ sửa theo lý thuyết.
 
 | Trước đây | Bây giờ |
 |---|---|
 | Đứt dây cảm biến mức thì máy tưởng chai **đầy** | Ba lần không có sóng dội về thì báo hỏng, không pha màu đó |
 | Gọi thẳng API pha 1500 g thì **lọt** | Server và ESP32 đều chỉ nhận 30–300 g, tỉ lệ cộng lại bằng 100 |
-| Bấm nút đúng lúc web gửi lệnh thì có khe lọt cả hai | Kiểm tra và đặt `busy` trong cùng một khóa |
+| Hai lệnh đến đúng cùng lúc thì có khe lọt cả hai | Kiểm tra và đặt `busy` trong cùng một khóa |
 | Mạng treo thì `controlTask` có thể phải chờ nhật ký | Chép nhật ký ra rồi mới gửi |
 | Một trình duyệt chậm làm người khác chờ tới 2 giây | Mỗi trang một hàng đợi riêng |
 | Dò mật khẩu chỉ bị chậm lại 1 giây | Sai 5 lần thì khóa 15 phút |
@@ -467,22 +473,28 @@ Báo cáo và slides viết trước khi sửa, nên thầy cô có thể vẫn 
 Không, nếu kẻ khác cầm được board: flash chưa mã hóa, đọc bằng cáp USB là ra. Muốn chặn phải bật Flash Encryption, mà việc đó ghi eFuse, không quay lại được, nên nhóm không làm. Mất máy thì thu hồi khóa trên web.
 
 **Trang cài đặt của máy dùng HTTP?**
-Đúng. Đường truyền được Wi-Fi WPA2 của chính máy mã hóa, mật khẩu ngẫu nhiên và chỉ hiện trên LCD.
+Đúng. Đường truyền được Wi-Fi WPA2 của chính máy mã hóa, mật khẩu ngẫu nhiên, chỉ ghi trên nhãn dán ở máy.
 
 **Server hỏng thì sao?**
-Chỉ có một server. Hỏng thì không điều khiển từ xa được, nhưng máy vẫn pha bằng nút và giữ được 40 mẻ. Khôi phục từ bản sao lưu hằng ngày thì các máy tự nối lại, vì CA và khóa đều nằm trong database.
+Chỉ có một server. Hỏng thì không điều khiển từ xa được, máy chỉ pha nốt mẻ dở và giữ được 40 mẻ chưa gửi. Khôi phục từ bản sao lưu hằng ngày thì các máy tự nối lại, vì CA và khóa đều nằm trong database.
 
 **Chứng chỉ hết hạn thì sao?**
 CA có hạn 20 năm. ESP32 không kiểm tra ngày, để máy chạy được khi không có Internet để lấy giờ.
 
-**Nút Dừng có phải nút dừng khẩn cấp không?**
-Không. Nó do phần mềm đọc, ESP32 treo thì mất tác dụng. Máy thật nên có nút cắt thẳng nguồn động cơ.
+**Dừng khẩn cấp thế nào?**
+Bấm Dừng trên web. Mất mạng thì lệnh đó không tới, phải cắt điện adapter. Đây là điểm yếu thật, nên thêm nút cắt thẳng nguồn động cơ.
+
+**Tuột dây giữa hai board thì sao?**
+Quá 0,5 giây không có dòng đúng thì ESP32 tắt bơm, báo mất số cân. Có test cho cả tuột dây lẫn dây nhiễu.
+
+**Mất mạng có pha được không?**
+Pha nốt được mẻ đang làm. Không bắt đầu được mẻ mới, vì máy không có nút.
 
 **Chạy trên ESP32 thật chưa?**
-Firmware pha màu đã **biên dịch được** cho ESP32 thật nhưng **chưa nạp vào board**. Vì vậy TLS, trang cài đặt và hiệu chuẩn mới chạy trên máy ảo. Nhóm đã thử riêng một board thật (CPU, RAM, flash, quét Wi-Fi và Bluetooth) và nạp bài test bơm qua DRV8833, xem `phan-cung/REPORT.txt`. Bài test bơm mới xác nhận tín hiệu ra chân, chưa xác nhận bơm quay.
+Firmware pha màu đã **biên dịch được** cho ESP32 thật và Nano nhưng **chưa nạp vào board**. Mạch hai board mới có sơ đồ, chưa lắp. Vì vậy TLS, trang cài đặt và hiệu chuẩn mới chạy trên máy ảo. Nhóm đã thử riêng một board thật (CPU, RAM, flash, quét Wi-Fi và Bluetooth) và nạp bài test bơm qua DRV8833, xem `phan-cung/REPORT.txt`. Bài test bơm mới xác nhận tín hiệu ra chân, chưa xác nhận bơm quay.
 
 **0,2 g có tin được không?**
-Đó là sai số của thuật toán trên mô hình dòng chảy giả lập. Máy thật có nhiễu, rung, bọt khí nên sẽ lớn hơn. HX711 thật thường chỉ đo 10 lần/giây, mỗi lần cách 100 ms, nên riêng chỗ này đã lệch khoảng 0,4 g.
+Đó là sai số của thuật toán trên mô hình dòng chảy giả lập. Máy thật có nhiễu, rung, bọt khí nên sẽ lớn hơn. Máy ảo đã giả lập HX711 đo 10 lần/giây như thật, nên sai số lớn nhất là 0,44 g chứ không phải 0,2 g như bản trước.
 
 ---
 
@@ -500,7 +512,10 @@ Firmware pha màu đã **biên dịch được** cho ESP32 thật nhưng **chưa
 | `RESERVE_GRAM` | 50 g | Khoảng 6% chai |
 | `trayGram` ban đầu | 300 g | Khay của mô phỏng, máy thật đo khi hiệu chuẩn |
 | `TRAY_MIN_GRAM` / `TRAY_DIRTY_GRAM` | 100 / 3 g | Mục 5, Nhận biết khay |
-| `scalePerGram` ban đầu | 0,42 | Load cell 5 kg của Wokwi, máy thật đo khi hiệu chuẩn |
+| `scalePerGram` ban đầu | 1000 | Cỡ của load cell 2 kg với HX711, máy thật đo khi hiệu chuẩn |
+| `SCALE_LOST_MS` | 0,5 giây | Bằng 5 lần đo liền của Nano |
+| `DRIVER_FAULT_MS` | 0,3 giây | Dài hơn lúc động cơ khởi động. Máy thật phải thử. (◦) |
+| `HANG_MS` | 3 giây | Hạn của watchdog. (◦) |
 | `MAX_RESULTS` | 40 | Khoảng 4 KB flash |
-| Chu kỳ vòng điều khiển | 20 ms | Nhanh hơn chu kỳ đọc cân, bấm Dừng thấy tức thì |
+| Chu kỳ vòng điều khiển | 20 ms | Nhanh hơn chu kỳ đọc cân, lệnh Dừng có tác dụng ngay |
 | Gửi lại kết quả | 3 giây | Đủ cho server ghi và trả `ack` |
