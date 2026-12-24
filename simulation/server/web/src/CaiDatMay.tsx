@@ -29,7 +29,7 @@ export function MaCaiDat({ setup, onDone }: { setup: string; onDone(): void }) {
       <ol>
         <li>Cắm điện cho máy. Máy mới tự phát một Wi-Fi tên COLMIX-…, tên và mật khẩu ghi trên nhãn dán ở máy. Máy đã cài rồi thì giữ nút BOOT trên board ESP32 khoảng 4 giây rồi thả.</li>
         <li>Chép mã này sang điện thoại, vào Wi-Fi đó, mở http://192.168.4.1.</li>
-        <li>Nhập Wi-Fi của nơi đặt máy, dán mã rồi lưu. Khoảng một phút sau máy hiện Trực tuyến ở trang này.</li>
+        <li>Chọn Wi-Fi của nơi đặt máy, nhập mật khẩu, dán mã rồi lưu. Máy thử nối ngay, sai thì báo. Khoảng một phút sau máy hiện Trực tuyến ở trang này.</li>
       </ol>
       {(host === 'localhost' || host.startsWith('127.')) && (
         <p>Mã này ghi địa chỉ server là {host}, chỉ dùng được cho máy ảo. Với máy thật, đặt biến MQTT_HOST thành địa chỉ của server trong mạng rồi cấp mã mới.</p>
