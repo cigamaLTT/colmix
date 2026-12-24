@@ -1,0 +1,110 @@
+# Máy pha màu IoT – bản mô phỏng
+
+Máy tự pha màu từ 3 màu gốc xanh lơ (C), hồng (M), vàng (Y). Chọn màu trên web, ESP32 bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. ESP32 chạy mô phỏng trên Wokwi nên không cần phần cứng.
+
+| Dashboard | Mạch trên Wokwi |
+|---|---|
+| ![Dashboard](docs/dashboard.png) | ![Wokwi](docs/wokwi.png) |
+
+## Kiến trúc
+
+```
+Dashboard ─HTTP/WebSocket─ Server Go ─MQTT─ Broker ─MQTT qua Wi-Fi─ ESP32 (Wokwi)
+                              │                                       │ GPIO
+                            SQLite                    LED (bơm, khuấy), HC-SR04, HX711, LCD, nút
+```
+
+| Tầng | Thư mục | Ngôn ngữ |
+|---|---|---|
+| Cảm nhận | `wokwi/` | C++ (Arduino, FreeRTOS) |
+| Mạng | Wi-Fi, MQTT broker `broker.hivemq.com` | – |
+| Trung gian | `server/*.go` | Go, SQL (SQLite) |
+| Ứng dụng | `server/web/` | HTML, CSS, JavaScript |
+
+## Đọc code theo thứ tự nào
+
+1. `wokwi/sketch.ino`: đọc phần giới thiệu đầu file, rồi `runJob()` và `pumpColor()`. Đây là toàn bộ quy trình pha.
+2. `server/main.go`: đầu file có danh sách các file còn lại làm gì.
+3. `server/mqtt.go`: lệnh đi xuống và trạng thái đi lên như thế nào.
+4. `server/web/app.js`: `connect()` và `showStatus()`.
+
+## Chạy
+
+**1. Server** (cần [Go](https://go.dev/dl/)):
+
+```
+git clone https://github.com/cigamaLTT/may-pha-mau-iot.git
+cd may-pha-mau-iot/server
+go run .
+```
+
+Mở http://localhost:8080.
+
+**2. ESP32 trên Wokwi**
+
+1. Mở https://wokwi.com/projects/new/esp32
+2. Dán `wokwi/sketch.ino` vào tab `sketch.ino`, `wokwi/diagram.json` vào tab `diagram.json`.
+3. Bấm mũi tên cạnh tab `Library Manager`, chọn **Upload file(s)...**, chọn `wokwi/libraries.txt`.
+4. Bấm nút chạy màu xanh. Serial hiện `MQTT OK` là đã kết nối, dashboard chuyển sang "ESP32 trực tuyến".
+5. Đăng nhập Wokwi rồi bấm Save để có link nộp bài.
+
+Phải giữ tab Wokwi hiển thị, vì trình duyệt làm chậm tab chạy ngầm.
+
+## Kịch bản demo
+
+1. Chọn **Cam**, bấm **Pha màu**: kiểm tra mức → trừ bì → bơm M 45 g → bơm Y 105 g → khuấy → xong.
+2. Pha lại rồi bấm **Dừng** (trên web hoặc nút đỏ): mọi động cơ tắt.
+3. Bấm vào cảm biến Y, kéo khoảng cách lên 19 cm, pha lại: báo "Thiếu màu vàng", không bơm.
+4. Trả cảm biến về 5 cm, gạt công tắc "nghẹt ống", pha lại: sau khoảng 3 giây báo lỗi và tắt bơm.
+5. Pha bằng nút trên mạch (Chọn màu, Bắt đầu): mẻ vẫn hiện trong lịch sử trên web.
+
+## Topic MQTT
+
+Tiền tố `phamau-k7q2x9/01`. Đổi thì sửa cả `TOPIC` trong `sketch.ino` và biến môi trường `TOPIC` của server.
+
+| Topic | Hướng | QoS | Nội dung |
+|---|---|---|---|
+| `/cmd` | server → ESP32 | 1 | `{"commandId","action":"mix","label","c","m","y","totalGram"}` hoặc `{"action":"stop"}` hoặc `{"action":"ack","commandId"}` |
+| `/telemetry` | ESP32 → server | 0 | trạng thái, số gam, mức màu, mỗi 0,5 giây khi pha, 5 giây khi rảnh, và ngay khi đổi trạng thái |
+| `/result` | ESP32 → server | 0, gửi lại mỗi 3 giây đến khi có `ack` | kết quả khi mẻ kết thúc |
+| `/status` | ESP32 / broker | retained, Last Will QoS 1 | `online` / `offline` |
+
+## Khi mất mạng, mất điện
+
+- Đang pha mà mất mạng: ESP32 pha tiếp đến xong rồi tự kết nối lại.
+- Kết quả lưu trong flash (tối đa 20 mẻ) và gửi lại đến khi server xác nhận đã ghi database.
+- Mất điện giữa mẻ: có điện lại thì máy không tự bơm tiếp, lịch sử ghi "Mất điện giữa mẻ".
+- Lệnh gửi lúc ESP32 offline bị bỏ, để máy không tự bơm khi có mạng lại.
+
+## Tiết kiệm điện khi rảnh
+
+CPU 80 MHz thay vì 240, Wi-Fi modem sleep, đo và gửi thưa hơn, tắt đèn LCD sau 1 phút. Không dùng deep sleep vì máy phải luôn nhận được lệnh.
+
+## API
+
+`GET/POST /api/recipes`, `DELETE /api/recipes/{id}`, `GET /api/batches`, `POST /api/mix`, `POST /api/stop`, `GET /ws`
+
+## Biến môi trường của server
+
+`ADDR` (mặc định `localhost:8080`; dùng `:8080` để điện thoại cùng Wi-Fi mở được), `PASSWORD` (bật đăng nhập, tài khoản `admin`), `DB`, `TOPIC`, `MQTT_URL`, `MQTT_USER`, `MQTT_PASS`.
+
+## Chân ESP32
+
+| Thiết bị | GPIO |
+|---|---|
+| Bơm C / M / Y | 25 / 27 / 32 |
+| Động cơ khuấy | 33 |
+| HC-SR04 Trig C / M / Y | 16 / 17 / 18 |
+| HC-SR04 Echo C / M / Y | 34 / 35 / 36 |
+| Nút Chọn / Bắt đầu / Dừng | 13 / 14 / 4 |
+| LCD SDA / SCL | 21 / 22 |
+| HX711 DT / SCK | 19 / 23 |
+| Công tắc giả lập nghẹt ống | 39 |
+
+## Khác với máy thật (nên ghi trong báo cáo)
+
+- LED thay cho DRV8833, bơm và động cơ khuấy.
+- Cân = số đọc HX711 (kéo tay trên Wokwi) + lượng màu giả lập trong `simulatedPaint()`, vì cân của Wokwi không tự tăng khi bơm chạy. Máy thật bỏ phần giả lập và hiệu chuẩn lại `HX711_PER_GRAM`.
+- Mức màu lấy từ cảm biến kéo tay nên không tự giảm khi bơm.
+- Echo của HC-SR04 thật là 5 V, phải qua cầu phân áp xuống 3,3 V.
+- Broker công cộng không có mật khẩu, ai biết topic cũng gửi lệnh được. Máy thật nên dùng broker riêng có tài khoản và TLS; server đã hỗ trợ qua `MQTT_URL=ssl://...`, còn firmware cần đổi sang `WiFiClientSecure`.

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Máy pha màu</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Máy pha màu</h1>
+        <div id="online">○ Đang kết nối…</div>
+      </header>
+
+      <section>
+        <h2>Chọn màu</h2>
+        <div id="recipes"></div>
+        <label
+          >Xanh lơ (C) <input type="range" id="c" max="100" value="0" /><output class="num"></output
+        ></label>
+        <label
+          >Hồng (M) <input type="range" id="m" max="100" value="30" /><output class="num"></output
+        ></label>
+        <label
+          >Vàng (Y) <input type="range" id="y" max="100" value="70" /><output class="num"></output
+        ></label>
+        <div id="swatch"></div>
+        <small>Màu xem trước chỉ là ước lượng.</small>
+        <label style="grid-template-columns: 90px 1fr"
+          >Tổng (gam) <input type="number" id="total" value="150" min="30" max="300"
+        /></label>
+        <label style="grid-template-columns: 90px 1fr"
+          >Tên màu <input type="text" id="name" value="Cam" maxlength="16"
+        /></label>
+        <div class="row">
+          <button class="go" id="mix">Pha màu</button><button class="stop" id="stop">Dừng</button>
+        </div>
+        <button id="save" style="width: 100%; margin-top: 8px">Lưu công thức</button>
+      </section>
+
+      <section>
+        <h2>Mẻ đang pha <span class="muted" id="label"></span></h2>
+        <div id="state">Chờ dữ liệu</div>
+        <div id="error"></div>
+        <div id="progress"></div>
+        <div id="chartBox">
+          <small>Khối lượng trong khay (gam) theo thời gian (giây)</small><svg id="chart"></svg>
+          <div id="tip"></div>
+        </div>
+      </section>
+
+      <section class="wide">
+        <h2>Mức màu trong ngăn chứa</h2>
+        <div id="levels"></div>
+      </section>
+
+      <section class="wide">
+        <h2>Lịch sử pha</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Màu</th>
+                <th>Kết quả</th>
+                <th class="num">C (g)</th>
+                <th class="num">M (g)</th>
+                <th class="num">Y (g)</th>
+              </tr>
+            </thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
