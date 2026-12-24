@@ -673,25 +673,71 @@ char setupWifi[16];       // tên mạng máy phát ra
 char setupPass[12];
 WebServer setupSite(80);
 
-const char SETUP_PAGE[] = R"(<!doctype html><html lang="vi"><meta charset="utf-8">
+// Bấm Lưu thì máy thử nối Wi-Fi ngay, nối được mới lưu: máy không có màn hình để báo sai mật khẩu.
+// Lúc thử, sóng của máy có thể đổi kênh làm điện thoại rớt mạng vài giây, nên không bắt trình duyệt đứng chờ
+// một câu trả lời, mà hiện trang "đang thử" rồi tự hỏi lại đến khi có kết quả.
+enum SetupStep { ASKING, TRYING, SAVED };
+SetupStep setupStep = ASKING;
+String setupMessage;       // lỗi hoặc kết quả, hiện trên trang
+String setupJson;          // mã cài đặt đã ghép Wi-Fi, đang chờ thử
+String wifiOptions;        // các Wi-Fi quét được, dạng thẻ <option>
+bool resultSeen = false;   // người dùng đã thấy trang kết quả
+
+const char PAGE_START[] = R"(<!doctype html><html lang="vi"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Cài đặt COLMIX</title>
 <style>body{font:17px system-ui;max-width:420px;margin:24px auto;padding:0 16px;color:#24332c}
-label{display:block;margin:16px 0 4px}input,textarea,button{font:inherit;width:100%%;box-sizing:border-box;padding:11px;
-border:1px solid #b9c2b6;border-radius:10px}button{margin-top:20px;background:#476a58;color:#fff;border:0}</style>
-<h1>Cài đặt COLMIX</h1><p role="alert"><b>%s</b></p><form method="post">
-<label for="w">Tên Wi-Fi (loại 2,4 GHz)</label><input id="w" name="wifi" maxlength="32" required autocapitalize="none">
-<label for="p">Mật khẩu Wi-Fi</label><input id="p" name="pass" maxlength="63" autocapitalize="none">
-<label for="c">Mã cài đặt%s</label><textarea id="c" name="code" rows="6" %s></textarea>
-<button>Lưu</button></form></html>)";
+label{display:block;margin:16px 0 4px}input,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:11px;
+border:1px solid #b9c2b6;border-radius:10px}button{margin-top:20px;background:#476a58;color:#fff;border:0}
+.row{display:flex;gap:10px;align-items:start}.row input{width:22px;height:22px;flex:none}</style>
+<h1>Cài đặt COLMIX</h1>)";
 
-void sendSetupPage(const char *message) {
-  static char page[2000];
-  // Đã có mã rồi thì được để trống, để chỉ đổi Wi-Fi
-  snprintf(page, sizeof(page), SETUP_PAGE, message, hasSetup() ? " (để trống nếu chỉ đổi Wi-Fi)" : "", hasSetup() ? "" : "required");
-  setupSite.send(200, "text/html; charset=utf-8", page);
+// Trang tự hỏi lại mỗi 2 giây. Rớt mạng thì fetch lỗi, bỏ qua và hỏi tiếp.
+const char WAIT_PAGE[] = R"(<p role="status"><b>Đang thử nối Wi-Fi, chờ khoảng 20 giây.</b></p>
+<p>Điện thoại rớt khỏi Wi-Fi của máy thì nối lại vào đó, rồi mở lại http://192.168.4.1.</p>
+<script>setInterval(()=>fetch('/xong').then(r=>r.text()).then(t=>{if(t==='1')location.replace('/')}).catch(()=>{}),2000)</script></html>)";
+
+// Tên Wi-Fi xung quanh do người lạ đặt, có thể chứa mã HTML.
+String escapeHtml(const char *text) {
+  String safe;
+  for (const char *c = text; *c; c++) {
+    if (*c == '&') safe += "&amp;";
+    else if (*c == '<') safe += "&lt;";
+    else if (*c == '>') safe += "&gt;";
+    else if (*c == '"') safe += "&quot;";
+    else safe += *c;
+  }
+  return safe;
 }
 
-// Ghép Wi-Fi vào mã cài đặt rồi lưu cả vào flash. Trả về lý do không lưu được, hoặc chuỗi rỗng.
+void sendSetupPage(const char *wifi) {
+  String page = PAGE_START;
+  if (setupStep == TRYING) {
+    page += WAIT_PAGE;
+  } else if (setupStep == SAVED) {
+    page += "<p role=\"status\"><b>";
+    page += setupMessage;
+    page += "</b></p></html>";
+    resultSeen = true;
+  } else {
+    // Đã có mã rồi thì được để trống, để chỉ đổi Wi-Fi
+    page += "<p role=\"alert\"><b>";
+    page += setupMessage;
+    page += "</b></p><form method=\"post\"><label for=\"w\">Tên Wi-Fi (loại 2,4 GHz), chọn hoặc gõ</label>"
+            "<input id=\"w\" name=\"wifi\" list=\"l\" maxlength=\"32\" required autocapitalize=\"none\" autocomplete=\"off\" value=\"";
+    page += escapeHtml(wifi);
+    page += "\"><datalist id=\"l\">";
+    page += wifiOptions;
+    page += "</datalist><label for=\"p\">Mật khẩu Wi-Fi</label>"
+            "<input id=\"p\" name=\"pass\" maxlength=\"63\" autocapitalize=\"none\" autocomplete=\"off\"><label for=\"c\">Mã cài đặt";
+    page += hasSetup() ? " (để trống nếu chỉ đổi Wi-Fi)</label><textarea id=\"c\" name=\"code\" rows=\"6\"></textarea>"
+                       : "</label><textarea id=\"c\" name=\"code\" rows=\"6\" required></textarea>";
+    page += "<label class=\"row\"><input type=\"checkbox\" name=\"skip\" value=\"1\"><span>Lưu luôn, không thử nối. "
+            "Dùng khi máy sẽ đặt ở nơi khác.</span></label><button>Lưu</button></form></html>";
+  }
+  setupSite.send(200, "text/html; charset=utf-8", page.c_str());
+}
+
+// Ghép Wi-Fi vào mã cài đặt, để ở setupJson, chưa lưu. Trả về lý do không được, hoặc chuỗi rỗng.
 const char *joinSetup(const char *wifi, const char *pass, const char *code) {
   size_t length = strlen(pass);
   if (wifi[0] == '\0') return "Chưa nhập tên Wi-Fi.";
@@ -701,15 +747,80 @@ const char *joinSetup(const char *wifi, const char *pass, const char *code) {
   if (deserializeJson(doc, code[0] == '\0' ? old.c_str() : code)) return "Mã cài đặt không đúng, hãy chép lại cả đoạn.";
   doc["wifi"] = wifi;
   doc["wifiPass"] = pass;
-  if (measureJson(doc) >= sizeof(setupText)) return "Mã cài đặt quá dài.";
-  serializeJson(doc, setupText, sizeof(setupText));
-  return saveSetup(setupText) ? "" : "Mã cài đặt thiếu thông tin, hãy chép lại cả đoạn.";
+  static char joined[sizeof(setupText)];
+  if (measureJson(doc) >= sizeof(joined)) return "Mã cài đặt quá dài.";
+  serializeJson(doc, joined, sizeof(joined));
+  static Setup checked;  // static vì 1,4 KB là quá nhiều cho ngăn xếp
+  if (!parseSetup(joined, checked)) return "Mã cài đặt thiếu thông tin, hãy chép lại cả đoạn.";
+  setupJson = joined;
+  return "";
+}
+
+void finishSetup(const char *message) {
+  if (saveSetup(setupJson.c_str())) {
+    setupMessage = message;
+    setupStep = SAVED;
+  } else {
+    setupMessage = "Không ghi được vào bộ nhớ của máy, hãy thử lại.";
+    setupStep = ASKING;
+  }
+}
+
+// Phục vụ trang web trong lúc chờ. Dừng sớm khi điều kiện đúng.
+template <class Condition>
+bool serveUntil(uint32_t duration, Condition done) {
+  uint32_t start = millis();
+  while (millis() - start < duration) {
+    if (done()) return true;
+    setupSite.handleClient();
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+  return done();
+}
+
+void trySetup() {
+  static Setup trial;
+  parseSetup(setupJson.c_str(), trial);
+  serveUntil(1000, [] { return false; });  // để trình duyệt nhận xong trang "đang thử" trước khi sóng đổi kênh
+  logLine("Đang thử nối Wi-Fi");
+  WiFi.begin(trial.wifiName, trial.wifiPass);
+  if (!serveUntil(20000, [] { return WiFi.status() == WL_CONNECTED; })) {
+    bool notFound = WiFi.status() == WL_NO_SSID_AVAIL;
+    WiFi.disconnect();
+    logLine("Thử Wi-Fi không được, chưa lưu");
+    setupMessage = notFound ? "Không thấy Wi-Fi tên này. Kiểm tra tên, và Wi-Fi phải là loại 2,4 GHz."
+                            : "Không nối được Wi-Fi. Kiểm tra lại mật khẩu, hoặc đưa máy lại gần router.";
+    setupStep = ASKING;
+    return;
+  }
+  // Server tắt không phải là lỗi của Wi-Fi, nên vẫn lưu, chỉ nhắc
+  static WiFiClientSecure probe;
+  probe.setCACert(trial.ca);
+  probe.setHandshakeTimeout(10);
+  bool reached = probe.connect(trial.host, trial.port);
+  probe.stop();
+  logLine(reached ? "Đã thử: nối được Wi-Fi và server" : "Đã thử: nối được Wi-Fi, chưa tới được server");
+  finishSetup(reached ? "Đã lưu. Wi-Fi và server đều nối được. Khoảng một phút nữa máy hiện Trực tuyến trên web."
+                      : "Đã lưu, Wi-Fi nối được nhưng chưa tới được server. Kiểm tra server đang chạy và cùng mạng. Máy sẽ tự thử lại.");
+}
+
+// Quét một lần lúc mở trang. Quét lại khi có người đang dùng thì họ bị rớt mạng.
+void scanWifi() {
+  int count = WiFi.scanNetworks();
+  wifiOptions = "";
+  for (int i = 0; i < count && i < 20; i++) {
+    String name = WiFi.SSID(i);
+    if (name.length() == 0) continue;  // mạng ẩn tên
+    String option = "<option value=\"";
+    option += escapeHtml(name.c_str());
+    option += "\">";
+    if (strstr(wifiOptions.c_str(), option.c_str()) == nullptr) wifiOptions += option;  // một mạng có thể có nhiều trạm phát
+  }
 }
 
 // Chạy thay cho phần MQTT đến khi cài đặt xong thì khởi động lại.
 void runSetupSite() {
-  static bool saved = false;
-  WiFi.mode(WIFI_AP);  // bật sóng trước: số ngẫu nhiên của ESP32 lấy từ nhiễu của sóng
+  WiFi.mode(WIFI_AP_STA);  // vừa phát Wi-Fi riêng, vừa thử nối Wi-Fi nhà được. Bật sóng rồi số ngẫu nhiên mới tốt
   strlcpy(setupWifi, setupFlash.getString("apName", "").c_str(), sizeof(setupWifi));
   strlcpy(setupPass, setupFlash.getString("apPass", "").c_str(), sizeof(setupPass));
   if (setupWifi[0] == '\0' || setupPass[0] == '\0') {  // lần bật đầu tiên
@@ -718,24 +829,35 @@ void runSetupSite() {
     setupFlash.putString("apName", setupWifi);
     setupFlash.putString("apPass", setupPass);
   }
+  scanWifi();
   WiFi.softAP(setupWifi, setupPass);
+
+  setupSite.on("/", HTTP_GET, [] { sendSetupPage(""); });
+  setupSite.on("/xong", HTTP_GET, [] { setupSite.send(200, "text/plain", setupStep == TRYING ? "0" : "1"); });
+  setupSite.on("/", HTTP_POST, [] {
+    String wifi = setupSite.arg("wifi");
+    if (setupStep == ASKING) {
+      setupMessage = joinSetup(wifi.c_str(), setupSite.arg("pass").c_str(), setupSite.arg("code").c_str());
+      if (setupMessage.length() == 0) {
+        if (setupSite.arg("skip") == "1") finishSetup("Đã lưu, chưa thử nối. Mang máy tới nơi đặt rồi xem máy có Trực tuyến trên web không.");
+        else setupStep = TRYING;
+      }
+    }
+    sendSetupPage(wifi.c_str());
+  });
+  setupSite.begin();
   logLine("Trang cài đặt đang mở, tên Wi-Fi và mật khẩu ghi trên nhãn của máy");
   // Chỉ in ra cáp USB, không qua logLine: nhật ký được gửi lên web
   Serial.printf("Ghi lên nhãn: Wi-Fi %s, mật khẩu %s\n", setupWifi, setupPass);
 
-  setupSite.on("/", HTTP_GET, [] { sendSetupPage(""); });
-  setupSite.on("/", HTTP_POST, [] {
-    const char *error = joinSetup(setupSite.arg("wifi").c_str(), setupSite.arg("pass").c_str(), setupSite.arg("code").c_str());
-    if (error[0] != '\0') return sendSetupPage(error);
-    setupSite.send(200, "text/plain; charset=utf-8", "Đã lưu. Máy đang khởi động lại, chờ khoảng một phút rồi xem máy đã Trực tuyến trên web chưa.");
-    saved = true;
-  });
-  setupSite.begin();
-  while (!saved || busy) {  // đang pha dở thì chờ xong mẻ mới khởi động lại
+  while (setupStep != SAVED) {
+    if (setupStep == TRYING) trySetup();
     setupSite.handleClient();
     vTaskDelay(pdMS_TO_TICKS(10));
   }
-  vTaskDelay(pdMS_TO_TICKS(1000));  // cho trình duyệt nhận xong câu trả lời
+  serveUntil(60000, [] { return resultSeen; });  // chờ người dùng thấy kết quả rồi mới tắt trang
+  serveUntil(2000, [] { return false; });        // cho trình duyệt nhận xong
+  while (busy) vTaskDelay(pdMS_TO_TICKS(100));
   ESP.restart();
 }
 
