@@ -36,7 +36,7 @@ Mở http://localhost:8080. Lần chạy đầu, mật khẩu của `admin` hi�
 | [bao-cao/](bao-cao/) | Báo cáo (LaTeX và PDF) |
 | [slides/](slides/) | Slide và kịch bản thuyết trình; `ban-ngan/` là bản ngắn |
 | [vo-may/](vo-may/) | Vỏ máy bằng bìa carton: bản vẽ FreeCAD, mẫu cắt A4, hướng dẫn ghép, mô hình 3D |
-| [phan-cung/](phan-cung/) | Kiểm tra board ESP32 thật và bơm qua DRV8833; kết quả ở `REPORT.txt`. `mach/` là sơ đồ mạch, bản nháp chưa lắp |
+| [phan-cung/](phan-cung/) | Kiểm tra board ESP32 thật và bơm qua DRV8833; kết quả ở `REPORT.txt`. `mach/` là sơ đồ mạch, bản nháp chưa lắp. Vừa ráp xong thì làm theo [tests/thu_mach/](phan-cung/tests/thu_mach/) |
 | [ban-3-lo-dang-co/](ban-3-lo-dang-co/) | Bản cũ của mô phỏng và slide, dùng ba lọ màu xanh trời, màu da, xanh cây |
 | [.github/workflows/](.github/workflows/) | Test tự động mỗi khi đẩy code lên GitHub |
 | [scripts/](scripts/) | `publish_doc.sh`: đưa trang giải thích code lên server |

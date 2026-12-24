@@ -2,9 +2,10 @@
 # make esp32-cai   cài bộ biên dịch cho ESP32 và Nano vào .arduino/ (khoảng 7 GB, chỉ cần một lần)
 # make esp32       biên dịch firmware cho ESP32 thật, không nạp vào board
 # make nano        biên dịch firmware cho Arduino Nano, không nạp vào board
+# make thu-mach    biên dịch bài thử lúc vừa ráp mạch, không nạp vào board
 
 may-ao: may-ao/build/may-ao
-.PHONY: may-ao esp32 nano esp32-cai
+.PHONY: may-ao esp32 nano thu-mach esp32-cai
 
 may-ao/build/may-ao: may-ao/main.cpp $(wildcard may-ao/phan-cung-gia/* esp32/*.ino esp32/*.h) Makefile
 	mkdir -p may-ao/build
@@ -43,3 +44,7 @@ esp32: $(KHO)/arduino-cli.yaml
 
 nano: $(KHO)/arduino-cli.yaml
 	$(CLI) compile --fqbn arduino:avr:nano --warnings default --build-path $(KHO)/build-nano nano
+
+# Bài thử lúc vừa ráp mạch, xem phan-cung/tests/thu_mach/README.md
+thu-mach: $(KHO)/arduino-cli.yaml
+	$(CLI) compile --fqbn esp32:esp32:esp32 --warnings default --build-path $(KHO)/build-thu-mach ../phan-cung/tests/thu_mach
