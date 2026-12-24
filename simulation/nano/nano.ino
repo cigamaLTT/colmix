@@ -13,8 +13,8 @@
 */
 const int HX711_DATA = 2;
 const int HX711_CLOCK = 3;
-const int TRIG_PIN[3] = {4, 6, 8};
-const int ECHO_PIN[3] = {5, 7, 9};
+const int TRIG_PIN[3] = {5, 7, 9};
+const int ECHO_PIN[3] = {4, 6, 8};
 const long BAUD = 38400;
 
 // HX711 gửi số đo 24 bit qua 2 dây: mỗi xung clock lấy ra 1 bit, bit cao trước.
