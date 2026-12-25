@@ -11,6 +11,7 @@
 volatile int pinv[64];       // mức điện của từng chân
 float cm[3] = {5, 5, 5};     // khoảng cách ba cảm biến siêu âm đo được
 bool wifiUp = true;
+bool wifiHang = false;
 std::string screen[4];       // bốn dòng LCD
 SerialT Serial;
 WiFiT WiFi;
@@ -27,7 +28,7 @@ void drainBottles() {
     float seconds = (millis() - last) / 1000.0;
     last = millis();
     for (int i = 0; i < 3; i++) {
-      if (pinv[CLOG_SWITCH] || cm[i] >= 20) continue;
+      if (pinv[CLOG_SWITCH] || cm[i] >= 20 || cm[i] == 0) continue;
       cm[i] += pinv[PUMP_PIN[i]] / 255.0 * 10 * seconds * CM_PER_GRAM;
     }
   }
@@ -37,7 +38,9 @@ const char *HELP =
     "\nGõ lệnh rồi Enter:\n"
     "  nghet 1     ống bị nghẹt        nghet 0     hết nghẹt\n"
     "  vang 19     vàng gần cạn        vang 5      vàng gần đầy (cũng có: xanh, hong)\n"
+    "  vang 0      đứt dây cảm biến ngăn vàng\n"
     "  wifi 0      rút mạng            wifi 1      có mạng lại\n"
+    "  treo 1      mạng treo           treo 0      hết treo\n"
     "  nut 13      bấm nút Chọn màu    nut 14      nút Bắt đầu      nut 4   nút Dừng\n";
 
 int main() {
@@ -67,6 +70,7 @@ int main() {
     else if (name == "hong") cm[1] = value;
     else if (name == "vang") cm[2] = value;
     else if (name == "wifi") wifiUp = value;
+    else if (name == "treo") wifiHang = value;
     else if (name == "nut") {
       pinv[(int)value] = LOW;
       delay(200);

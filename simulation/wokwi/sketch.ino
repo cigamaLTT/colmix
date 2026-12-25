@@ -95,7 +95,8 @@ volatile float weight = 0;             // số cân đang đọc được
 volatile float emptyWeight = 0;        // số cân lúc trừ bì
 volatile bool simTrayAway = false;     // chỉ có trong mô phỏng: khay đang được nhấc ra
 volatile bool simTrayPoured = false;   // chỉ có trong mô phỏng: vừa đổ màu trong khay đi
-volatile int level[3] = {0, 0, 0};     // mức màu còn lại, %
+const int SENSOR_BROKEN = -1;
+volatile int level[3] = {0, 0, 0};     // mức màu còn lại, %, hoặc SENSOR_BROKEN
 int pumpSpeed[3] = {0, 0, 0};
 
 QueueHandle_t commandQueue;  // chuyển lệnh sang controlTask
@@ -280,11 +281,20 @@ float readScale(float seconds) {
 }
 
 // Mức màu còn lại (%). Cảm biến ở trên nhìn xuống: 3 cm là đầy, 20 cm là cạn.
+// Đứt dây thì không có sóng dội về và pulseIn trả 0. Nếu cứ thế mà tính thì ra 0 cm, tức là "đầy".
 int readLevel(int color) {
+  static int failures[3] = {0, 0, 0};
   digitalWrite(TRIG_PIN[color], HIGH);
   delayMicroseconds(10);
   digitalWrite(TRIG_PIN[color], LOW);
-  float cm = pulseIn(ECHO_PIN[color], HIGH, 30000) / 58.0;
+  uint32_t echo = pulseIn(ECHO_PIN[color], HIGH, 30000);
+  if (echo == 0) {
+    failures[color]++;
+    // Lỡ một hai lần là chuyện thường, giữ số cũ. Ba lần liền mới coi là hỏng
+    return failures[color] < 3 ? level[color] : SENSOR_BROKEN;
+  }
+  failures[color] = 0;
+  float cm = echo / 58.0;
   int percent = (20 - cm) / 17 * 100;
   return constrain(percent, 0, 100);
 }
@@ -334,6 +344,7 @@ void sensorTask(void *) {
 
 const char *const PUMP_STATE[3] = {"PUMP_C", "PUMP_M", "PUMP_Y"};
 const char *const LOW_ERROR[3] = {"Thieu xanh lo", "Thieu mau hong", "Thieu mau vang"};
+const char *const SENSOR_ERROR[3] = {"Loi cam bien C", "Loi cam bien M", "Loi cam bien Y"};
 const char *PAINT_NAME[3] = {"xanh lơ", "hồng", "vàng"};
 
 void setPump(int color, int speed) {
@@ -370,6 +381,10 @@ bool checkLevels() {
   if (!waitMs(1000)) return false;  // lúc rảnh đo thưa, nên chờ đo lại đủ 3 ô
   for (int i = 0; i < 3; i++) {
     if (job.target[i] == 0) continue;  // mẻ này không dùng màu này
+    if (level[i] == SENSOR_BROKEN) {
+      errorText = SENSOR_ERROR[i];
+      return false;
+    }
     float available = level[i] * GRAM_PER_PERCENT;
     if (available < job.target[i] + RESERVE_GRAM) {
       errorText = LOW_ERROR[i];
@@ -610,12 +625,16 @@ void sendOldestResult() {
   sendJson("result", doc);
 }
 
-// Gửi các dòng nhật ký đang chờ.
+// Gửi các dòng nhật ký đang chờ. Chép ra rồi mở khóa, xong mới gửi: mạng có thể treo vài giây,
+// trong lúc đó controlTask vẫn phải ghi nhật ký được mà không phải chờ.
 void sendLogs() {
+  static char copy[MAX_LOGS][120];  // static vì 2 KB là quá nhiều cho ngăn xếp
   xSemaphoreTake(logLock, portMAX_DELAY);
-  for (int i = 0; i < logCount; i++) mqtt.publish(topicOf("log").c_str(), logs[i]);
+  int count = logCount;
+  memcpy(copy, logs, sizeof(logs[0]) * count);
   logCount = 0;
   xSemaphoreGive(logLock);
+  for (int i = 0; i < count; i++) mqtt.publish(topicOf("log").c_str(), copy[i]);
 }
 
 void connectMqtt() {
@@ -705,7 +724,12 @@ void updateLcd() {
   snprintf(text, sizeof(text), "C%.0f M%.0f Y%.0f g", pumped[0], pumped[1], pumped[2]);
   printLine(2, text);
 
-  snprintf(text, sizeof(text), "Muc %d/%d/%d%%", level[0], level[1], level[2]);
+  char percent[3][8];
+  for (int i = 0; i < 3; i++) {
+    if (level[i] == SENSOR_BROKEN) strlcpy(percent[i], "LOI", sizeof(percent[i]));
+    else snprintf(percent[i], sizeof(percent[i]), "%d", level[i]);
+  }
+  snprintf(text, sizeof(text), "Muc %s/%s/%s%%", percent[0], percent[1], percent[2]);
   printLine(3, text);
 }
 
@@ -739,7 +763,8 @@ void setup() {
   setCpuFrequencyMhz(CPU_IDLE_MHZ);
 
   // Đo mức màu ngay, để tin đầu tiên gửi lên web đã có số đúng
-  for (int i = 0; i < 3; i++) level[i] = readLevel(i);
+  // Đo ba lượt vì phải ba lần không có sóng mới kết luận là cảm biến hỏng
+  for (int i = 0; i < 9; i++) level[i % 3] = readLevel(i % 3);
 
   loadSetup();
   loadResults();

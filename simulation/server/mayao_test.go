@@ -216,3 +216,33 @@ func TestDungNgaySauLenhPha(t *testing.T) {
 		t.Errorf("mẻ phải dừng trước khi bơm: %+v", got)
 	}
 }
+
+// Đứt dây cảm biến mức: trước đây máy hiểu là chai đầy.
+func TestDutDayCamBien(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.waitLog("khay trống")
+	d.do("vang 0")
+	time.Sleep(2 * time.Second) // bằng 10 giây của máy, đủ đo ba lượt
+	d.mix("co-vang", 0, 30, 70, 30)
+	if got := d.batch("co-vang"); got.State != "ERROR" || got.Error != "Loi cam bien Y" || got.Gram != [3]float64{} {
+		t.Errorf("phải báo lỗi cảm biến và chưa bơm gì: %+v", got)
+	}
+	d.mix("khong-vang", 60, 40, 0, 30) // mẻ không dùng ngăn đó thì vẫn pha được
+	if got := d.batch("khong-vang"); got.State != "DONE" {
+		t.Errorf("mẻ không dùng vàng: %+v", got)
+	}
+}
+
+// Mạng treo giữa mẻ (gửi không được mà cũng không báo lỗi): máy vẫn pha xong và tắt đúng lúc.
+// Trước đây task mạng giữ khóa nhật ký trong lúc gửi, nên controlTask bị kẹt theo.
+func TestMangTreoVanPhaXong(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.mix("w-1", 0, 100, 0, 30)
+	d.waitLog("GPIO27 BẬT")
+	d.do("treo 1")
+	d.waitLog("Tắt hết động cơ. w-1 DONE")
+	d.do("treo 0")
+	if got := d.batch("w-1"); got.State != "DONE" {
+		t.Errorf("sau khi hết treo: %+v", got)
+	}
+}

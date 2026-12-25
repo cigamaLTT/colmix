@@ -34,6 +34,9 @@ const ERRORS = {
   'Thieu xanh lo': 'Thiếu xanh lơ',
   'Thieu mau hong': 'Thiếu hồng',
   'Thieu mau vang': 'Thiếu vàng',
+  'Loi cam bien C': 'Cảm biến mức ngăn xanh lơ bị hỏng hoặc đứt dây',
+  'Loi cam bien M': 'Cảm biến mức ngăn hồng bị hỏng hoặc đứt dây',
+  'Loi cam bien Y': 'Cảm biến mức ngăn vàng bị hỏng hoặc đứt dây',
   'Nghet ong/het mau': 'Nghẹt ống hoặc hết màu',
   'Khay bi nhac ra': 'Khay bị nhấc ra',
   'Dang pha me khac': 'đang pha mẻ khác',
@@ -390,6 +393,7 @@ function findProblem() {
   if (!(gram >= 30 && gram <= 300)) return 'Nhập số gam từ 30 đến 300.';
   const recipe = recipeOf(color);
   for (let i = 0; i < 3; i++) {
+    if (recipe[i] > 0 && status?.level[i] === -1) return `Cảm biến mức ngăn ${NAMES[i].toLowerCase()} bị hỏng hoặc đứt dây.`;
     const need = (gram * recipe[i]) / 100;
     const available = Math.max(0, (status?.level[i] ?? 100) * GRAM_PER_PERCENT - RESERVE_GRAM);
     if (need > available) {
@@ -458,7 +462,7 @@ function renderJob() {
       ERRORS[status.error] +
       (isClog
         ? '. Kiểm tra ống và bình rồi pha lại.'
-        : status.error === 'Khay bi nhac ra'
+        : status.error === 'Khay bi nhac ra' || status.error.startsWith('Loi cam bien')
           ? '. Máy đã tắt bơm.'
           : '. Châm thêm rồi pha lại.');
   }
@@ -523,7 +527,7 @@ function renderMetrics() {
   $('mPumped').textContent = total ? `${oneDigit(pumped)} g` : '–';
   $('mBar').style.setProperty('--done', total ? Math.min(1, pumped / total) : 0);
   levelBars.forEach(({ value, bar }, i) => {
-    value.data = status ? `${status.level[i]}%` : '–';
+    value.data = !status ? '–' : status.level[i] === -1 ? 'Lỗi' : `${status.level[i]}%`;
     bar.style.setProperty('--done', (status?.level[i] ?? 0) / 100);
   });
 }
@@ -566,9 +570,10 @@ function renderMachine() {
   $('scale').textContent =
     'Cân: ' +
     (goal.trayAway ? 'chưa có khay' : status.tray === 'DIRTY' ? `khay có ${oneDigit(paintInTray)} g màu` : 'khay trống');
-  $('levels').textContent = 'Mức màu: ' + NAMES.map((name, i) => `${name.toLowerCase()} ${status.level[i]}%`).join(' · ');
+  $('levels').textContent =
+    'Mức màu: ' + NAMES.map((name, i) => `${name.toLowerCase()} ${status.level[i] === -1 ? 'lỗi cảm biến' : status.level[i] + '%'}`).join(' · ');
   // Cảm biến mô phỏng chỉnh bằng tay nên không tự tụt. Hình trừ thêm phần đã bơm của mẻ này.
-  goal.level = status.level;
+  goal.level = status.level.map((percent) => Math.max(0, percent));
 
   // Cùng nội dung với LCD thật
   const name = isMixing() ? status.label : removeAccents(color.name ?? CUSTOM);
@@ -576,7 +581,7 @@ function renderMachine() {
     `${name.slice(0, 11).padEnd(11)} ${online ? 'ONLINE' : 'OFFLINE'}`,
     status.tray === 'MISSING' ? 'Chua dat khay' : status.error || (status.tray === 'DIRTY' && !isMixing() ? 'Khay con mau' : status.state),
     `C${gram[0].toFixed(0)} M${gram[1].toFixed(0)} Y${gram[2].toFixed(0)} g`,
-    `Muc ${status.level.join('/')}%`,
+    `Muc ${status.level.map((percent) => (percent === -1 ? 'LOI' : percent)).join('/')}%`,
   ]);
 }
 
