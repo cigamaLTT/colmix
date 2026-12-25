@@ -58,7 +58,10 @@ func newVirtualDevice(t *testing.T, f *Fleet, name string) *virtualDevice {
 func (d *virtualDevice) powerOn(env ...string) {
 	d.t.Helper()
 	d.process = exec.Command("../may-ao/build/may-ao")
-	d.process.Env = append(os.Environ(), "NVS="+d.flash, "SETUP="+d.setup, "TOC_DO=5")
+	d.process.Env = append(os.Environ(), "NVS="+d.flash, "TOC_DO=5")
+	if d.setup != "" {
+		d.process.Env = append(d.process.Env, "SETUP="+d.setup)
+	}
 	d.process.Env = append(d.process.Env, env...)
 	log, _ := os.OpenFile(filepath.Join(d.flash, "nhat-ky.txt"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	d.process.Stdout = log
