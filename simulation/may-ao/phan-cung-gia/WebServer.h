@@ -25,7 +25,7 @@ struct WebServer {
     door = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     int yes = 1;
     setsockopt(door, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
-    sockaddr_in here{AF_INET, htons(atoi(port)), {htonl(INADDR_LOOPBACK)}};
+    sockaddr_in here{AF_INET, htons(atoi(port)), {htonl(INADDR_ANY)}};
     if (bind(door, (sockaddr*)&here, sizeof(here)) || listen(door, 4)) perror("trang cài đặt");
   }
 

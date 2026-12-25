@@ -19,9 +19,11 @@ package main
 import (
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 )
 
@@ -32,21 +34,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// server them-may "Tên máy": thêm một máy rồi in mã cài đặt ra, dùng trong chay.sh
-	if len(os.Args) == 3 && os.Args[1] == "them-may" {
-		id, key, err := store.addDevice(os.Args[2])
-		if err != nil {
-			log.Fatal(err)
-		}
-		setup, err := store.setupCode(id, key)
-		if err != nil {
-			log.Fatal(err)
-		}
-		fmt.Println(setup)
-		return
-	}
-
-	// server mat-khau admin: đặt lại mật khẩu khi quên
+	// colmix mat-khau admin: đặt lại mật khẩu khi quên
 	if len(os.Args) == 3 && os.Args[1] == "mat-khau" {
 		if err := resetPassword(store, os.Args[2]); err != nil {
 			log.Fatal(err)
@@ -54,6 +42,12 @@ func main() {
 		return
 	}
 	if err := firstAdmin(store); err != nil {
+		log.Fatal(err)
+	}
+
+	// Bản mô phỏng: có sẵn vài máy ảo để dùng ngay, xem compose.yaml
+	count, _ := strconv.Atoi(env("MAY_AO", "0"))
+	if err := addVirtualDevices(store, count, "/may-ao"); err != nil {
 		log.Fatal(err)
 	}
 
@@ -67,7 +61,8 @@ func main() {
 	go store.backupDaily(env("BACKUP_DIR", filepath.Join(filepath.Dir(database), "sao-luu")))
 
 	addr := env("ADDR", "localhost:8080")
-	log.Printf("mở http://%s", addr)
+	_, port, _ := net.SplitHostPort(addr)
+	log.Printf("mở http://localhost:%s", port)
 	server := &http.Server{Addr: addr, Handler: newAPI(store, hub, fleet), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }
@@ -84,6 +79,32 @@ func firstAdmin(store *Store) error {
 		return err
 	}
 	fmt.Printf("\n  Tài khoản đầu tiên: admin / %s   (đăng nhập xong phải đổi mật khẩu)\n\n", password)
+	return nil
+}
+
+// addVirtualDevices thêm các máy ảo vào database và để mã cài đặt của máy thứ i vào folder/i/cai-dat.json.
+// Máy nào đã có thư mục thì bỏ qua, nên lần chạy sau không thêm nữa.
+func addVirtualDevices(store *Store, count int, folder string) error {
+	for i := range count {
+		own := filepath.Join(folder, strconv.Itoa(i+1))
+		if _, err := os.Stat(own); err == nil {
+			continue
+		}
+		id, key, err := store.addDevice(fmt.Sprintf("Máy ảo %d", i+1))
+		if err != nil {
+			return err
+		}
+		setup, err := store.setupCode(id, key)
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(own, 0o700); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(own, "cai-dat.json"), []byte(setup), 0o600); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
