@@ -472,7 +472,8 @@ bool checkLevels() {
   return true;
 }
 
-// Màu chảy thêm bao nhiêu sau khi tắt bơm là do bơm, ống và độ đặc của màu, nên đo được sau mỗi mẻ.
+// Màu chảy thêm bao nhiêu sau mốc định tắt là do bơm, ống và độ đặc của màu, nên đo được sau mỗi mẻ.
+// Tính từ mốc định tắt chứ không từ số cân lúc tắt, vì cân đọc trễ một nhịp nên bơm luôn tắt hơi muộn.
 // Mỗi lần chỉ dịch nửa đường tới số vừa đo, để một mẻ bất thường không kéo lệch hẳn.
 void learnStopEarly(int color, float target, float overrun) {
   // Lượng nhỏ thì bơm chưa chảy đều; âm hoặc quá lớn là do cân rung hay có người chạm vào
@@ -517,12 +518,11 @@ bool pumpColor(int color) {
   }
 
   setPump(color, 0);
-  float atStop = pumped[color];
   state = "SETTLE";
   bool ok = waitMs(SETTLE_MS);
   if (!trayMissing()) pumped[color] = weight - startWeight;  // tính cả phần chảy thêm
   logLine("GPIO%d TẮT: cân được %.1f g %s", PUMP_PIN[color], (float)pumped[color], PAINT_NAME[color]);
-  if (ok) learnStopEarly(color, target, pumped[color] - atStop);
+  if (ok) learnStopEarly(color, target, pumped[color] - (target - stopEarly));
   return ok;
 }
 
