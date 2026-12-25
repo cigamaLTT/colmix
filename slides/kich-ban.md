@@ -15,7 +15,7 @@
 
 ## Lượt 1: LONG (slide 1–9)
 
-**Bìa.** Em chào thầy và các bạn. Nhóm em xin trình bày bài tập lớn: máy pha màu IoT, bản mô phỏng. **[→]**
+**Bìa.** Em chào thầy và các bạn. Nhóm em xin trình bày bài tập lớn: COLMIX, máy pha màu IoT, bản mô phỏng. **[→]**
 
 **1. Phân công (mỗi người một câu).**
 - **Long:** Em là Long, làm phần mạng: Wi-Fi, MQTT, xử lý mất mạng và tiết kiệm điện.
@@ -104,7 +104,7 @@ Tiếp theo bạn Trung trình bày server và demo. **[→]**
 | Chỉ khung **MQTT gửi đi** | Đây là lệnh server vừa gửi xuống ESP32. |
 | Chỉ khung **ESP32 console** | ESP32 nhận lệnh, trừ bì, rồi bật bơm hồng. |
 | Chỉ khung **MQTT nhận về** | Số gam ESP32 gửi về liên tục. |
-| Chỉ dòng **Mức màu** | Cảm biến siêu âm thấy mức hồng và vàng tụt xuống. |
+| Chỉ thẻ **Mức màu** | Cảm biến siêu âm thấy mức hồng và vàng tụt xuống. |
 | Đợi **Hoàn thành**, kéo xuống Lịch sử | Pha xong, kết quả đã được lưu lại. |
 
 **Còn thời gian thì pha thêm mẻ nữa:** bấm Nhấc khay, Đổ màu đi, Đặt khay lại, rồi Pha 30 g. Nói: "Máy tự đọc cân nên biết khay đã trống, lúc đó mới cho pha tiếp."
