@@ -12,7 +12,7 @@ import (
 // Hub giữ danh sách các trang web đang mở và gửi dữ liệu trực tiếp tới từng trang.
 type Hub struct {
 	mu      sync.Mutex
-	clients map[*websocket.Conn]*client
+	clients map[*client]bool
 	last    map[string]map[string]Event // mã máy -> status, telemetry mới nhất, cho trang vừa mở
 	logs    map[string][]Event          // 100 dòng gần nhất của mỗi khung nhật ký, mỗi máy
 }
@@ -21,6 +21,30 @@ type Hub struct {
 type client struct {
 	user   User   // ai đang mở, lấy lúc nối vào. Quyền đổi thì server ngắt để trang nối lại
 	device string // đang xem máy nào, rỗng là mọi máy
+	conn   *websocket.Conn
+	queue  chan Event // tin chờ gửi. Mỗi trang một hàng riêng, nên trang chậm không cản trang khác
+}
+
+const queueSize = 512 // đủ cho nhật ký cũ gửi lúc mở trang (tối đa khoảng 300 dòng) và vài phút tin mới
+
+// push xếp một tin vào hàng, không bao giờ đứng chờ. Hàng đầy tức là trang quá chậm:
+// ngắt, trang tự nối lại sau 2 giây và nhận trạng thái mới nhất.
+func (c *client) push(e Event) {
+	select {
+	case c.queue <- e:
+	default:
+		c.conn.Close()
+	}
+}
+
+// writeLoop là nơi duy nhất gửi dữ liệu cho trang này.
+func (c *client) writeLoop() {
+	for event := range c.queue {
+		c.conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+		if c.conn.WriteJSON(event) != nil {
+			c.conn.Close()
+		}
+	}
 }
 
 // Event là một tin gửi lên web. Type: status, telemetry, reply, result, log (nhật ký ESP32)
@@ -33,7 +57,7 @@ type Event struct {
 
 func newHub() *Hub {
 	return &Hub{
-		clients: map[*websocket.Conn]*client{},
+		clients: map[*client]bool{},
 		last:    map[string]map[string]Event{},
 		logs:    map[string][]Event{},
 	}
@@ -83,14 +107,9 @@ func (h *Hub) send(device, kind string, data any) {
 }
 
 func (h *Hub) broadcast(event Event) {
-	for conn, client := range h.clients {
-		if !client.wants(event) {
-			continue
-		}
-		conn.SetWriteDeadline(time.Now().Add(2 * time.Second))
-		if err := conn.WriteJSON(event); err != nil {
-			conn.Close()
-			delete(h.clients, conn)
+	for client := range h.clients {
+		if client.wants(event) {
+			client.push(event)
 		}
 	}
 }
@@ -113,23 +132,23 @@ func (h *Hub) connect(w http.ResponseWriter, r *http.Request, whoIs func() (User
 		h.mu.Unlock()
 		return
 	}
-	page := &client{user, r.URL.Query().Get("may")}
-	conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+	page := &client{user, r.URL.Query().Get("may"), conn, make(chan Event, queueSize)}
+	go page.writeLoop()
 	for _, events := range h.last {
 		for _, event := range events {
 			if page.wants(event) {
-				conn.WriteJSON(event)
+				page.push(event)
 			}
 		}
 	}
 	for _, events := range h.logs {
 		for _, event := range events {
 			if page.wants(event) {
-				conn.WriteJSON(event)
+				page.push(event)
 			}
 		}
 	}
-	h.clients[conn] = page
+	h.clients[page] = true
 	h.mu.Unlock()
 
 	timer := time.AfterFunc(time.Until(expires), func() { conn.Close() }) // hết phiên thì ngắt
@@ -141,7 +160,8 @@ func (h *Hub) connect(w http.ResponseWriter, r *http.Request, whoIs func() (User
 	}
 
 	h.mu.Lock()
-	delete(h.clients, conn)
+	delete(h.clients, page)
+	close(page.queue) // writeLoop thoát. Giữ khóa nên không ai còn xếp tin vào hàng đã đóng
 	h.mu.Unlock()
 }
 
@@ -149,10 +169,9 @@ func (h *Hub) connect(w http.ResponseWriter, r *http.Request, whoIs func() (User
 func (h *Hub) kick(user int64) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	for conn, client := range h.clients {
+	for client := range h.clients {
 		if client.user.ID == user {
-			conn.Close()
-			delete(h.clients, conn)
+			client.conn.Close() // connect thấy bị ngắt thì tự dọn
 		}
 	}
 }
