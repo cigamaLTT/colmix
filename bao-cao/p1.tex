@@ -2,7 +2,7 @@
 \section{Bài toán}
 Khi pha màu bằng tay, người pha ước lượng bằng mắt nên khó ra đúng một màu hai lần. Muốn lặp lại được thì phải biết chính xác lượng từng màu gốc. Máy trong bài này giải quyết bằng cách \textbf{cân}: mỗi màu được mô tả bằng một tỉ lệ, tỉ lệ nhân với khối lượng mẻ ra số gam, và máy bơm đến khi cân đủ số gam đó.
 
-Ví dụ, màu cam có tỉ lệ 0\% xanh trời, 30\% hồng, 70\% vàng. Pha 150 g cam cần 45 g hồng và 105 g vàng.
+Ba màu gốc là C, M, Y (cyan, magenta, yellow), tức xanh lơ, hồng, vàng. Ví dụ, màu cam có tỉ lệ 0\% xanh lơ, 30\% hồng, 70\% vàng. Pha 150 g cam cần 45 g hồng và 105 g vàng.
 
 \section{Vì sao đây là bài toán IoT}
 \begin{itemize}
@@ -125,19 +125,19 @@ Mô phỏng & Wokwi; phần cứng giả lập bằng C++ & chạy firmware khi 
 \end{scope}\end{tikzpicture}\end{minipage}\hfill
 \begin{minipage}{0.5\textwidth}\small
 \begin{tabular}{@{}cL{3.1cm}L{3.5cm}@{}}\toprule & Bộ phận & Vai trò\\ \midrule
-1 & 3 HC-SR04 & đo mức màu còn lại\\2 & 3 chai màu & xanh trời, hồng, vàng\\3 & 3 bơm nhu động & hút màu xuống khay\\4 & Khay, load cell, HX711 & cân màu, nhận biết khay\\5 & Động cơ khuấy & trộn đều màu\\6 & LCD 20$\times$4 & hiện trạng thái tại chỗ\\7 & 3 nút bấm & chọn màu, bắt đầu, dừng\\8 & ESP32 & điều khiển, nối Wi-Fi\\ \bottomrule\end{tabular}\end{minipage}
+1 & 3 HC-SR04 & đo mức màu còn lại\\2 & 3 chai màu & xanh lơ, hồng, vàng\\3 & 3 bơm nhu động & hút màu xuống khay\\4 & Khay, load cell, HX711 & cân màu, nhận biết khay\\5 & Động cơ khuấy & trộn đều màu\\6 & LCD 20$\times$4 & hiện trạng thái tại chỗ\\7 & 3 nút bấm & chọn màu, bắt đầu, dừng\\8 & ESP32 & điều khiển, nối Wi-Fi\\ \bottomrule\end{tabular}\end{minipage}
 \caption{Mô hình máy và các bộ phận}\end{figure}
 
 \begin{figure}[H]\centering\includegraphics[width=0.72\textwidth]{hinh/mach.png}
-\caption{Sơ đồ nối dây trên Wokwi. Bốn đèn LED thay cho ba bơm và động cơ khuấy. Ảnh chụp ở bản đầu, khi ba màu còn ký hiệu C, M, Y; bản hiện tại đổi thành T, H, V, chân cắm không đổi.}\end{figure}
+\caption{Sơ đồ nối dây trên Wokwi. Bốn đèn LED thay cho ba bơm và động cơ khuấy. C, M, Y là ba màu xanh lơ, hồng, vàng.}\end{figure}
 
 \begin{table}[H]\centering\caption{Chân ESP32}
 \begin{tabular}{@{}L{5.4cm}L{3.2cm}L{6.4cm}@{}}
 \toprule Thiết bị & GPIO & Kiểu tín hiệu\\ \midrule
-Bơm xanh trời / hồng / vàng & 25 / 27 / 32 & ngõ ra PWM\\
+Bơm xanh lơ / hồng / vàng & 25 / 27 / 32 & ngõ ra PWM\\
 Động cơ khuấy & 33 & ngõ ra bật/tắt\\
-HC-SR04 Trig (T / H / V) & 16 / 17 / 18 & ngõ ra xung\\
-HC-SR04 Echo (T / H / V) & 34 / 35 / 36 & ngõ vào, đo độ dài xung\\
+HC-SR04 Trig (C / M / Y) & 16 / 17 / 18 & ngõ ra xung\\
+HC-SR04 Echo (C / M / Y) & 34 / 35 / 36 & ngõ vào, đo độ dài xung\\
 HX711 DT / SCK & 19 / 23 & đọc nối tiếp 24 bit\\
 LCD SDA / SCL & 21 / 22 & I2C, địa chỉ 0x27\\
 Nút Chọn / Bắt đầu / Dừng & 13 / 14 / 4 & ngõ vào có điện trở kéo lên\\

@@ -70,8 +70,8 @@ LCD 20$\times$4 hiện 4 dòng, mỗi dòng 20 ký tự. \textbf{I2C} là chuẩ
 
 \begin{tabular}{@{}cL{4.4cm}L{8.5cm}@{}}\toprule Dòng & Ví dụ & Ý nghĩa\\ \midrule
 1 & \code{Cam        ONLINE} & tên màu, trạng thái kết nối MQTT\\
-2 & \code{PUMP_V} & trạng thái máy hoặc thông báo lỗi\\
-3 & \code{T0 H30 V28 g} & số gam đã bơm của từng màu\\
+2 & \code{PUMP_Y} & trạng thái máy hoặc thông báo lỗi\\
+3 & \code{C0 M30 Y28 g} & số gam đã bơm của từng màu\\
 4 & \texttt{Muc 88/84/84\%} & mức còn lại của ba chai\\ \bottomrule\end{tabular}\par\vspace{8pt}
 
 Chữ trên LCD không dấu vì bộ ký tự có sẵn của loại màn hình này không có chữ tiếng Việt.
@@ -150,7 +150,7 @@ ESP32 kết nối với phiên sạch (clean session), nên lệnh gửi lúc n�
 \subsection{Nội dung các tin}
 Lệnh pha:
 \begin{ma}
-{"commandId":"web-1a2aa802f07","action":"mix","label":"Cam","t":0,"h":30,"v":70,"totalGram":100}
+{"commandId":"web-1a2aa802f07","action":"mix","label":"Cam","c":0,"m":30,"y":70,"totalGram":100}
 \end{ma}
 Dừng và xác nhận:
 \begin{ma}
@@ -161,7 +161,7 @@ Trạng thái (telemetry):
 \begin{ma}
 {"commandId":"web-1a2aa815e1f","label":"Cam","state":"IDLE","error":"","tray":"CLEAN","trayGram":0,"weight":0,"gram":[0,0,0],"target":[0,30,70],"level":[88,80,70]}
 \end{ma}
-\code{t}, \code{h}, \code{v} là phần trăm xanh trời, hồng, vàng. Các mảng ba số luôn theo thứ tự này. \code{tray} là \code{MISSING} (không có khay), \code{DIRTY} (khay còn màu) hoặc \code{CLEAN} (khay trống).
+\code{c}, \code{m}, \code{y} là phần trăm xanh lơ, hồng, vàng. Các mảng ba số luôn theo thứ tự này. \code{tray} là \code{MISSING} (không có khay), \code{DIRTY} (khay còn màu) hoặc \code{CLEAN} (khay trống).
 
 \section{MQTT broker của nhóm}
 Broker viết bằng Go trên thư viện \textbf{mochi-mqtt}, chỉ 45 dòng. Nhóm dùng broker riêng thay cho broker công cộng vì ba lý do: đặt được tài khoản, phân quyền được theo topic, và chạy được khi không có Internet. Phần phân quyền được trình bày ở Chương 9.
@@ -196,7 +196,7 @@ Toàn bộ firmware nằm trong \code{wokwi/sketch.ino}, 722 dòng kể cả ch�
 
 \section{Quy trình một mẻ}
 \begin{figure}[H]\centering\begin{tikzpicture}
-\foreach \k/\x/\t/\cc in {a/0/{Kiểm tra\\CHECK}/black!55,b/2.35/{Trừ bì\\TARE}/black!55,c/4.7/{Bơm T\\PUMP\_T}/pc,d/7.05/{Bơm H\\PUMP\_H}/pm,e/9.4/{Bơm V\\PUMP\_V}/py,f/11.75/{Khuấy\\STIR}/black!55,g/14.0/{Xong\\DONE}/hust}\node[n=\cc,minimum width=1.75cm,inner sep=3pt](\k) at (\x,0){\t};
+\foreach \k/\x/\t/\cc in {a/0/{Kiểm tra\\CHECK}/black!55,b/2.35/{Trừ bì\\TARE}/black!55,c/4.7/{Bơm C\\PUMP\_C}/pc,d/7.05/{Bơm M\\PUMP\_M}/pm,e/9.4/{Bơm Y\\PUMP\_Y}/py,f/11.75/{Khuấy\\STIR}/black!55,g/14.0/{Xong\\DONE}/hust}\node[n=\cc,minimum width=1.75cm,inner sep=3pt](\k) at (\x,0){\t};
 \foreach \p/\q in {a/b,b/c,c/d,d/e,e/f,f/g}\draw[m](\p)--(\q);
 \node[n=hust,fill=hust!7,minimum width=13.6cm](x) at (5.9,-2){Tắt hết động cơ, trạng thái ERROR hoặc STOPPED};
 \foreach \k in {a,c,d,e,f}\draw[m=black!50,dashed](\k.south)--(\k.south|-x.north);
@@ -205,7 +205,7 @@ Toàn bộ firmware nằm trong \code{wokwi/sketch.ino}, 722 dòng kể cả ch�
 \begin{longtable}{@{}L{2.2cm}L{12.8cm}@{}}\toprule Bước & Máy làm gì\\ \midrule\endhead
 CHECK & Chờ 1 giây để đo lại đủ ba chai. Mỗi màu cần dùng phải còn ít nhất số gam cần cộng 50 g dự trữ, để ống không hút phải không khí. Thiếu thì báo lỗi.\\
 TARE & Chờ 1 giây, ghi số cân hiện tại.\\
-PUMP\_T, H, V & Bơm từng màu đến khi đủ gam. Màu có tỉ lệ 0 thì bỏ qua.\\
+PUMP\_C, M, Y & Bơm từng màu đến khi đủ gam. Màu có tỉ lệ 0 thì bỏ qua.\\
 SETTLE & Sau mỗi màu, chờ 2 giây cho màu chảy hết và cân đứng yên, rồi ghi số gam thực tế.\\
 STIR & Khuấy 15 giây. Khuấy sau cùng vì rung làm cân đọc sai.\\
 DONE & Tắt động cơ, lưu kết quả.\\ \bottomrule\end{longtable}

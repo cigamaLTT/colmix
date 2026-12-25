@@ -1,5 +1,5 @@
 % Hình minh họa phần trộn màu, dùng chung cho slides và báo cáo.
-\definecolor{cam}{HTML}{F18A44}
+\definecolor{cam}{HTML}{F58A3F}
 \definecolor{chuy}{HTML}{6B6B6B}
 \input{\thumucmau dai-mau.tex}
 \foreach \x/\c in {400/6A1B9A,420/5E22B5,440/3F35D0,460/1F5BE0,480/0A8FDC,500/00A890,520/18AE3A,540/55BB1C,560/98C60E,580/E0C800,600/F59A00,620/F06010,640/E23418,660/CC1F1C,680/B0181A,700/961418}{\xglobal\definecolor{song\x}{HTML}{\c}}
@@ -15,23 +15,23 @@
 % #1 rộng, #2 cao
 \newcommand{\hinhbalo}[2]{\begin{tikzpicture}\begin{axis}[pho, width=#1, height=#2]
   \caucvong
-  \addplot[duong, pc] table[x=nm, y=t] {\thumucmau tron-mau.dat};
-  \addplot[duong, pm] table[x=nm, y=h] {\thumucmau tron-mau.dat};
-  \addplot[duong, py!88!black] table[x=nm, y=v] {\thumucmau tron-mau.dat};
-  \node[font=\scriptsize\bfseries, text=pc, anchor=south] at (axis cs:437,0.44) {xanh trời};
-  \node[font=\scriptsize\bfseries, text=pm, anchor=north west] at (axis cs:618,0.60) {hồng};
-  \node[font=\scriptsize\bfseries, text=py!60!black, anchor=south] at (axis cs:555,0.86) {vàng};
+  \addplot[duong, pc] table[x=nm, y=c] {\thumucmau tron-mau.dat};
+  \addplot[duong, pm] table[x=nm, y=m] {\thumucmau tron-mau.dat};
+  \addplot[duong, py!88!black] table[x=nm, y=y] {\thumucmau tron-mau.dat};
+  \node[font=\scriptsize\bfseries, text=pc, anchor=south] at (axis cs:437,0.56) {xanh lơ};
+  \node[font=\scriptsize\bfseries, text=pm, anchor=north west] at (axis cs:618,0.62) {hồng};
+  \node[font=\scriptsize\bfseries, text=py!60!black, anchor=south] at (axis cs:548,0.86) {vàng};
 \end{axis}\end{tikzpicture}}
 \newcommand{\hinhracam}[2]{\begin{tikzpicture}\begin{axis}[pho, width=#1, height=#2]
   \caucvong
   \draw[black!45, dashed] (axis cs:500,0) -- (axis cs:500,0.92);
-  \addplot[duong, pm] table[x=nm, y=h] {\thumucmau tron-mau.dat};
-  \addplot[duong, py!88!black] table[x=nm, y=v] {\thumucmau tron-mau.dat};
+  \addplot[duong, pm] table[x=nm, y=m] {\thumucmau tron-mau.dat};
+  \addplot[duong, py!88!black] table[x=nm, y=y] {\thumucmau tron-mau.dat};
   \addplot[duong, cam, line width=3pt] table[x=nm, y=cam] {\thumucmau tron-mau.dat};
-  \fill[cam, draw=white, line width=0.8pt] (axis cs:500,0.197) circle[radius=3pt];
+  \fill[cam, draw=white, line width=0.8pt] (axis cs:500,0.2) circle[radius=3pt];
   \node[font=\scriptsize, text=chuy, anchor=south] at (axis cs:500,0.92) {500 nm};
-  \node[font=\scriptsize\bfseries, text=py!60!black, anchor=south] at (axis cs:555,0.86) {vàng};
-  \node[font=\scriptsize\bfseries, text=pm, anchor=north west] at (axis cs:618,0.60) {hồng};
+  \node[font=\scriptsize\bfseries, text=py!60!black, anchor=south] at (axis cs:548,0.86) {vàng};
+  \node[font=\scriptsize\bfseries, text=pm, anchor=north west] at (axis cs:618,0.62) {hồng};
   \node[font=\scriptsize\bfseries, text=cam!85!black, anchor=east] at (axis cs:581,0.53) {cam};
 \end{axis}\end{tikzpicture}}
 % Đóng góp của từng bước sóng vào một kênh. #1 rộng, #2 cao, #3 cột dữ liệu, #4 màu, #5 tiêu đề
