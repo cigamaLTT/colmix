@@ -27,6 +27,7 @@ const char *const FIRMWARE = "2.0";
 
 #include <stdarg.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <LiquidCrystal_I2C.h>
@@ -123,7 +124,7 @@ int pumpSpeed[3] = {0, 0, 0};
 
 QueueHandle_t commandQueue;  // chuyển lệnh sang controlTask
 SemaphoreHandle_t jobLock;   // giữ khi xem và đặt "busy"
-WiFiClient wifiClient;
+WiFiClientSecure wifiClient;  // mã hóa TLS, và chỉ nối tới server có chứng chỉ do CA của ta ký
 PubSubClient mqtt(wifiClient);
 LiquidCrystal_I2C lcd(0x27, 20, 4);
 Preferences flash;       // các mẻ chưa gửi được
@@ -159,7 +160,7 @@ Setup config = {};
 
 bool hasSetup() { return config.id[0] != '\0'; }
 
-// Đọc "mã cài đặt" (một đoạn JSON lấy từ web). Thiếu mã máy, khóa hay địa chỉ thì không nhận.
+// Đọc "mã cài đặt" (một đoạn JSON lấy từ web). Thiếu một thứ thì không nhận.
 bool parseSetup(const char *json, Setup &out) {
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;
@@ -169,8 +170,9 @@ bool parseSetup(const char *json, Setup &out) {
   strlcpy(out.host, doc["host"] | "", sizeof(out.host));
   strlcpy(out.id, doc["id"] | "", sizeof(out.id));
   strlcpy(out.key, doc["key"] | "", sizeof(out.key));
+  strlcpy(out.ca, doc["ca"] | "", sizeof(out.ca));
   out.port = doc["port"] | 0;
-  return out.host[0] && out.port > 0 && out.id[0] && out.key[0];
+  return out.host[0] && out.port > 0 && out.id[0] && out.key[0] && out.ca[0];
 }
 
 // Kiểm tra rồi mới ghi, nên dán nhầm thì cài đặt cũ vẫn còn. Khởi động lại máy để dùng.
@@ -823,6 +825,10 @@ void connectMqtt() {
   String status = topicOf("status");
   bool ok = mqtt.connect(config.id, config.id, config.key, status.c_str(), 1, true, "offline");
   if (!ok) {
+    // -2 là không tới được server, hoặc chứng chỉ không đúng. 5 là sai khóa, hoặc máy đã bị thu hồi
+    static int lastError = 0;
+    if (mqtt.state() != lastError) logLine("Chưa nối được server, mã lỗi %d", mqtt.state());
+    lastError = mqtt.state();
     vTaskDelay(pdMS_TO_TICKS(2000));  // chờ rồi vòng sau thử lại
     return;
   }
@@ -843,6 +849,8 @@ void mqttTask(void *) {
   WiFi.setAutoReconnect(true);
   WiFi.setSleep(true);  // Wi-Fi chợp mắt giữa các lần nhận sóng để đỡ tốn điện
   configTime(0, 0, "pool.ntp.org");
+  wifiClient.setCACert(config.ca);
+  wifiClient.setHandshakeTimeout(10);  // giây
   mqtt.setServer(config.host, config.port);
   mqtt.setCallback(onMessage);
   mqtt.setBufferSize(768);
@@ -964,7 +972,7 @@ void setup() {
   // Tham số: hàm, tên, bộ nhớ, -, độ ưu tiên, -, lõi CPU
   xTaskCreatePinnedToCore(controlTask, "control", 4096, NULL, 3, NULL, 1);
   xTaskCreatePinnedToCore(sensorTask, "sensor", 4096, NULL, 2, NULL, 1);
-  xTaskCreatePinnedToCore(mqttTask, "mqtt", 8192, NULL, 1, NULL, 0);
+  xTaskCreatePinnedToCore(mqttTask, "mqtt", 12288, NULL, 1, NULL, 0);
 }
 
 void loop() {
