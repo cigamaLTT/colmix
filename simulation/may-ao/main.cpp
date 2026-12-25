@@ -1,6 +1,7 @@
 // ESP32 ảo: chạy đúng file wokwi/sketch.ino trên máy tính. Mỗi tiến trình là một máy.
 //   NVS=thư mục    nơi giữ "flash" của máy này
 //   SETUP=...      mã cài đặt lấy từ web, chỉ cần đưa một lần, sau đó đã nằm trong flash
+//   TRANG_CAI_DAT=8104   chưa có mã thì mở trang cài đặt của máy ở cổng này
 // Chân cắm, cảm biến, LCD, Wi-Fi và FreeRTOS được giả lập trong thư mục phan-cung-gia.
 #include <iostream>
 #include <sstream>
@@ -56,8 +57,10 @@ int main() {
       return 1;
     }
   }
+  if (getenv("GIU_NUT")) pinv[13] = LOW;   // giữ nút Chọn màu lúc cắm điện, để vào trang cài đặt
   if (getenv("MAT_MANG")) wifiUp = false;  // bật máy lên khi đang mất mạng
   setup();
+  pinv[13] = HIGH;
   std::thread([] {
     for (;;) loop();
   }).detach();

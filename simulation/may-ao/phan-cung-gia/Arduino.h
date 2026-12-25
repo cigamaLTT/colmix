@@ -69,6 +69,9 @@ struct String : std::string {
 };
 struct SerialT {
   void begin(int) {}
+  void setRxBufferSize(int) {}
+  int available() { return 0; }
+  int read() { return -1; }
   void println(const char* s) {
     puts(s);
     fflush(stdout);
@@ -80,6 +83,15 @@ struct SerialT {
   }
 };
 extern SerialT Serial;
+// Khởi động lại: chạy lại chính chương trình này từ đầu. Flash nằm trên đĩa nên còn nguyên.
+struct EspT {
+  void restart() {
+    unsetenv("SETUP");
+    unsetenv("GIU_NUT");  // lúc này người dùng đã thả nút
+    execl("/proc/self/exe", "may-ao", nullptr);
+  }
+};
+inline EspT ESP;
 struct Print {
   virtual size_t write(uint8_t) = 0;
   virtual size_t write(const uint8_t* b, size_t n) {

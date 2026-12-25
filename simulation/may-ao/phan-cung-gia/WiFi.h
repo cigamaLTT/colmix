@@ -7,12 +7,14 @@
 
 #include "Client.h"
 #define WIFI_STA 1
+#define WIFI_AP 2
 #define WL_CONNECTED 3
 extern bool wifiUp;
 extern bool wifiHang;  // mạng treo đúng lúc gửi một dòng nhật ký: vẫn nối, nhưng đứng chờ mãi
 struct WiFiT {
   void mode(int) {}
   void begin(const char*, const char*) {}
+  void softAP(const char*, const char*) {}
   void setAutoReconnect(bool) {}
   void setSleep(bool) {}
   int status() { return wifiUp ? 3 : 0; }
