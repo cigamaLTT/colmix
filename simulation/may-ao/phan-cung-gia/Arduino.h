@@ -11,6 +11,7 @@
 #include <random>
 #include <string>
 #include <thread>
+#include <unistd.h>
 using std::max;
 using std::min;
 typedef uint8_t byte;
@@ -24,11 +25,16 @@ typedef bool boolean;
 #define PROGMEM
 #define pgm_read_byte_near(x) (*(x))
 #define constrain(x, a, b) ((x) < (a) ? (a) : (x) > (b) ? (b) : (x))
+// TOC_DO=5 thì đồng hồ của máy ảo chạy nhanh gấp 5, dùng khi chạy test
+inline double clockSpeed() {
+  static double speed = getenv("TOC_DO") ? atof(getenv("TOC_DO")) : 1;
+  return speed;
+}
 inline uint32_t millis() {
   static auto t = std::chrono::steady_clock::now();
-  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t).count();
+  return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count() * clockSpeed();
 }
-inline void delay(uint32_t ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+inline void delay(uint32_t ms) { std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(ms / clockSpeed())); }
 inline void delayMicroseconds(int) {}
 inline void yield() {}
 extern volatile int pinv[64];
@@ -90,6 +96,7 @@ typedef Q* QueueHandle_t;
 #define portMAX_DELAY 0xffffffff
 #define pdMS_TO_TICKS(x) (x)
 inline void vTaskDelay(int ms) { delay(ms); }
+inline void vTaskDelete(TaskHandle_t) {}
 inline QueueHandle_t xQueueCreate(int, size_t n) {
   auto q = new Q;
   q->n = n;
