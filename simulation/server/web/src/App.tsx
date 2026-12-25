@@ -6,6 +6,7 @@
     ChiTietMay.tsx   một máy: chọn màu, pha, theo dõi
       DiaMau.tsx, MayHinh.tsx (may-hinh.js), BieuDo.tsx   các phần của trang đó
     CaiDatMay.tsx    tên, khóa, thu hồi máy
+      HieuChuan.tsx  hướng dẫn hiệu chuẩn từng bước
     LichSu.tsx       lịch sử có lọc, xuất CSV
     NguoiDung.tsx    người dùng và nhật ký quản trị
     TaiKhoan.tsx     mật khẩu của mình, giao diện sáng tối

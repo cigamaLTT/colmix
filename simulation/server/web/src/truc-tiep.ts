@@ -1,10 +1,11 @@
 // Nhận dữ liệu trực tiếp từ server qua WebSocket.
 import { useEffect, useEffectEvent, useState } from 'react';
-import { api, type Telemetry } from './api.ts';
+import { api, type Config, type Telemetry } from './api.ts';
 
 export type LiveEvent = { device: string } & (
   | { type: 'status'; data: string } // online hoặc offline
   | { type: 'telemetry'; data: Telemetry }
+  | { type: 'config'; data: Config }
   | { type: 'reply'; data: { ok: boolean; error: string } } // máy có nhận lệnh vừa gửi không
   | { type: 'result'; data: unknown } // có mẻ mới trong lịch sử
   | { type: 'log'; data: string }

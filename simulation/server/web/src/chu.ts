@@ -33,12 +33,16 @@ const ERRORS: Record<string, [string, string]> = {
   'Khay con mau': ['Khay còn màu', 'Hãy đổ đi.'],
   'Day bo nho': ['Máy đang giữ 40 mẻ chưa gửi được', 'Chờ gửi xong rồi pha tiếp.'],
   'Cong thuc sai': ['Tỉ lệ ba màu không đúng', ''],
+  'Chua hieu chuan': ['Máy chưa hiệu chuẩn', 'Quản trị viên vào Cài đặt máy để hiệu chuẩn.'],
+  'So gam sai': ['Khối lượng phải từ 100 đến 5000 g', ''],
+  'Can khong doi so': ['Số trên cân không đổi', 'Kiểm tra vật đã đặt lên chưa và dây của cân.'],
+  'Can dang rung': ['Cân đang rung', 'Chờ yên rồi làm lại.'],
+  'Khay qua nhe': ['Cân chưa thấy khay', 'Đặt khay lên rồi làm lại. Nếu đã đặt, làm lại từ bước 1.'],
   'Co me 30-300 g': ['Cỡ mẻ phải từ 30 đến 300 g', ''],
 };
 export const errorText = (code: string) => ERRORS[code]?.[0] ?? code;
 export const errorAdvice = (code: string) => ERRORS[code]?.[1] ?? '';
 
-// '2026-12-25 10:41:46' thành '10:41 25/12/2026'
 // Mẻ bấm nút tại máy có mã bắt đầu bằng "l-". Mẻ đặt từ trước khi có tài khoản thì không biết ai pha.
 export const madeBy = (batch: { user: string; commandId: string }) =>
   batch.user || (batch.commandId.startsWith('l-') ? 'Bấm tại máy' : 'Không rõ người pha');
@@ -48,6 +52,7 @@ export function shortDate(text: string) {
   return `${date}/${month}/${year}`;
 }
 
+// '2026-12-25 10:41:46' thành '10:41 25/12/2026'
 export function shortTime(text: string) {
   return `${text.slice(11, 16)} ${shortDate(text)}`;
 }
