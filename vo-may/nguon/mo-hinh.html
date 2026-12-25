@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Máy pha màu khi lắp đủ đồ</title>
+<style>
+:root { color-scheme: light; --ink: #17212b; }
+* { box-sizing: border-box; }
+body { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 350px; height: 100vh; background: #dcebf2; color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+#view { position: relative; overflow: hidden; cursor: grab; }
+#view canvas { display: block; touch-action: none; }
+.pin { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; border: 2px solid #fff; text-align: center; line-height: 24px; font-size: 14px; transform: translate(-50%, -50%); pointer-events: none; }
+[hidden] { display: none; }
+aside { padding: 24px; background: #fff; overflow-y: auto; }
+h1 { margin: 0; font-size: 28px; line-height: 1.15; }
+h2 { margin: 22px 0 0; font-size: 16px; }
+p { margin: 10px 0 0; }
+ol { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: n; }
+li { position: relative; padding: 0 0 10px 38px; counter-increment: n; }
+li::before { content: counter(n); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; text-align: center; line-height: 26px; font-size: 14px; font-weight: 700; }
+li b { display: block; }
+#tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+#tools label, #tools button { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: inherit; font: 650 16px system-ui, sans-serif; cursor: pointer; }
+#xray { width: 20px; height: 20px; accent-color: var(--ink); }
+@media (max-width: 800px) { body { display: block; height: auto; } #view { height: 62vh; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<aside>
+  <h1>Máy pha màu khi lắp đủ đồ</h1>
+  <p>Kéo để xoay, lăn chuột để phóng to.</p>
+  <div id="tools">
+    <label><input type="checkbox" id="xray">Nhìn xuyên vỏ</label>
+    <button type="button" id="home">Góc ban đầu</button>
+  </div>
+  <h2>Theo bản vẽ của bạn</h2>
+  <ol>
+    <li><b>Ba chai màu</b>đứng trong ba ngăn phía sau</li>
+    <li><b>Ba cảm biến HC-SR04</b>gác trên miệng ngăn, nhìn xuống mặt màu</li>
+    <li><b>Ba bơm</b>đứng ở khoang trước, hút từ chai</li>
+    <li><b>Ống dẫn</b>chui qua ba lỗ mặt trước</li>
+    <li><b>Giá vòi</b>giữ ba đầu ống phía trên khay</li>
+    <li><b>Khay pha và motor khuấy</b>màu chảy vào đây</li>
+    <li><b>Cân</b>nằm dưới khay, để rời trước hộp</li>
+  </ol>
+  <h2>Vị trí gợi ý, bản vẽ chưa có</h2>
+  <ol style="counter-reset: n 7">
+    <li><b>Màn hình LCD và ba nút</b>mặt trước, phía trên ống</li>
+    <li><b>ESP32, mạch cân, mạch lái bơm</b>hông ngoài, tránh xa chỗ có màu</li>
+  </ol>
+  <p>Kích thước linh kiện là gần đúng. Có đồ thật thì ướm lại rồi hãy cắt lỗ.</p>
+</aside>
+<script>/*MA*/</script>
+</body>
+</html>
