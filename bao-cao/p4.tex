@@ -1,0 +1,110 @@
+\chapter{Mất mạng, mất điện và tiết kiệm điện}
+\section{Mất mạng}
+\textbf{Đang pha mà mất mạng:} ESP32 pha tiếp đến xong, vì mọi quyết định bật tắt bơm nằm trên ESP32. Kết quả được giữ trong flash và gửi khi có mạng lại.
+
+\textbf{Phát hiện:} khi kết nối đóng đột ngột, broker phát Last Will \code{offline}, web chuyển sang ``Ngoại tuyến''. Nếu mạng mất mà kết nối TCP chưa đóng, broker phải chờ hết hạn keep alive, tối đa khoảng 22 giây.
+
+\textbf{Nối lại:} Wi-Fi tự kết nối lại; \code{mqttTask} thử nối MQTT mỗi 2 giây.
+
+\section{Mất điện}
+Khi mất điện, chương trình không kịp làm gì. Vì vậy phải \textbf{ghi trước}: ngay khi bắt đầu mẻ, ESP32 ghi vào flash một kết quả có trạng thái \code{POWER_LOSS}.
+
+\begin{figure}[H]\centering\begin{tikzpicture}
+\node[n,minimum width=2.3cm](a) at (0,0){Bắt đầu mẻ};\node[n=hust,minimum width=2.6cm](b) at (3.7,0){Ghi sẵn vào flash\\``mất điện''};\node[n,minimum width=2.6cm](c) at (8,0){Ghi đè bằng\\kết quả thật};\node[n,minimum width=2.3cm](d) at (12,0){Gửi lại\\mỗi 3 giây};\node[n,minimum width=2.3cm](e) at (12,-2){Server lưu,\\gửi ack};\node[n,minimum width=2.6cm](f) at (8,-2){Xóa khỏi flash};
+\draw[m](a)--(b);\draw[m](b)--node[c,above]{pha xong}(c);\draw[m](c)--(d);\draw[m](d)--(e);\draw[m](e)--(f);
+\draw[m=black!50,dashed](b.south)--++(0,-0.7)node[c,below]{mất điện: bản ghi còn nguyên,\\có điện lại thì gửi đi};
+\end{tikzpicture}\caption{Vòng đời một bản ghi kết quả}\end{figure}
+
+\begin{itemize}
+\item Mẻ kết thúc bình thường: bản ghi sẵn bị ghi đè bằng kết quả thật.
+\item Mất điện giữa mẻ: bản ghi sẵn còn nguyên. Có điện lại, ESP32 gửi nó đi và lịch sử hiện ``Mất điện giữa mẻ''.
+\end{itemize}
+Máy \textbf{không} tự bơm tiếp khi có điện lại, vì không biết trong lúc mất điện khay có bị thay hay đổ đi không. Bản ghi mất điện không có số gam đã bơm, vì số này chỉ nằm trong RAM.
+
+\section{Tiết kiệm điện}
+Phần lớn thời gian máy đứng chờ, nên firmware giảm hoạt động lúc rảnh.
+
+\begin{tabular}{@{}L{5.2cm}L{3cm}L{3.4cm}@{}}\toprule & Đang pha & Rảnh\\ \midrule
+Xung nhịp CPU & 240 MHz & 80 MHz\\ Chu kỳ đọc cân & 50 ms & 200 ms\\ Chu kỳ gửi trạng thái & 0,5 giây & 5 giây\\ Đèn nền LCD & bật & tắt sau 1 phút\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+\begin{itemize}
+\item \textbf{Giảm xung nhịp:} CPU chạy chậm thì tốn ít điện hơn. 80 MHz là mức thấp nhất mà Wi-Fi còn hoạt động.
+\item \textbf{Modem sleep:} phần thu phát sóng ngủ giữa các lần router phát tín hiệu báo hiệu (beacon). Kết nối vẫn giữ nên vẫn nhận được lệnh, chỉ trễ hơn một chút.
+\item \textbf{Gửi thưa hơn:} đo trên bản mô phỏng, lưu lượng từ ESP32 tới broker khoảng 490--500 byte/s khi pha và 35--39 byte/s khi rảnh.
+\item \textbf{Đổi trạng thái thì gửi ngay}, không đợi hết chu kỳ, nên gửi thưa không làm web chậm biết thay đổi.
+\end{itemize}
+
+\textbf{Vì sao không dùng deep sleep.} Deep sleep tiết kiệm hơn nhiều nhưng tắt cả Wi-Fi, máy sẽ không nhận được lệnh từ web.
+
+Nhóm chưa đo dòng điện, vì bản mô phỏng không có điện thật.
+
+\chapter{Bảo mật}
+\section{Các lớp bảo vệ}
+\begin{longtable}{@{}L{4.4cm}L{10.4cm}@{}}\toprule Nguy cơ & Cách bảo vệ\\ \midrule\endhead
+Người lạ mở web & phải đăng nhập; mọi trang, API và WebSocket đều kiểm tra\\
+Dò mật khẩu & nhập sai thì chờ 1 giây mới trả lời; so sánh bằng hàm có thời gian không đổi\\
+Nghe lén trên Internet & web đi qua HTTPS\\
+Thiết bị lạ vào broker & phải có tài khoản MQTT\\
+Lộ tài khoản của ESP32 & tài khoản này chỉ đọc được \code{/cmd}, không gửi lệnh được\\
+Trang web khác lợi dụng phiên đăng nhập & cookie \code{SameSite=Strict}; WebSocket chỉ nhận kết nối cùng tên miền\\
+Chèn mã vào tên màu & tên được chèn dưới dạng chữ (\code{textContent}), SQL dùng tham số\\ \bottomrule\end{longtable}
+
+\section{Đăng nhập}
+Trình duyệt gửi tài khoản theo chuẩn \textbf{HTTP Basic}. Đúng thì server phát một \textbf{cookie} chứa mã phiên ngẫu nhiên; các yêu cầu sau dùng cookie này. Cookie cần thiết vì có trình duyệt không gửi lại tài khoản khi mở WebSocket.
+
+Cookie có ba thuộc tính: \code{HttpOnly} (JavaScript không đọc được), \code{SameSite=Strict} (trang khác không dùng được), và \code{Secure} khi truy cập qua HTTPS. Mã phiên đổi mỗi lần server khởi động.
+
+So sánh mật khẩu bằng \code{subtle.ConstantTimeCompare}: thời gian so sánh không phụ thuộc vào số ký tự đúng, nên không đoán được mật khẩu bằng cách đo thời gian.
+
+\section{Tài khoản và phân quyền MQTT}
+\textbf{ACL} (danh sách kiểm soát truy cập) quy định tài khoản nào được làm gì trên topic nào.
+
+\begin{tabular}{@{}L{3.4cm}L{4cm}L{4cm}@{}}\toprule Topic & Tài khoản \code{esp32} & Tài khoản \code{server}\\ \midrule
+\code{/cmd} & chỉ nhận & chỉ gửi\\ \code{/telemetry} & chỉ gửi & chỉ nhận\\ \code{/result} & chỉ gửi & chỉ nhận\\ \code{/status} & chỉ gửi & chỉ nhận\\ \code{/log} & chỉ gửi & chỉ nhận\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+Đây là nguyên tắc \textbf{đặc quyền tối thiểu}: mỗi bên chỉ có đúng quyền cần dùng. Mật khẩu MQTT sinh ngẫu nhiên 128 bit mỗi lần chạy, không nằm trong mã nguồn.
+
+\section{HTTPS và TLS}
+\textbf{TLS} mã hóa dữ liệu trên đường truyền và dùng chứng chỉ để chứng minh trình duyệt đang nói chuyện đúng server. HTTPS là HTTP chạy trong TLS. Trên Internet, Caddy nhận kết nối HTTPS, tự xin và gia hạn chứng chỉ.
+
+\section{Những điểm còn yếu}
+\begin{itemize}
+\item \textbf{MQTT chưa có TLS.} Broker chỉ nghe ở địa chỉ nội bộ \code{127.0.0.1} nên hiện không lộ ra ngoài. Khi ESP32 thật ở nơi khác, bắt buộc phải bật TLS (\code{WiFiClientSecure} trên ESP32).
+\item \textbf{Chỉ có một tài khoản web}, chưa phân quyền người dùng, và bản demo dùng mật khẩu đơn giản. Khi dùng thật phải đổi qua biến môi trường \code{PASSWORD}.
+\item \textbf{Server chưa kiểm tra giá trị lệnh.} Giới hạn 30--300 g chỉ có ở web; người đã đăng nhập gọi thẳng API có thể gửi số khác. ESP32 chỉ chặn khi không đủ màu.
+\item \textbf{Bản Wokwi dùng broker công cộng}, không có tài khoản, nên chỉ để thử.
+\end{itemize}
+
+\chapter{Mô phỏng và triển khai}
+\section{Vì sao mô phỏng}
+Mô phỏng cho phép kiểm tra logic, giao thức và cách xử lý lỗi trước khi mua linh kiện, và tạo được những tình huống khó tạo trên máy thật như nghẹt ống hay mất điện đúng lúc đang bơm.
+
+\section{Hai cách mô phỏng}
+\textbf{Wokwi} là trình mô phỏng mạch trên web, chạy firmware trên một ESP32 ảo với linh kiện ảo. Nhóm dùng Wokwi ở giai đoạn đầu.
+
+\textbf{Bản chạy trên máy tính} (thư mục \code{may-ao}) là bản dùng để demo. Nó biên dịch cùng file \code{sketch.ino}, nhưng các thư viện của ESP32 được thay bằng bản giả lập cùng tên hàm:
+
+\begin{longtable}{@{}L{4.6cm}L{10.2cm}@{}}\toprule Trên ESP32 & Trong bản giả lập\\ \midrule\endhead
+\code{digitalWrite}, \code{analogWrite} & ghi vào một mảng lưu mức điện từng chân\\
+\code{pulseIn} & trả về độ dài xung tính từ khoảng cách giả lập\\
+Task, queue, mutex & \code{std::thread}, \code{std::condition_variable}, \code{std::mutex}\\
+\code{WiFiClient} & socket TCP thật của Linux\\
+\code{Preferences} (flash) & file trên ổ đĩa\\ LCD & mảng bốn dòng chữ\\ \bottomrule\end{longtable}
+
+\textbf{Khối lượng giả lập.} Hàm \code{simulatedTray()} tính lưu lượng từ PWM (tối đa 10 g/s), cho lưu lượng tăng giảm dần rồi cộng dồn thành khối lượng trong khay. Mặt màu trong chai cũng tụt đúng theo lượng đã bơm. Trên máy thật chỉ cần bỏ phần cộng thêm này trong \code{readScale()}.
+
+\begin{tabular}{@{}L{7.2cm}L{7.4cm}@{}}\toprule Chạy thật & Giả lập\\ \midrule
+logic firmware, MQTT, phân quyền, server, cơ sở dữ liệu, web & cân, cảm biến mức, bơm, động cơ, LCD, nút, xung nhịp, chia lõi và ưu tiên của task\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+Vì bản giả lập dùng luồng của Linux, việc gắn lõi và độ ưu tiên có trong firmware nhưng chưa được kiểm chứng trên chip thật.
+
+\section{Đưa web lên Internet}
+Máy chạy demo nằm sau router nên từ Internet không gọi thẳng vào được.
+
+\begin{figure}[H]\centering\begin{tikzpicture}
+\node[n,minimum width=2.3cm](a) at (0,0){Trình duyệt};\node[n,minimum width=3cm](b) at (5.2,0){Máy chủ thuê\\\textbf{Caddy}};\node[n=hust,minimum width=4cm](c) at (11.4,0){Máy chạy demo\\server, broker, ESP32};
+\draw[mm](a)--node[c,above]{HTTPS}(b);\draw[mm](b)--node[c,above]{đường hầm\\SSH}(c);\end{tikzpicture}\caption{Đường đi từ Internet tới máy chạy demo}\end{figure}
+\begin{itemize}
+\item \textbf{SSH reverse tunnel:} máy demo chủ động nối ra máy chủ thuê và nhờ nó chuyển ngược kết nối về. Nối từ trong ra nên không cần mở cổng trên router, và dữ liệu đi trong SSH được mã hóa. Rớt mạng thì tự nối lại sau 3 giây.
+\item \textbf{Caddy} là web server làm \textbf{reverse proxy}: nhận yêu cầu HTTPS từ người dùng rồi chuyển vào đường hầm.
+\end{itemize}

@@ -1,0 +1,250 @@
+\chapter{Công nghệ phía thiết bị và mạng}
+Chương này giải thích từng công nghệ: nó là gì, hoạt động thế nào và được dùng ở đâu trong máy.
+
+\section{ESP32}
+ESP32 là vi điều khiển của Espressif có sẵn Wi-Fi và Bluetooth. Vi điều khiển là một máy tính nhỏ nằm gọn trong một con chip, gồm bộ xử lý, bộ nhớ và các chân vào ra, chỉ chạy một chương trình được nạp sẵn gọi là \textbf{firmware}.
+
+Các đặc điểm được dùng trong bài:
+\begin{itemize}
+\item \textbf{Hai lõi xử lý}, tối đa 240 MHz: một lõi điều khiển máy, một lõi lo mạng.
+\item \textbf{Wi-Fi tích hợp}, không cần thêm module.
+\item \textbf{Nhiều chân GPIO} có PWM, đủ cho bơm, cảm biến, màn hình và nút.
+\item \textbf{Bộ nhớ flash} không mất dữ liệu khi mất điện.
+\end{itemize}
+
+So với Arduino Uno, ESP32 có Wi-Fi, nhiều bộ nhớ hơn và chạy được nhiều tác vụ. So với Raspberry Pi, nó rẻ hơn, khởi động nhanh hơn và phù hợp hơn cho việc bật tắt bơm đúng thời điểm, vì không phải chạy cả một hệ điều hành như Linux.
+
+\section{Arduino core và ngôn ngữ C++}
+Firmware viết bằng C++ trên \textbf{Arduino core cho ESP32}. Đây là lớp thư viện cung cấp các hàm đơn giản như \code{digitalWrite()} (đặt mức điện của chân), \code{analogWrite()} (xuất PWM), \code{pulseIn()} (đo độ dài xung), \code{millis()} (số mili giây từ lúc bật máy). Chương trình có hai hàm chính: \code{setup()} chạy một lần khi khởi động, \code{loop()} lặp mãi.
+
+\section{GPIO, PWM và điện trở kéo lên}
+\textbf{GPIO} là các chân vào ra số. Ngõ ra có hai mức: cao (3,3 V) và thấp (0 V).
+
+\textbf{PWM} (điều chế độ rộng xung) là cách tạo ra công suất trung gian bằng cách bật tắt rất nhanh. Tỉ lệ thời gian bật càng lớn thì động cơ quay càng nhanh. Firmware dùng thang 0 đến 255: khi còn nhiều màu phải bơm thì đặt 255, gần đủ thì đặt 100.
+
+\textbf{Điện trở kéo lên} giữ ngõ vào ở mức cao khi nút chưa bấm. Bấm nút thì chân nối đất và đọc được mức thấp. Vì vậy trong code, \code{digitalRead(BUTTON_STOP) == LOW} nghĩa là nút Dừng đang được bấm. Khi bấm, tiếp điểm có thể nảy vài lần trong vài mili giây; firmware đọc nút mỗi 50 ms nên bỏ qua được phần lớn hiện tượng này.
+
+\section{Load cell và HX711: đo khối lượng}
+\textbf{Load cell} là một thanh kim loại có dán điện trở biến dạng. Khi bị đè, thanh cong đi rất ít, điện trở thay đổi và tạo ra chênh lệch điện áp rất nhỏ, tỉ lệ với khối lượng.
+
+Điện áp này quá nhỏ để ESP32 đọc trực tiếp, nên cần \textbf{HX711}: chip vừa khuếch đại vừa chuyển tín hiệu tương tự thành số 24 bit. ESP32 đọc HX711 qua hai dây:
+\begin{enumerate}
+\item Chân DT xuống thấp báo có số đo mới.
+\item ESP32 tạo 24 xung trên SCK, mỗi xung lấy một bit, bit cao trước.
+\item Xung thứ 25 báo HX711 chuẩn bị lần đo sau.
+\item Số nhận được là số có dấu 24 bit; lớn hơn hoặc bằng \code{0x800000} thì trừ \code{0x1000000} để ra số âm.
+\end{enumerate}
+\begin{ma}
+for (int i = 0; i < 24; i++) {
+  digitalWrite(HX711_CLOCK, HIGH);
+  delayMicroseconds(1);
+  value = value * 2 + digitalRead(HX711_DATA);
+  digitalWrite(HX711_CLOCK, LOW);
+  delayMicroseconds(1);
+}
+\end{ma}
+Đoạn đọc nằm trong \textbf{vùng găng} (critical section), tức là tạm không cho việc khác chen vào, vì nếu xung SCK bị kéo dài thì HX711 có thể chuyển sang chế độ ngủ.
+
+Số thô chia cho hệ số hiệu chuẩn thì ra gam. Hệ số 0,42 trong code là của load cell 5 kg trên Wokwi; cân thật phải đặt vật đã biết khối lượng lên để tính lại.
+
+\textbf{Trừ bì} là ghi lại số cân khi khay rỗng rồi lấy số đo sau trừ đi, để chỉ còn khối lượng màu.
+
+\section{HC-SR04: đo mức màu bằng siêu âm}
+Cảm biến gắn trên nắp, nhìn xuống mặt màu. ESP32 gửi xung 10 µs vào chân Trig, cảm biến phát một chùm siêu âm. Sóng chạm mặt màu rồi dội lại; chân Echo ở mức cao đúng bằng thời gian sóng đi và về.
+
+Âm thanh đi khoảng 343 m/s, tức 0,0343 cm/µs. Sóng đi hai lượt nên:
+\[ d = \frac{0{,}0343\,t}{2} \approx \frac{t}{58}\ \text{(cm, với } t \text{ tính bằng µs)} \]
+
+Trong chai của máy, 3 cm là đầy và 20 cm là cạn:
+\[ \text{mức} = \frac{20-d}{17}\times 100\% \]
+
+Ở khoảng cách 5 cm, mức là $15/17 \approx 88\%$, đúng bằng số hiển thị khi máy vừa bật. Mỗi ô rộng $68\times68$ mm, cao 17 cm, tương ứng khoảng 780 g nếu coi 1 cm³ màu nặng 1 g; vậy 1\% là khoảng 7,8 g.
+
+Ba cảm biến được đọc lần lượt, không cùng lúc, để sóng của cảm biến này không lọt vào cảm biến kia.
+
+\section{Bơm nhu động và động cơ khuấy}
+Bơm nhu động có các con lăn ép lên ống mềm, đẩy chất lỏng đi từng đoạn. Màu chỉ chạm vào ống, không chạm vào động cơ, nên dễ rửa và hợp với chất lỏng đặc. Khi bơm dừng, con lăn vẫn kẹp ống nên màu khó chảy ngược. Động cơ khuấy chỉ có bật và tắt.
+
+\section{LCD và giao tiếp I2C}
+LCD 20$\times$4 hiện 4 dòng, mỗi dòng 20 ký tự. \textbf{I2C} là chuẩn giao tiếp chỉ cần hai dây: SDA truyền dữ liệu, SCL giữ nhịp. Mỗi thiết bị có một địa chỉ, ở đây LCD là \code{0x27}. Nhờ I2C, màn hình chỉ tốn 2 chân.
+
+\begin{tabular}{@{}cL{4.4cm}L{8.5cm}@{}}\toprule Dòng & Ví dụ & Ý nghĩa\\ \midrule
+1 & \code{Cam        ONLINE} & tên màu, trạng thái kết nối MQTT\\
+2 & \code{PUMP_V} & trạng thái máy hoặc thông báo lỗi\\
+3 & \code{T0 H30 V28 g} & số gam đã bơm của từng màu\\
+4 & \texttt{Muc 88/84/84\%} & mức còn lại của ba chai\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+Chữ trên LCD không dấu vì bộ ký tự có sẵn của loại màn hình này không có chữ tiếng Việt.
+
+\section{FreeRTOS: chạy nhiều việc song song}
+FreeRTOS là hệ điều hành thời gian thực cho vi điều khiển, có sẵn trong Arduino core của ESP32. Các khái niệm được dùng:
+
+\begin{itemize}
+\item \textbf{Task:} một luồng công việc độc lập, có ngăn xếp riêng. Mỗi task viết như một vòng lặp vô hạn.
+\item \textbf{Độ ưu tiên:} khi nhiều task cùng muốn chạy trên một lõi, task ưu tiên cao hơn được chạy trước.
+\item \textbf{Gắn lõi:} \code{xTaskCreatePinnedToCore()} chỉ định task chạy ở lõi nào.
+\item \textbf{\code{vTaskDelay()}:} cho task ngủ, nhường bộ xử lý cho task khác. Khác với vòng lặp chờ, nó không tốn thời gian xử lý.
+\item \textbf{Queue (hàng đợi):} chuyển dữ liệu an toàn từ task này sang task khác. Task nhận ngủ đến khi có dữ liệu.
+\item \textbf{Mutex (khóa):} chỉ cho một task sửa dữ liệu dùng chung tại một thời điểm.
+\end{itemize}
+Cách firmware dùng các khái niệm này được trình bày ở Chương 4.
+
+\section{Flash và NVS}
+RAM mất dữ liệu khi mất điện, flash thì không. ESP32 dành một vùng flash làm \textbf{NVS} (Non-Volatile Storage), lưu theo cặp khóa và giá trị; thư viện \code{Preferences} đọc ghi vùng này. Firmware lưu tối đa 20 kết quả mẻ chưa được server xác nhận.
+
+Flash có số lần ghi giới hạn, nên firmware chỉ ghi khi bắt đầu mẻ, khi kết thúc mẻ và khi được xác nhận, không ghi trong lúc bơm.
+
+\section{Wi-Fi, TCP/IP và NTP}
+ESP32 nối Wi-Fi ở chế độ station, tức là làm thiết bị khách của router. Trên đó, \textbf{IP} đưa gói tin tới đúng máy, \textbf{TCP} bảo đảm dữ liệu tới đủ và đúng thứ tự. MQTT chạy trên TCP.
+
+ESP32 không có đồng hồ giữ giờ khi tắt máy, nên lấy giờ từ Internet bằng \textbf{NTP}. Nếu kết quả gửi lên có năm nhỏ hơn 2024, server hiểu là ESP32 chưa lấy được giờ và dùng giờ của server.
+
+\section{JSON}
+JSON là cách viết dữ liệu dạng chữ theo cặp tên và giá trị. Cả ESP32, server và trình duyệt đều đọc được, và người lập trình xem trực tiếp được khi tìm lỗi. Đổi lại, JSON dài hơn dạng nhị phân; với vài trăm byte mỗi tin thì chấp nhận được. Trên ESP32 dùng thư viện \code{ArduinoJson}.
+
+\section{MQTT}
+\subsection{Cách hoạt động}
+MQTT là giao thức nhắn tin nhẹ theo mô hình \textbf{publish/subscribe}. Thiết bị không gửi thẳng cho nhau mà gửi lên một \textbf{topic} ở máy trung gian gọi là \textbf{broker}. Ai đăng ký topic đó thì broker chuyển tin cho.
+
+\begin{figure}[H]\centering\begin{tikzpicture}
+\node[n=hust,minimum width=2.4cm](e) at (0,0){ESP32};\node[n,minimum width=2.6cm](b) at (6.2,0){\textbf{Broker}};\node[n,minimum width=2.4cm](s) at (12.4,0){Server};
+\draw[m=black!60]([yshift=7pt]e.east)--node[c,above]{publish /telemetry}([yshift=7pt]b.west);\draw[m=black!60]([yshift=7pt]b.east)--node[c,above]{đã subscribe /telemetry}([yshift=7pt]s.west);
+\draw[m]([yshift=-7pt]s.west)--node[c,below]{publish /cmd}([yshift=-7pt]b.east);\draw[m]([yshift=-7pt]b.west)--node[c,below]{đã subscribe /cmd}([yshift=-7pt]e.east);
+\end{tikzpicture}\caption{ESP32 và server trao đổi qua broker}\end{figure}
+
+\begin{itemize}
+\item \textbf{QoS 0:} gửi một lần, có thể mất.
+\item \textbf{QoS 1:} gửi lại đến khi được xác nhận, chắc chắn tới nhưng có thể tới hai lần.
+\item \textbf{QoS 2:} đúng một lần, tốn nhiều lượt trao đổi hơn. Bài này không dùng.
+\item \textbf{Retained:} broker giữ tin cuối cùng của topic, ai đăng ký sau cũng nhận được ngay.
+\item \textbf{Last Will:} lời nhắn gửi sẵn cho broker lúc kết nối. Nếu thiết bị mất kết nối đột ngột, broker phát lời nhắn đó thay nó.
+\item \textbf{Keep alive:} thiết bị báo còn sống theo chu kỳ, ở đây là 15 giây. Quá 1,5 lần chu kỳ mà không thấy gì thì broker coi như mất kết nối.
+\end{itemize}
+
+\subsection{Vì sao chọn MQTT}
+\begin{tabular}{@{}L{2.5cm}L{5.8cm}L{6.5cm}@{}}\toprule Giao thức & Đặc điểm & Với bài này\\ \midrule
+HTTP & máy khách hỏi, máy chủ trả lời & ESP32 phải hỏi liên tục mới biết có lệnh\\
+WebSocket & kênh hai chiều giữ mở & phải tự làm topic, QoS, báo mất kết nối\\
+CoAP & rất nhẹ, chạy trên UDP & hợp mạng yếu, ít công cụ và thư viện hơn\\
+\textbf{MQTT} & nhẹ, hai chiều, có broker & \textbf{lệnh tới ngay, có sẵn QoS, Last Will, phân quyền}\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+\subsection{Topic của hệ thống}
+Mọi topic có tiền tố \code{phamau-k7q2x9/01}, trong đó \code{01} là số của máy.
+
+\begin{longtable}{@{}L{2.3cm}L{3.2cm}L{2.2cm}L{7.2cm}@{}}\toprule Topic & Hướng & QoS & Nội dung\\ \midrule\endhead
+\code{/cmd} & server → ESP32 & 1 & lệnh pha, dừng, xác nhận đã lưu\\
+\code{/telemetry} & ESP32 → server & 0 & trạng thái, số gam, mức màu\\
+\code{/result} & ESP32 → server & 0, tự gửi lại & kết quả khi mẻ kết thúc\\
+\code{/status} & ESP32 hoặc broker → server & 0 / 1, retained & \code{online} do ESP32 gửi, \code{offline} do broker gửi (Last Will, QoS 1)\\
+\code{/log} & ESP32 → server & 0 & nhật ký dạng chữ, để theo dõi\\ \bottomrule\end{longtable}
+
+Lý do chọn QoS:
+\begin{itemize}
+\item \textbf{Lệnh dùng QoS 1} vì mất lệnh Dừng là nguy hiểm. Lệnh pha có thể tới hai lần, nên ESP32 so mã lệnh với mẻ gần nhất và bỏ qua nếu trùng.
+\item \textbf{Telemetry dùng QoS 0} vì mất một tin thì nửa giây sau có tin mới.
+\item \textbf{Result dùng QoS 0 nhưng tự gửi lại} mỗi 3 giây đến khi có \code{ack}. Thư viện PubSubClient chỉ gửi được QoS 0. Ngoài ra, QoS 1 chỉ xác nhận tin tới broker, còn \code{ack} của hệ thống xác nhận kết quả đã vào cơ sở dữ liệu.
+\end{itemize}
+
+ESP32 kết nối với phiên sạch (clean session), nên lệnh gửi lúc nó mất mạng không được giữ lại. Đây là chủ ý: máy không nên tự nhiên bơm khi vừa có mạng trở lại.
+
+\subsection{Nội dung các tin}
+Lệnh pha:
+\begin{ma}
+{"commandId":"web-1a2aa802f07","action":"mix","label":"Cam","t":0,"h":30,"v":70,"totalGram":100}
+\end{ma}
+Dừng và xác nhận:
+\begin{ma}
+{"action":"stop"}
+{"action":"ack","commandId":"web-1a2aab4ed8e"}
+\end{ma}
+Trạng thái (telemetry):
+\begin{ma}
+{"commandId":"web-1a2aa815e1f","label":"Cam","state":"IDLE","error":"","tray":"CLEAN","trayGram":0,"weight":0,"gram":[0,0,0],"target":[0,30,70],"level":[88,80,70]}
+\end{ma}
+\code{t}, \code{h}, \code{v} là phần trăm xanh trời, hồng, vàng. Các mảng ba số luôn theo thứ tự này. \code{tray} là \code{MISSING} (không có khay), \code{DIRTY} (khay còn màu) hoặc \code{CLEAN} (khay trống).
+
+\section{MQTT broker của nhóm}
+Broker viết bằng Go trên thư viện \textbf{mochi-mqtt}, chỉ 45 dòng. Nhóm dùng broker riêng thay cho broker công cộng vì ba lý do: đặt được tài khoản, phân quyền được theo topic, và chạy được khi không có Internet. Phần phân quyền được trình bày ở Chương 9.
+
+\chapter{Firmware ESP32}
+Toàn bộ firmware nằm trong \code{wokwi/sketch.ino}, 722 dòng kể cả chú thích.
+
+\section{Chia việc thành các task}
+\begin{tabular}{@{}L{2.7cm}cccL{6.6cm}@{}}\toprule Task & Lõi & Ưu tiên & Ngăn xếp & Công việc\\ \midrule
+\code{controlTask} & 1 & 3 & 4096 B & chạy quy trình pha, bật tắt bơm\\
+\code{sensorTask} & 1 & 2 & 4096 B & đọc cân và ba cảm biến mức\\
+\code{mqttTask} & 0 & 1 & 8192 B & giữ kết nối, nhận lệnh, gửi trạng thái\\
+\code{loop()} & 1 & 1 & mặc định & nút bấm và LCD\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+\begin{figure}[H]\centering\begin{tikzpicture}
+\fill[hust!7,rounded corners=5pt](-0.3,-2.8) rectangle (8.6,1.4);\fill[black!6,rounded corners=5pt](9.1,-2.8) rectangle (13.5,1.4);
+\node[font=\small,anchor=west] at (0,1.0){\textbf{Lõi 1}: điều khiển máy};\node[font=\small,anchor=west] at (9.3,1.0){\textbf{Lõi 0}: mạng};
+\node[n=hust,minimum width=3.7cm](c1) at (2,0){\textbf{controlTask}\\quy trình, bật/tắt bơm};\node[n,minimum width=2.9cm](s1) at (6.9,0){\textbf{sensorTask}\\cân, 3 cảm biến};
+\node[n,minimum width=2.6cm](l1) at (1.45,-2){\textbf{loop()}\\nút bấm, LCD};\node[n,minimum width=3.6cm](q1) at (11.3,-1.2){\textbf{mqttTask}\\Wi-Fi, nhận lệnh,\\gửi trạng thái};
+\draw[m](s1)--node[c,above]{số gam}(c1);\draw[m](l1.north)--node[c,right]{lệnh pha}(l1.north|-c1.south);\draw[m](q1.west)-|node[c,pos=0.27,below]{lệnh pha}(3.3,-0.5);
+\end{tikzpicture}\caption{Các task và lõi xử lý}\end{figure}
+
+\textbf{Vì sao tách lõi.} Kết nối lại MQTT có thể mất vài giây. Nếu việc này nằm chung luồng với bơm thì trong lúc chờ, bơm vẫn chạy và màu bị tràn. Tách ra thì \code{mqttTask} chờ bao lâu cũng không ảnh hưởng tới \code{controlTask}.
+
+\section{Dữ liệu dùng chung}
+\begin{itemize}
+\item \textbf{Hàng đợi \code{commandQueue}} chứa một lệnh pha. \code{mqttTask} và \code{loop()} bỏ lệnh vào, \code{controlTask} lấy ra. Khi chưa có lệnh, \code{controlTask} ngủ hoàn toàn.
+\item \textbf{Lệnh Dừng không đi qua hàng đợi}, vì phải có tác dụng ngay. \code{mqttTask} bật cờ \code{stopRequested}; \code{controlTask} kiểm tra cờ này và nút Dừng mỗi 20 ms.
+\item \textbf{Biến \code{volatile}} như \code{weight}, \code{level}, \code{state} báo cho trình biên dịch luôn đọc giá trị mới nhất từ bộ nhớ, vì task khác có thể vừa đổi nó.
+\item \textbf{Mutex} \code{resultLock} bảo vệ danh sách kết quả, \code{logLock} bảo vệ nhật ký.
+\end{itemize}
+
+\section{Quy trình một mẻ}
+\begin{figure}[H]\centering\begin{tikzpicture}
+\foreach \k/\x/\t/\cc in {a/0/{Kiểm tra\\CHECK}/black!55,b/2.35/{Trừ bì\\TARE}/black!55,c/4.7/{Bơm T\\PUMP\_T}/pc,d/7.05/{Bơm H\\PUMP\_H}/pm,e/9.4/{Bơm V\\PUMP\_V}/py,f/11.75/{Khuấy\\STIR}/black!55,g/14.0/{Xong\\DONE}/hust}\node[n=\cc,minimum width=1.75cm,inner sep=3pt](\k) at (\x,0){\t};
+\foreach \p/\q in {a/b,b/c,c/d,d/e,e/f,f/g}\draw[m](\p)--(\q);
+\node[n=hust,fill=hust!7,minimum width=13.6cm](x) at (5.9,-2){Tắt hết động cơ, trạng thái ERROR hoặc STOPPED};
+\foreach \k in {a,c,d,e,f}\draw[m=black!50,dashed](\k.south)--(\k.south|-x.north);
+\end{tikzpicture}\caption{Các trạng thái của một mẻ}\end{figure}
+
+\begin{longtable}{@{}L{2.2cm}L{12.8cm}@{}}\toprule Bước & Máy làm gì\\ \midrule\endhead
+CHECK & Chờ 1 giây để đo lại đủ ba chai. Mỗi màu cần dùng phải còn ít nhất số gam cần cộng 50 g dự trữ, để ống không hút phải không khí. Thiếu thì báo lỗi.\\
+TARE & Chờ 1 giây, ghi số cân hiện tại.\\
+PUMP\_T, H, V & Bơm từng màu đến khi đủ gam. Màu có tỉ lệ 0 thì bỏ qua.\\
+SETTLE & Sau mỗi màu, chờ 2 giây cho màu chảy hết và cân đứng yên, rồi ghi số gam thực tế.\\
+STIR & Khuấy 15 giây. Khuấy sau cùng vì rung làm cân đọc sai.\\
+DONE & Tắt động cơ, lưu kết quả.\\ \bottomrule\end{longtable}
+
+Phải bơm lần lượt từng màu vì máy chỉ có một cân; bơm cùng lúc thì không biết mỗi màu đã được bao nhiêu gam.
+
+\section{Bơm đến đúng số gam}
+Đây là phần quan trọng nhất của firmware (hàm \code{pumpColor}). Nó là một \textbf{vòng điều khiển kín}: đo kết quả rồi dùng chính kết quả đó để quyết định bước tiếp theo.
+\begin{ma}
+while (pumped[color] < target - stopEarly) {
+  if (mustStop()) return false;
+  float left = target - pumped[color];
+  setPump(color, left > SLOW_WHEN_LEFT ? FAST_SPEED : SLOW_SPEED);
+  vTaskDelay(pdMS_TO_TICKS(20));
+  if (trayMissing()) continue;
+  pumped[color] = weight - startWeight;
+  ...
+}
+setPump(color, 0);
+\end{ma}
+\begin{enumerate}
+\item Còn hơn 8 g thì bơm nhanh (PWM 255), từ 8 g trở xuống thì bơm chậm (PWM 100).
+\item Tắt bơm \textbf{sớm 1,2 g}, vì sau khi tắt màu vẫn chảy thêm một chút.
+\item Lượng rất nhỏ thì khoảng tắt sớm là 60\% số gam cần, để không tắt ngay khi vừa bật.
+\end{enumerate}
+
+\textbf{Vì sao là 1,2 g.} Trong bản mô phỏng, PWM 255 cho 10 g/s nên PWM 100 cho $100/255\times10 \approx 3{,}9$ g/s. Dòng chảy giảm dần với hằng số thời gian 0,3 giây, nên sau khi tắt màu chảy thêm khoảng $3{,}9\times0{,}3\approx1{,}2$ g. Trên máy thật, số này phải đo lại cho từng bơm.
+
+\textbf{Vì sao không bơm theo thời gian.} Lưu lượng bơm thay đổi theo độ đặc của màu, độ mòn ống và mức màu trong chai. Bơm theo cân thì các thay đổi đó không làm sai kết quả.
+
+\section{Phát hiện lỗi và dừng}
+\begin{longtable}{@{}L{3.7cm}L{5.8cm}L{5.4cm}@{}}\toprule Tình huống & Cách phát hiện & Phản ứng\\ \midrule\endhead
+Thiếu màu & cảm biến mức, trước khi bơm & báo lỗi, không bật bơm\\
+Nghẹt ống hoặc hết màu & bơm 3 giây mà cân không tăng quá 1 g & tắt bơm, báo lỗi\\
+Nhấc khay khi đang pha & cân dưới 100 g (khay rỗng nặng 300 g) & tắt bơm, báo lỗi\\
+Bấm Dừng & cờ từ web hoặc nút trên máy & tắt bơm\\
+Khay còn màu & nặng hơn khay rỗng quá 3 g & không nhận lệnh pha\\
+Bấm Pha khi đang pha & cờ \code{busy} & bỏ qua lệnh sau\\ \bottomrule\end{longtable}
+Sau mọi kết cục, \code{controlTask} đều gọi \code{allMotorsOff()}, nên không có đường nào kết thúc mẻ mà động cơ còn chạy.
+
+\section{Pha tại chỗ}
+Máy có 5 màu cài sẵn, mỗi mẻ 150 g: Đỏ, Cam, Xanh lá, Tím, Nâu. Nút Chọn đổi màu, nút Bắt đầu tạo lệnh có mã \code{local-...} và bỏ vào cùng hàng đợi với lệnh từ web. Vì vậy mất mạng vẫn pha được, và khi có mạng lại, mẻ đó vẫn xuất hiện trong lịch sử.

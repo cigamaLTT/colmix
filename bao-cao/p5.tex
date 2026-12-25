@@ -1,0 +1,131 @@
+\chapter{Kiểm thử}
+Các phép thử chạy ngày 25/12/2026 trên bản mô phỏng ở máy tính. Mỗi nhóm phép thử dùng một bản riêng với broker, server và cơ sở dữ liệu riêng. Lệnh gửi qua REST API, kết quả đọc lại từ cơ sở dữ liệu.
+
+\section{Độ chính xác}
+\begin{longtable}{@{}lrlllr@{}}\toprule Màu & Cỡ & Cần T / H / V (g) & Được T / H / V (g) & Lệch lớn nhất & Thời gian\\ \midrule\endhead
+Cam & 30 g & 0 / 9 / 21 & 0 / 8,8 / 20,8 & 0,2 g & 25,8 s\\
+Lục lam & 30 g & 25,5 / 0 / 4,5 & 25,3 / 0 / 4,3 & 0,2 g & 25,5 s\\
+Rêu & 30 g & 12 / 2,4 / 15,6 & 11,8 / 2,2 / 15,4 & 0,2 g & 28,0 s\\
+Cam & 100 g & 0 / 30 / 70 & 0 / 29,8 / 69,9 & 0,2 g & 32,8 s\\
+Nâu & 100 g & 40 / 35 / 25 & 39,9 / 34,9 / 24,8 & 0,2 g & 35,5 s\\
+Xanh lá & 100 g & 60 / 0 / 40 & 59,9 / 0 / 39,9 & 0,1 g & 32,7 s\\
+Đỏ & 150 g & 0 / 112,5 / 37,5 & 0 / 112,3 / 37,4 & 0,2 g & 37,6 s\\
+Cam & 300 g & 0 / 90 / 210 & 0 / 90,0 / 209,9 & 0,1 g & 52,7 s\\ \bottomrule\end{longtable}
+
+Sai lệch gần như không đổi theo cỡ mẻ, vì nó sinh ra ở đoạn cuối khi tắt bơm. Do đó mẻ càng nhỏ thì sai lệch tính theo phần trăm càng lớn: 2,2 g hồng thay vì 2,4 g trong mẻ Rêu 30 g là lệch khoảng 8\% của riêng màu đó. Đây là lý do đặt cỡ tối thiểu 30 g và bỏ các phần dưới 2\%.
+
+Các số này cho thấy thuật toán đúng với mô hình dòng chảy giả lập. Máy thật còn có nhiễu cân, rung và bọt khí nên sai số sẽ lớn hơn.
+
+\begin{figure}[H]\centering\begin{tikzpicture}\begin{axis}[width=0.95\textwidth,height=5.6cm,xlabel={Thời gian (giây)},ylabel={Khối lượng màu trong khay (g)},xmin=0,xmax=36,ymin=0,ymax=110,axis lines=left,ymajorgrids,grid style={black!12},tick label style={font=\small},label style={font=\small},clip=false]
+\addplot[line width=1.6pt,hust] table[x=t,y=g]{hinh/can.dat};
+\node[font=\small,anchor=west] at (axis cs:5.6,26){bơm xanh trời 40 g};\node[font=\small,anchor=west] at (axis cs:11.9,60){bơm hồng 35 g};\node[font=\small,anchor=west] at (axis cs:17.6,88){bơm vàng 25 g};\node[font=\small] at (axis cs:28,105){khuấy 15 giây};
+\end{axis}\end{tikzpicture}\caption{Số cân ESP32 gửi về trong một mẻ Nâu 100 g. Các đoạn ngang là lúc chờ cân ổn định.}\end{figure}
+
+\section{Tình huống lỗi}
+\begin{longtable}{@{}L{4.3cm}L{7.4cm}L{2.6cm}@{}}\toprule Tình huống & Kết quả ghi nhận & Đánh giá\\ \midrule\endhead
+Nghẹt ống từ đầu & báo ``Nghẹt ống hoặc hết màu'' sau 5,1 giây (2 giây chuẩn bị cộng 3 giây không thấy cân tăng) & Đạt\\
+Vàng gần cạn (19 cm) & báo ``Thiếu vàng'' sau 1,0 giây, chưa bật bơm & Đạt\\
+Nhấc khay giữa mẻ & dừng trong khoảng 0,1 giây, báo ``Khay bị nhấc ra'' & Đạt\\
+Bấm Dừng khi đang bơm & dừng và lưu kết quả trong khoảng 0,1 giây, ghi đúng 27,6 g đã bơm & Đạt\\
+Pha khi khay còn màu & máy không nhận lệnh, không có mẻ mới & Đạt\\
+Bấm Pha hai lần liền & chỉ có một mẻ & Đạt\\
+Mất mạng giữa mẻ & pha đủ 8,8 / 20,8 g; có mạng lại khoảng 0,1 giây thì kết quả lên server & Đạt\\
+Gửi lệnh lúc máy ngoại tuyến & có mạng lại, máy không tự pha & Đạt\\
+Mất điện giữa mẻ & có điện lại: lịch sử ghi \code{POWER_LOSS}, không bơm nào tự bật & Đạt\\ \bottomrule\end{longtable}
+
+\section{Bảo mật}
+\begin{longtable}{@{}L{7cm}L{7.3cm}@{}}\toprule Phép thử & Kết quả\\ \midrule\endhead
+Mở web hoặc API khi chưa đăng nhập & bị từ chối, mã 401\\
+Đăng nhập sai mật khẩu & mã 401, sau khoảng 1 giây\\
+Đăng nhập đúng & mã 200\\
+Vào broker không có tài khoản hoặc sai mật khẩu & bị từ chối\\
+Dùng tài khoản \code{esp32} gửi lên \code{/cmd} & bị broker chặn\\
+Mở web qua Internet bằng HTTP & được chuyển sang HTTPS\\ \bottomrule\end{longtable}
+
+\section{Chưa kiểm thử}
+Nhóm chưa chạy trên ESP32 thật, chưa đo dòng điện, chưa kiểm chứng màu trên web với màu pha thật, và chưa chạy bản firmware mới nhất trên Wokwi.
+
+\chapter{Đánh giá và kết luận}
+\begingroup\setlist{itemsep=0pt,topsep=0pt,parsep=0pt}\titlespacing*{\section}{0pt}{8pt}{3pt}
+\section{Kết quả đạt được}
+\begin{itemize}
+\item Hệ thống chạy đủ một vòng: chọn màu trên web, ESP32 pha, kết quả vào cơ sở dữ liệu và hiện lại trên web.
+\item Các quyết định an toàn nằm trên ESP32, không phụ thuộc vào mạng.
+\item Bản ghi của mẻ không mất khi mất mạng hay mất điện.
+\item Có đăng nhập, HTTPS, tài khoản và phân quyền MQTT.
+\end{itemize}
+
+\section{Hạn chế}
+\begin{itemize}
+\item Chưa có máy thật; chưa có mạch công suất cho bơm.
+\item Dữ liệu màu và hệ số tán xạ là ước lượng.
+\item Khoảng tắt sớm 1,2 g là số cố định, đúng với mô hình giả lập.
+\item MQTT chưa có TLS; server chưa kiểm tra giá trị lệnh; chỉ có một tài khoản web.
+\item Bản ghi mất điện không có số gam đã bơm.
+\end{itemize}
+
+\section{Hướng phát triển}
+\begin{enumerate}
+\item Dựng máy thật, hiệu chuẩn cân và đo lưu lượng từng bơm.
+\item Cho máy tự học khoảng tắt sớm: sau mỗi mẻ, lấy lượng chảy thêm đo được để chỉnh cho mẻ sau.
+\item Pha mẫu, đo màu thật và chỉnh dữ liệu Kubelka--Munk.
+\item Bật TLS cho MQTT, kiểm tra giá trị lệnh ở server và ESP32.
+\item Quản lý nhiều máy: phần số máy trong topic đã chuẩn bị sẵn cho việc này.
+\end{enumerate}
+
+\section{Kết luận}
+Bài tập lớn cho thấy cách các thành phần của một hệ thống IoT phối hợp với nhau: thiết bị tự điều khiển dựa trên cảm biến, MQTT chuyển lệnh và trạng thái, server lưu dữ liệu, và web cho người dùng điều khiển từ xa. Bài học chính là việc cần phản ứng nhanh và an toàn phải đặt ở thiết bị, còn việc lưu trữ và hiển thị đặt ở server và web.\par\endgroup
+
+\appendix
+\titleformat{\chapter}{\LARGE\bfseries\color{hust}}{Phụ lục \thechapter.}{0.4em}{}
+\chapter{Cách chạy}
+Cần máy Linux có \code{g++} và Go.
+\begin{ma}
+cd simulation/may-ao
+./chay.sh
+\end{ma}
+Mở \code{http://localhost:8080} và đăng nhập bằng tài khoản mà terminal hiện ra. Các lệnh gõ vào terminal để tạo tình huống:
+
+\begin{tabular}{@{}L{4cm}L{10cm}@{}}\toprule Lệnh & Tác dụng\\ \midrule
+\code{nghet 1} / \code{nghet 0} & làm nghẹt ống / hết nghẹt\\
+\code{vang 19} / \code{vang 5} & vàng gần cạn / gần đầy (tương tự với \code{troi}, \code{hong})\\
+\code{wifi 0} / \code{wifi 1} & rút mạng / có mạng lại\\ \bottomrule\end{tabular}\par\vspace{8pt}
+
+Cấu hình server qua biến môi trường: \code{ADDR} (địa chỉ web), \code{PASSWORD} (mật khẩu web), \code{DB} (file dữ liệu), \code{TOPIC}, \code{MQTT_URL}, \code{MQTT_USER}, \code{MQTT_PASS}.
+
+\chapter{Giải thích thuật ngữ}
+\begin{longtable}{@{}L{3.6cm}L{11.2cm}@{}}\toprule Thuật ngữ & Nghĩa\\ \midrule\endhead
+ACL & danh sách quy định tài khoản nào được làm gì\\
+API & các địa chỉ hoặc hàm để chương trình này gọi chương trình khác\\
+Broker & máy trung gian nhận và chuyển tin MQTT\\
+Cookie & đoạn dữ liệu nhỏ trình duyệt giữ và gửi kèm mỗi yêu cầu\\
+Dashboard & trang web theo dõi và điều khiển máy\\
+Firmware & chương trình nạp vào vi điều khiển\\
+Flash & bộ nhớ không mất dữ liệu khi mất điện\\
+GPIO & chân vào ra số của vi điều khiển\\
+Idempotent & làm lại nhiều lần vẫn cho cùng một kết quả\\
+Last Will & lời nhắn broker phát thay khi thiết bị mất kết nối\\
+Load cell & cảm biến đo lực, dùng làm cân\\
+Mutex & khóa chỉ cho một luồng sửa dữ liệu tại một thời điểm\\
+Payload & phần nội dung của một tin\\
+PWM & bật tắt nhanh để điều chỉnh công suất\\
+QoS & mức bảo đảm tin tới nơi của MQTT\\
+Reverse proxy & máy chủ nhận yêu cầu thay cho server phía sau\\
+Task & luồng công việc độc lập trong FreeRTOS\\
+Telemetry & dữ liệu trạng thái thiết bị gửi về đều đặn\\
+TLS & lớp mã hóa đường truyền\\
+Topic & tên kênh tin trong MQTT\\
+Trừ bì & bỏ khối lượng vật chứa ra khỏi số cân\\ \bottomrule\end{longtable}
+
+\chapter*{Tài liệu tham khảo}
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\begin{enumerate}[label={[\arabic*]}]
+\item OASIS, \textit{MQTT Version 3.1.1}, OASIS Standard, 2014.
+\item Espressif Systems, \textit{ESP32 Series Datasheet} và \textit{ESP-IDF Programming Guide}.
+\item FreeRTOS, \textit{FreeRTOS Kernel Developer Docs}.
+\item Avia Semiconductor, \textit{HX711: 24-Bit Analog-to-Digital Converter for Weigh Scales}, datasheet.
+\item P. Kubelka, F. Munk, ``Ein Beitrag zur Optik der Farbanstriche'', \textit{Zeitschrift für technische Physik}, 1931.
+\item I. Fette, A. Melnikov, \textit{RFC 6455: The WebSocket Protocol}, IETF, 2011.
+\item Tài liệu của Go, SQLite, Three.js, Caddy và Wokwi trên trang chính thức.
+\item Mã nguồn của nhóm: \url{https://github.com/cigamaLTT/may-pha-mau-iot}
+\end{enumerate}
