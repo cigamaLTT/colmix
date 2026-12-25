@@ -51,6 +51,12 @@ func openStore(path, old string) (*Store, error) {
 			log.Printf("đã chép dữ liệu cũ từ %s", old)
 		}
 	}
+	// Database có mã băm mật khẩu và khóa CA: chỉ tài khoản chạy server được đọc.
+	// Tạo file trước để đặt quyền; các file -wal, -shm SQLite tạo sau sẽ theo quyền này.
+	if file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600); err == nil {
+		file.Chmod(0o600)
+		file.Close()
+	}
 	// WAL: đọc không phải chờ ghi. busy_timeout: file đang bận thì chờ, không báo lỗi ngay.
 	db, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
 	if err != nil {

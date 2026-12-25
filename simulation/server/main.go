@@ -12,6 +12,7 @@
 //	web.go      trả giao diện, cho trình duyệt giữ lại để mở nhanh
 //	hub.go      đẩy dữ liệu trực tiếp lên trang web qua WebSocket
 //	store.go    công thức và lịch sử trong SQLite
+//	backup.go   sao lưu database mỗi ngày
 //	migrate.go  nâng cấp database cũ lên bản mới
 package main
 
@@ -20,11 +21,13 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 )
 
 func main() {
-	store, err := openStore(env("DB", "colmix.db"), env("OLD_DB", "gouache-cmy.db"))
+	database := env("DB", "colmix.db")
+	store, err := openStore(database, env("OLD_DB", "gouache-cmy.db"))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -61,6 +64,7 @@ func main() {
 	}
 
 	go fleet.watch()
+	go store.backupDaily(env("BACKUP_DIR", filepath.Join(filepath.Dir(database), "sao-luu")))
 
 	addr := env("ADDR", "localhost:8080")
 	log.Printf("mở http://%s", addr)
