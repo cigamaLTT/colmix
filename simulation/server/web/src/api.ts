@@ -2,12 +2,13 @@
 import type { Three } from './mau.ts';
 
 export type User = { id: number; name: string; role: 'admin' | 'operator'; mustChange: boolean; disabled: boolean; devices: string[] };
-export type Device = { id: string; name: string; createdAt: string; revokedAt: string };
+export type Device = { id: string; name: string; createdAt: string; revokedAt: string; lastSeen: number };
 export type Recipe = { id: number; name: string; c: number; m: number; y: number; mine: boolean };
 export type Batch = {
   device: string; commandId: string; label: string; state: string; error: string;
   gram: Three; target: Three; finishedAt: string; user: string;
 };
+export type Alert = { id: number; device: string; kind: string; detail: string; startedAt: string; endedAt: string };
 export type AuditLine = { at: string; user: string; action: string; detail: string };
 export type Telemetry = {
   commandId: string; label: string; state: string; error: string; tray: 'MISSING' | 'DIRTY' | 'CLEAN';

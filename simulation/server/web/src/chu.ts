@@ -43,6 +43,23 @@ const ERRORS: Record<string, [string, string]> = {
 export const errorText = (code: string) => ERRORS[code]?.[0] ?? code;
 export const errorAdvice = (code: string) => ERRORS[code]?.[1] ?? '';
 
+// Cảnh báo: chữ và việc cần làm cho từng loại (xem alerts.go)
+const ALERTS: Record<string, [string, string]> = {
+  offline: ['Mất liên lạc với máy', 'Kiểm tra điện và Wi-Fi. Máy vẫn pha được bằng nút, kết quả sẽ gửi sau.'],
+  'low-c': ['Sắp hết xanh lơ', 'Châm thêm.'],
+  'low-m': ['Sắp hết hồng', 'Châm thêm.'],
+  'low-y': ['Sắp hết vàng', 'Châm thêm.'],
+  'sensor-c': ['Cảm biến mức ngăn xanh lơ hỏng hoặc đứt dây', 'Kiểm tra dây.'],
+  'sensor-m': ['Cảm biến mức ngăn hồng hỏng hoặc đứt dây', 'Kiểm tra dây.'],
+  'sensor-y': ['Cảm biến mức ngăn vàng hỏng hoặc đứt dây', 'Kiểm tra dây.'],
+};
+type AlertCode = { kind: string; detail: string };
+export function alertText({ kind, detail }: AlertCode) {
+  if (kind === 'batch') return `Mẻ lỗi: ${(STATES[detail] ?? errorText(detail)).toLowerCase()}`;
+  return ALERTS[kind]?.[0] ?? kind;
+}
+export const alertAdvice = ({ kind, detail }: AlertCode) => (kind === 'batch' ? errorAdvice(detail) : ALERTS[kind]?.[1] ?? '');
+
 // Mẻ bấm nút tại máy có mã bắt đầu bằng "l-". Mẻ đặt từ trước khi có tài khoản thì không biết ai pha.
 export const madeBy = (batch: { user: string; commandId: string }) =>
   batch.user || (batch.commandId.startsWith('l-') ? 'Bấm tại máy' : 'Không rõ người pha');

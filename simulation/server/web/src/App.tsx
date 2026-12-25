@@ -7,6 +7,7 @@
       DiaMau.tsx, MayHinh.tsx (may-hinh.js), BieuDo.tsx   các phần của trang đó
     CaiDatMay.tsx    tên, khóa, thu hồi máy
       HieuChuan.tsx  hướng dẫn hiệu chuẩn từng bước
+    CanhBao.tsx      chuyện cần để ý ở các máy
     LichSu.tsx       lịch sử có lọc, xuất CSV
     NguoiDung.tsx    người dùng và nhật ký quản trị
     TaiKhoan.tsx     mật khẩu của mình, giao diện sáng tối
@@ -15,7 +16,8 @@
     chu.ts           đổi mã của máy thành chữ
 */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { api, SIGNED_OUT, type Device, type Telemetry, type User } from './api.ts';
+import { api, SIGNED_OUT, type Alert, type Device, type Telemetry, type User } from './api.ts';
+import { CanhBao } from './CanhBao.tsx';
 import { CaiDatMay } from './CaiDatMay.tsx';
 import { ChiTietMay } from './ChiTietMay.tsx';
 import { DangNhap } from './DangNhap.tsx';
@@ -60,14 +62,21 @@ function Site({ user, onUser }: { user: User; onUser(user: User | null): void })
   const { parts, query } = useRoute();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [live, setLive] = useState<Record<string, Live>>({}); // trạng thái mới nhất của mọi máy
+  const [alerts, setAlerts] = useState<Alert[]>([]);
   const admin = user.role === 'admin';
 
-  const reload = useCallback(() => api<Device[]>('GET', 'devices').then(setDevices).catch(() => {}), []);
+  const loadAlerts = useCallback(() => api<Alert[]>('GET', 'alerts').then(setAlerts).catch(() => {}), []);
+  const reload = useCallback(() => {
+    loadAlerts();
+    return api<Device[]>('GET', 'devices').then(setDevices).catch(() => {});
+  }, [loadAlerts]);
   const connected = useLive('', ({ device, type, data }) => {
+    if (type === 'alert') reload(); // tải cả danh sách máy, để có giờ mất liên lạc
     if (type === 'status') setLive((all) => ({ ...all, [device]: { status: all[device]?.status ?? null, online: data === 'online' } }));
     if (type === 'telemetry') setLive((all) => ({ ...all, [device]: { online: all[device]?.online ?? true, status: data } }));
   }, reload); // nối lại được, hay quyền vừa đổi, thì tải lại danh sách máy
 
+  const open = alerts.filter((alert) => !alert.endedAt);
   let page: ReactNode = null;
   const [name, id, sub] = parts;
   if (devices === null) page = <main><p>Đang tải.</p></main>;
@@ -77,12 +86,14 @@ function Site({ user, onUser }: { user: User; onUser(user: User | null): void })
     else if (sub === 'cai-dat' && admin) page = <CaiDatMay key={id} device={device} online={connected && !!live[id]?.online} reload={reload} />;
     else page = <ChiTietMay key={id} device={device} user={user} />;
   } else if (name === 'lich-su') page = <LichSu key={query.toString()} devices={devices} user={user} start={query} />;
+  else if (name === 'canh-bao') page = <CanhBao alerts={alerts} devices={devices} reload={loadAlerts} />;
   else if (name === 'nguoi-dung' && admin) page = <NguoiDung devices={devices} me={user} />;
   else if (name === 'tai-khoan') page = <TaiKhoan user={user} onUser={onUser} />;
-  else page = <DanhSachMay devices={devices} live={live} connected={connected} admin={admin} reload={reload} />;
+  else page = <DanhSachMay devices={devices} alerts={open} live={live} connected={connected} admin={admin} reload={reload} />;
 
-  const links = [
+  const links: { to: string; text: string; icon: ReactNode; on: boolean; count?: number }[] = [
     { to: '', text: 'Các máy', icon: <><rect x="4" y="4" width="7" height="16" rx="2" /><rect x="14" y="4" width="6" height="7" rx="2" /><rect x="14" y="14" width="6" height="6" rx="2" /></>, on: name === '' || name === 'may' },
+    { to: 'canh-bao', text: 'Cảnh báo', icon: <><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></>, on: name === 'canh-bao', count: open.length },
     { to: 'lich-su', text: 'Lịch sử', icon: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>, on: name === 'lich-su' },
     ...(admin ? [{ to: 'nguoi-dung', text: 'Người dùng', icon: <><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M19 21a7 7 0 0 0-3-6" /></>, on: name === 'nguoi-dung' }] : []),
     { to: 'tai-khoan', text: 'Tài khoản', icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>, on: name === 'tai-khoan' },
@@ -96,10 +107,11 @@ function Site({ user, onUser }: { user: User; onUser(user: User | null): void })
           <span>COLMIX<small>Máy pha màu IoT</small></span>
         </a>
         <nav aria-label="Các trang">
-          {links.map(({ to, text, icon, on }) => (
+          {links.map(({ to, text, icon, on, count }) => (
             <a key={to} href={'#/' + to} aria-current={on ? 'page' : undefined}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>
               {text}
+              {!!count && <b className="count" aria-label={`${count} cảnh báo`}>{count}</b>}
             </a>
           ))}
         </nav>
