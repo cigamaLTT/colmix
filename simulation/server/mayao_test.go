@@ -152,8 +152,16 @@ func TestBaMayPhaCungLuc(t *testing.T) {
 	for i, d := range devices {
 		d.mix("w-"+d.id, ratios[i][0], ratios[i][1], ratios[i][2], totals[i])
 	}
+	// Cả ba đã bật bơm mà chưa máy nào có kết quả, tức là đang pha cùng lúc
+	for _, d := range devices {
+		d.waitLog("BẬT: bơm")
+	}
+	for _, d := range devices {
+		if list, _ := f.store.deviceBatches(d.id); len(list) != 0 {
+			t.Fatalf("%s đã pha xong trước khi cả ba cùng bơm", d.id)
+		}
+	}
 	for i, d := range devices {
-		d.waitLog("BẬT: bơm") // cả ba đang bơm trước khi máy nào xong
 		got := d.batch("w-" + d.id)
 		if got.State != "DONE" {
 			t.Errorf("%s: %+v", d.id, got)
@@ -166,6 +174,7 @@ func TestBaMayPhaCungLuc(t *testing.T) {
 		if list, _ := f.store.deviceBatches(d.id); len(list) != 1 {
 			t.Errorf("%s có %d mẻ, cần 1", d.id, len(list))
 		}
+		t.Logf("%s: cần %v%% của %.0f g, mô phỏng bơm %.1f g", d.id, ratios[i], totals[i], got.Gram)
 	}
 }
 
