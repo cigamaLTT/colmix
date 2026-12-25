@@ -21,7 +21,7 @@ WiFiT WiFi;
 // Bơm hút màu ra thì mặt màu tụt xuống, xa cảm biến hơn. Cùng tốc độ bơm như simulatedTray():
 // PWM 255 là 10 gam/giây. Cạn từ 3 cm xuống 20 cm là 100%.
 void drainBottles() {
-  const float CM_PER_GRAM = 17 / (100 * GRAM_PER_PERCENT);
+  const float CM_PER_GRAM = 17 / (100 * DEFAULT_CALIBRATION.gramPerPercent[0]);
   uint32_t last = millis();
   for (;;) {
     delay(50);
@@ -29,7 +29,7 @@ void drainBottles() {
     last = millis();
     for (int i = 0; i < 3; i++) {
       if (pinv[CLOG_SWITCH] || cm[i] >= 20 || cm[i] == 0) continue;
-      cm[i] += pinv[PUMP_PIN[i]] / 255.0 * 10 * seconds * CM_PER_GRAM;
+      cm[i] += pinv[PUMP_PIN[i]] / 255.0 * 10 * simFlow * seconds * CM_PER_GRAM;
     }
   }
 }
@@ -40,6 +40,7 @@ const char *HELP =
     "  vang 19     vàng gần cạn        vang 5      vàng gần đầy (cũng có: xanh, hong)\n"
     "  vang 0      đứt dây cảm biến ngăn vàng\n"
     "  wifi 0      rút mạng            wifi 1      có mạng lại\n"
+    "  bom 1.6     bơm chảy mạnh hơn   bom 1       bình thường\n"
     "  khay 1      nhấc khay ra        khay 0      đổ màu trong khay đi\n"
     "  treo 1      mạng treo           treo 0      hết treo\n"
     "  nut 13      bấm nút Chọn màu    nut 14      nút Bắt đầu      nut 4   nút Dừng\n";
@@ -73,6 +74,7 @@ int main() {
     else if (name == "vang") cm[2] = value;
     else if (name == "wifi") wifiUp = value;
     else if (name == "khay") value ? moveSimTray("lift") : moveSimTray("pour");
+    else if (name == "bom") simFlow = value;
     else if (name == "treo") wifiHang = value;
     else if (name == "nut") {
       pinv[(int)value] = LOW;

@@ -16,8 +16,13 @@
     4. Cảm biến   5. Điều khiển           6. MQTT
     7. Nút bấm và LCD                     8. setup() và loop()
 
-  Khác với máy thật: LED thay cho bơm, và lượng màu bơm ra là giả lập (xem readScale).
+  Phần chỉ có trong mô phỏng nằm trong #if MO_PHONG: cân, dòng chảy và tay người là giả lập.
 */
+// 1: Wokwi và máy ảo, cân và dòng chảy là giả lập. 0: máy thật. Script biên dịch tự đặt cho đúng.
+#ifndef MO_PHONG
+#define MO_PHONG 1
+#endif
+
 #include <stdarg.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
@@ -46,7 +51,10 @@ const int CLOG_SWITCH = 39;  // chỉ có trong mô phỏng: gạt để giả l
 const int FAST_SPEED = 255;  // PWM từ 0 đến 255
 const int SLOW_SPEED = 100;
 const float SLOW_WHEN_LEFT = 8;     // còn 8 gam thì bơm chậm
-const float STOP_EARLY = 1.2;       // ngắt sớm 1,2 gam
+// Ngắt sớm bao nhiêu gam thì mỗi bơm một khác, máy tự học (xem learnStopEarly).
+// Hai giới hạn này để một lần đo sai không làm hỏng các mẻ sau.
+const float STOP_EARLY_MIN = 0.3;
+const float STOP_EARLY_MAX = 3;
 
 const float MIN_BATCH_GRAM = 30;     // nhỏ hơn thì sai số 0,2 gam là đáng kể
 const float MAX_BATCH_GRAM = 300;    // khay chứa vừa
@@ -55,12 +63,17 @@ const uint32_t NO_FLOW_MS = 3000;   // bơm 3 giây mà cân không tăng -> bá
 const uint32_t SETTLE_MS = 2000;    // chờ cân đứng yên
 const uint32_t STIR_MS = 15000;
 
-const float GRAM_PER_PERCENT = 7.8;    // ô 68 x 68 mm, cao 17 cm: đầy là khoảng 780 gam
 const float RESERVE_GRAM = 50;         // luôn chừa lại để ống không hút phải không khí
-const float TRAY_GRAM = 300;           // khay rỗng cộng thanh khuấy; máy thật thì cân một lần rồi điền vào
 const float TRAY_MIN_GRAM = 100;       // cân nhẹ hơn mức này là không có khay
 const float TRAY_DIRTY_GRAM = 3;       // nặng hơn khay rỗng quá mức này là còn màu
-const float HX711_PER_GRAM = 0.42;     // load cell 5 kg của Wokwi; máy thật phải hiệu chuẩn lại
+
+// Hệ số ban đầu, dùng khi máy chưa được hiệu chuẩn
+const Calibration DEFAULT_CALIBRATION = {
+  0, 0.42,             // load cell 5 kg của Wokwi
+  300,                 // khay của mô phỏng
+  {7.8, 7.8, 7.8},     // ô 68 x 68 mm, cao 17 cm: đầy là khoảng 780 gam
+  {1.2, 1.2, 1.2},     // 3,9 gam/giây x 0,3 giây
+};
 
 // Tiết kiệm điện: lúc rảnh thì đo và gửi thưa hơn
 const uint32_t SEND_BUSY_MS = 500;
@@ -93,8 +106,12 @@ const char *volatile errorText = "";
 volatile float pumped[3] = {0, 0, 0};  // số gam đã bơm
 volatile float weight = 0;             // số cân đang đọc được
 volatile float emptyWeight = 0;        // số cân lúc trừ bì
-volatile bool simTrayAway = false;     // chỉ có trong mô phỏng: khay đang được nhấc ra
-volatile bool simTrayPoured = false;   // chỉ có trong mô phỏng: vừa đổ màu trong khay đi
+#if MO_PHONG
+volatile bool simTrayAway = false;     // khay đang được nhấc ra
+volatile bool simTrayPoured = false;   // vừa đổ màu trong khay đi
+volatile float simFlow = 1;            // bơm chảy mạnh gấp mấy lần bình thường
+#endif
+Calibration calib = DEFAULT_CALIBRATION;
 const int SENSOR_BROKEN = -1;
 volatile int level[3] = {0, 0, 0};     // mức màu còn lại, %, hoặc SENSOR_BROKEN
 int pumpSpeed[3] = {0, 0, 0};
@@ -105,7 +122,7 @@ WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
 LiquidCrystal_I2C lcd(0x27, 20, 4);
 Preferences flash;       // các mẻ chưa gửi được
-Preferences setupFlash;  // cài đặt của máy
+Preferences setupFlash;  // cài đặt và hệ số hiệu chuẩn của máy
 
 // Nhật ký: in ra Serial, đồng thời cất vào hàng chờ để mqttTask gửi lên web.
 const int MAX_LOGS = 16;
@@ -164,6 +181,15 @@ void loadSetup() {
   setupFlash.begin("setup");
   String json = setupFlash.getString("json", "");
   parseSetup(json.c_str(), config);
+}
+
+void loadCalibration() {
+  Calibration saved;
+  if (setupFlash.getBytes("calib", &saved, sizeof(saved)) == sizeof(saved)) calib = saved;
+}
+
+void saveCalibration() {
+  setupFlash.putBytes("calib", &calib, sizeof(calib));
 }
 
 // Topic của máy này, ví dụ topicOf("cmd") là "colmix/may-01/cmd"
@@ -284,6 +310,7 @@ int32_t readHx711() {
   return value;
 }
 
+#if MO_PHONG
 // CHỈ CÓ TRONG MÔ PHỎNG: khối lượng khay cộng số gam màu đã chảy ra, tính từ tốc độ bơm.
 // Dòng chảy tăng/giảm từ từ, nên tắt bơm rồi màu vẫn chảy thêm một chút như thật.
 float simulatedTray(float seconds) {
@@ -291,22 +318,31 @@ float simulatedTray(float seconds) {
   static float flow[3] = {0, 0, 0};  // gam/giây
   bool clogged = digitalRead(CLOG_SWITCH);
   for (int i = 0; i < 3; i++) {
-    float targetFlow = pumpSpeed[i] / 255.0 * 10;  // nhanh nhất 10 gam/giây
+    float targetFlow = pumpSpeed[i] / 255.0 * 10 * simFlow;  // nhanh nhất 10 gam/giây
     if (clogged) targetFlow = 0;
     flow[i] += (targetFlow - flow[i]) * min(1.0f, seconds / 0.3f);
     if (!simTrayAway) total += flow[i] * seconds;
   }
   if (simTrayPoured) total = 0;
   simTrayPoured = false;
-  return simTrayAway ? 0 : TRAY_GRAM + total;
+  return simTrayAway ? 0 : DEFAULT_CALIBRATION.trayGram + total;
 }
+#endif
 
-// Số gam trên cân. Làm máy thật thì bỏ phần "+ simulatedTray(...)".
+volatile float scaleRaw = 0;  // số HX711 mới nhất, chưa đổi ra gam; dùng khi hiệu chuẩn
+
+// Số gam trên cân.
 float readScale(float seconds) {
   static float loadCell = 0;
   bool newData = digitalRead(HX711_DATA) == LOW;
-  if (newData) loadCell = readHx711() / HX711_PER_GRAM;
-  return loadCell + simulatedTray(seconds);
+  if (newData) loadCell = readHx711();
+#if MO_PHONG
+  // Cân của Wokwi không tự tăng khi bơm chạy, nên cộng thêm phần giả lập
+  scaleRaw = loadCell + simulatedTray(seconds) * DEFAULT_CALIBRATION.scalePerGram;
+#else
+  scaleRaw = loadCell;
+#endif
+  return (scaleRaw - calib.scaleZero) / calib.scalePerGram;
 }
 
 // Mức màu còn lại (%). Cảm biến ở trên nhìn xuống: 3 cm là đầy, 20 cm là cạn.
@@ -333,7 +369,7 @@ bool trayMissing() {
 }
 
 bool trayDirty() {
-  return weight > TRAY_GRAM + TRAY_DIRTY_GRAM;
+  return weight > calib.trayGram + TRAY_DIRTY_GRAM;
 }
 
 // Vừa nhấc khay ra thì mẻ trước coi như xong, màn hình về trạng thái chờ.
@@ -414,7 +450,7 @@ bool checkLevels() {
       errorText = SENSOR_ERROR[i];
       return false;
     }
-    float available = level[i] * GRAM_PER_PERCENT;
+    float available = level[i] * calib.gramPerPercent[i];
     if (available < job.target[i] + RESERVE_GRAM) {
       errorText = LOW_ERROR[i];
       return false;
@@ -423,11 +459,24 @@ bool checkLevels() {
   return true;
 }
 
+// Màu chảy thêm bao nhiêu sau khi tắt bơm là do bơm, ống và độ đặc của màu, nên đo được sau mỗi mẻ.
+// Mỗi lần chỉ dịch nửa đường tới số vừa đo, để một mẻ bất thường không kéo lệch hẳn.
+void learnStopEarly(int color, float target, float overrun) {
+  // Lượng nhỏ thì bơm chưa chảy đều; âm hoặc quá lớn là do cân rung hay có người chạm vào
+  if (target < 15 || overrun < 0 || overrun > 2 * STOP_EARLY_MAX) return;
+  float next = (calib.stopEarly[color] + overrun) / 2;
+  next = constrain(next, STOP_EARLY_MIN, STOP_EARLY_MAX);
+  if (fabs(next - calib.stopEarly[color]) < 0.05) return;  // đổi không đáng kể thì đỡ một lần ghi flash
+  calib.stopEarly[color] = next;
+  saveCalibration();
+  logLine("Bơm %s chảy thêm %.2f g, lần sau tắt sớm %.2f g", PAINT_NAME[color], overrun, next);
+}
+
 bool pumpColor(int color) {
   float target = job.target[color];
   if (target == 0) return true;  // mẻ này không dùng màu này
   // Lượng nhỏ thì bơm chưa kịp chảy mạnh, nên màu chảy thêm cũng ít hơn
-  float stopEarly = min(STOP_EARLY, target * 0.6f);
+  float stopEarly = min(calib.stopEarly[color], target * 0.6f);
 
   state = PUMP_STATE[color];
   logLine("GPIO%d BẬT: bơm %s, cần %.1f g", PUMP_PIN[color], PAINT_NAME[color], target);
@@ -455,10 +504,12 @@ bool pumpColor(int color) {
   }
 
   setPump(color, 0);
+  float atStop = pumped[color];
   state = "SETTLE";
   bool ok = waitMs(SETTLE_MS);
   if (!trayMissing()) pumped[color] = weight - startWeight;  // tính cả phần chảy thêm
   logLine("GPIO%d TẮT: cân được %.1f g %s", PUMP_PIN[color], (float)pumped[color], PAINT_NAME[color]);
+  if (ok) learnStopEarly(color, target, pumped[color] - atStop);
   return ok;
 }
 
@@ -586,12 +637,14 @@ void handleAck(JsonDocument &doc) {
   xSemaphoreGive(resultLock);
 }
 
+#if MO_PHONG
 // CHỈ CÓ TRONG MÔ PHỎNG: thay tay người. Nó chỉ đổi số trên cân, máy vẫn phải tự đọc cân để biết.
 void moveSimTray(const char *step) {
   if (strcmp(step, "lift") == 0) simTrayAway = true;
   if (strcmp(step, "pour") == 0) simTrayPoured = true;
   if (strcmp(step, "place") == 0) simTrayAway = false;
 }
+#endif
 
 void onMessage(char *, byte *payload, unsigned int length) {
   JsonDocument doc;
@@ -602,7 +655,9 @@ void onMessage(char *, byte *payload, unsigned int length) {
     logLine("Nhận lệnh dừng");
   }
   if (doc["action"] == "ack") handleAck(doc);
+#if MO_PHONG
   if (doc["action"] == "tray") moveSimTray(doc["step"] | "");
+#endif
 }
 
 const char *trayState() {
@@ -622,7 +677,7 @@ void sendTelemetry() {
   doc["state"] = state;
   doc["error"] = errorText;
   doc["tray"] = trayState();
-  doc["trayGram"] = weight - TRAY_GRAM;
+  doc["trayGram"] = weight - calib.trayGram;
   doc["weight"] = weight - emptyWeight;
   for (int i = 0; i < 3; i++) {
     doc["gram"][i] = pumped[i];
@@ -800,6 +855,7 @@ void setup() {
   for (int i = 0; i < 9; i++) level[i % 3] = readLevel(i % 3);
 
   loadSetup();
+  loadCalibration();
   loadResults();
   resultLock = xSemaphoreCreateMutex();
   logLock = xSemaphoreCreateMutex();

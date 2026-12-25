@@ -318,3 +318,33 @@ func TestDayBoNhoThiKhongPha(t *testing.T) {
 		return count == 40
 	})
 }
+
+// Bơm chảy mạnh gấp 1,6 lần nên số tắt sớm ban đầu không còn đúng: mẻ đầu dư, máy tự chỉnh cho các mẻ sau.
+func TestTuChinhTatSom(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.do("bom 1.6")
+	var errors []float64
+	for i := range 6 {
+		id := fmt.Sprint("w-", i)
+		d.mix(id, 100, 0, 0, 60)
+		errors = append(errors, d.batch(id).Gram[0]-60)
+		d.do("khay 0")
+		time.Sleep(200 * time.Millisecond)
+	}
+	t.Logf("sai số từng mẻ trên mô phỏng (g): %.2f", errors)
+	if errors[0] < 0.4 {
+		t.Errorf("mẻ đầu phải dư rõ rệt thì test mới có nghĩa: %.2f", errors[0])
+	}
+	if last := errors[5]; !near(last, 0, 0.35) {
+		t.Errorf("mẻ thứ sáu vẫn lệch %.2f g", last)
+	}
+	// Số đã học nằm trong flash, khởi động lại vẫn còn
+	before := strings.Count(d.log(), "lần sau tắt sớm")
+	d.powerOff()
+	d.powerOn()
+	d.do("bom 1.6")
+	d.mix("w-7", 100, 0, 0, 60)
+	if got := d.batch("w-7").Gram[0] - 60; !near(got, 0, 0.35) || before == 0 {
+		t.Errorf("sau khi khởi động lại lệch %.2f g", got)
+	}
+}

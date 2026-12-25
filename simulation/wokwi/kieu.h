@@ -12,6 +12,15 @@ struct Setup {
   char key[40];   // khóa của máy, là mật khẩu MQTT
 };
 
+// Hệ số hiệu chuẩn: mỗi máy lắp ráp một khác nên phải đo rồi lưu vào flash của máy đó.
+struct Calibration {
+  float scaleZero;          // số HX711 đọc được khi bàn cân trống
+  float scalePerGram;       // số HX711 tăng thêm cho mỗi gam
+  float trayGram;           // khay rỗng cộng thanh khuấy
+  float gramPerPercent[3];  // 1% mức màu trong chai là bao nhiêu gam
+  float stopEarly[3];       // tắt bơm sớm bao nhiêu gam, máy tự chỉnh sau mỗi mẻ
+};
+
 // Lệnh pha một mẻ, đến từ web hoặc từ nút bấm
 struct Command {
   char id[24];
