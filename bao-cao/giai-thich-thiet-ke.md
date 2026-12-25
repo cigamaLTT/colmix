@@ -23,9 +23,12 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 
 | Quyết định | Vì sao |
 |---|---|
-| Chia 4 tầng: Perception, Network, Middleware, Application | Đổi một tầng mà không phải sửa tầng khác. Ví dụ đổi broker công cộng sang broker riêng chỉ cần đổi địa chỉ và tài khoản. |
+| Chia 4 tầng: Perception, Network, Middleware, Application | Đổi một tầng mà không phải sửa tầng khác. Ví dụ thay toàn bộ giao diện bằng React mà firmware không phải sửa. |
 | Có server đứng giữa web và ESP32 | Lưu lịch sử, kiểm tra đăng nhập, và không để lộ tài khoản MQTT ra trình duyệt. |
-| Có broker đứng giữa server và ESP32 | Hai bên không cần biết địa chỉ của nhau, không cần chung mạng. Cả hai chủ động nối ra nên không phải mở cổng router. |
+| Broker MQTT chạy **ngay trong server** (thư viện mochi-mqtt) | Thêm hay thu hồi máy có tác dụng ngay, không phải sửa file cấu hình rồi khởi động lại broker. Cả hệ thống là một file chạy. Đổi lại: server dừng thì broker cũng dừng, nhưng máy vẫn pha và giữ kết quả trong flash. |
+| Nhiều máy, mỗi máy một mã (`may-01`), một khóa, một nhóm topic riêng | Lệnh không thể đến nhầm máy, và lộ khóa một máy thì chỉ thu hồi máy đó. |
+| Mọi máy dùng **chung một bản firmware** | Thứ riêng của từng máy (Wi-Fi, địa chỉ, khóa, hệ số cân) nằm trong flash, không nằm trong code. |
+| Vẫn là một chương trình Go, không tách dịch vụ nhỏ | Vài chục máy thì một tiến trình là thừa sức, và dễ giải thích. |
 | Gửi **tỉ lệ % và tổng gam**, ESP32 tự nhân ra số gam | Tỉ lệ là công thức, dùng lại được cho mọi cỡ mẻ. |
 | Mảng 3 số luôn theo thứ tự C, M, Y ở mọi nơi | Firmware, server, web dùng chung một quy ước nên không nhầm màu. |
 | Ba màu gốc là C, M, Y | Cyan, magenta, yellow là bộ ba màu gốc chuẩn khi trộn màu vẽ và mực in: mỗi màu chủ yếu hút một vùng đỏ, lục hoặc lam, nên trộn ra được nhiều màu. |
@@ -41,8 +44,8 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 | MQTT thay cho HTTP | Với HTTP, ESP32 phải hỏi liên tục mới biết có lệnh. MQTT đẩy lệnh xuống ngay. |
 | Không dùng WebSocket cho ESP32 | Phải tự làm lại topic, QoS và báo mất kết nối, trong khi MQTT có sẵn. |
 | Không dùng CoAP | Chạy trên UDP, ít thư viện và công cụ hơn. |
-| Tiền tố `phamau-k7q2x9/01` | `k7q2x9` là chuỗi ngẫu nhiên để không đụng người khác trên broker công cộng. `01` là số máy, để sau này thêm máy `02`. |
-| 5 topic riêng thay vì một | Mỗi loại tin có QoS và quyền khác nhau. |
+| Topic `colmix/<mã máy>/<loại tin>` | Nhìn topic là biết của máy nào. Server lấy mã máy từ topic chứ không tin nội dung tin. |
+| 7 topic riêng thay vì một | Mỗi loại tin có QoS và quyền khác nhau. |
 | Tin dạng JSON | Ba phía đều đọc được, nhìn bằng mắt được khi tìm lỗi. Đổi lại dài hơn nhị phân, nhưng mỗi tin chỉ vài trăm byte. |
 
 ### QoS từng topic
@@ -54,6 +57,8 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 | `/result` | 0, tự gửi lại mỗi 3 giây | PubSubClient chỉ gửi được QoS 0. Tự gửi lại còn chắc hơn: QoS 1 chỉ báo tin đã tới broker, còn `ack` báo đã vào database. |
 | `/status` | retained | Server nối sau vẫn biết ngay máy đang online hay offline. |
 | `/log` | 0 | Chỉ để theo dõi, mất vài dòng không sao. |
+| `/reply` | 0 | Máy nhận hay từ chối lệnh, kèm lý do. Mất thì web chờ 8 giây rồi báo bấm lại. |
+| `/config` | 0 | Phiên bản firmware và hệ số hiệu chuẩn. Gửi lại mỗi lần nối. |
 
 **QoS 1 có thể gửi trùng, sao không pha hai lần?** ESP32 so `commandId` với mẻ gần nhất, trùng thì bỏ. Kể cả lọt qua thì `busy` hoặc "khay còn màu" cũng chặn.
 
@@ -66,7 +71,9 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 | Last Will `offline` | Máy mất điện thì không tự báo được, broker báo thay. |
 | Keep alive 15 giây | Là mặc định của PubSubClient. Broker chờ 1,5 lần, nên phát hiện treo sau tối đa khoảng 22 giây. Kết nối bị đóng hẳn thì biết ngay. |
 | Phiên sạch (clean session) | Lệnh gửi lúc máy offline bị bỏ. Nếu giữ lại thì vừa có mạng máy tự nhiên bơm, trong khi có thể không ai đứng đó. |
-| Client ID có phần ngẫu nhiên | Hai client trùng ID thì broker đá một bên ra. |
+| Client ID chính là mã máy | Máy nối lại thì broker tự bỏ kết nối cũ còn treo. Broker bắt buộc client ID trùng tên tài khoản, nên máy khác không chiếm chỗ được. |
+| Server chỉ gửi lệnh khi máy **đã đăng ký nghe** `/cmd` | Vừa nối mà chưa kịp đăng ký thì lệnh rơi mất trong khi web tưởng đã gửi. |
+| TLS với CA riêng | Chỉ máy của mình nối vào, nên không cần mua chứng chỉ. Chứng chỉ CA nằm trong mã cài đặt; máy thấy chứng chỉ lạ thì không gửi khóa. |
 | Nối lại sau 2 giây | Không dồn dập vào broker, mà vẫn nhanh với người dùng. (◦) |
 | `setBufferSize(768)` | Mặc định PubSubClient chỉ 256 byte, tin JSON dài hơn sẽ bị bỏ. |
 | Đổi trạng thái thì gửi ngay | Lúc rảnh gửi 5 giây một lần, nhưng web vẫn thấy thay đổi tức thì. |
@@ -110,11 +117,28 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 ### Đo mức
 
 - **Chia 58:** âm thanh đi 0,0343 cm/µs, đi và về nên chia đôi, ra khoảng t/58 cm.
+- **Ba lần liền không có sóng dội về thì báo hỏng cảm biến,** gửi mức −1. Một hai lần thì giữ số cũ, vì lỡ một lần là chuyện thường.
 - **3 cm là đầy, không phải 0:** HC-SR04 không đo được dưới khoảng 2 cm. (◦)
 - **Đo lần lượt từng ô:** để sóng của cảm biến này không lọt vào cảm biến kia.
 - **Đọc cân 5 lần mới đo mức 1 lần:** cân quan trọng hơn khi đang bơm, còn mức màu đổi chậm.
 - **Chừa 50 g:** để ống không hút phải không khí.
-- **1% = 7,8 g:** ô 6,8 × 6,8 × 17 cm ≈ 786 cm³, coi 1 cm³ nặng 1 g.
+- **1% = 7,8 g:** chỉ là số ban đầu, ô 6,8 × 6,8 × 17 cm ≈ 786 cm³, coi 1 cm³ nặng 1 g. Máy thật nhập lại ở bước 5 của phần hiệu chuẩn.
+
+### Hiệu chuẩn (`calibrate`)
+
+Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướng dẫn, máy tự đo rồi lưu vào flash.
+
+| Bước | Máy tính gì | Vì sao |
+|---|---|---|
+| 1. Bàn cân trống | Mốc 0 | HX711 không ra 0 khi cân trống. |
+| 2. Vật đã biết nặng bao nhiêu | Số HX711 cho mỗi gam | Hai điểm là đủ, vì load cell gần như tuyến tính. |
+| 3. Khay rỗng | Khối lượng khay | Để biết chưa có khay, khay sạch hay còn màu. |
+| 4. Bơm thử 30 g từng màu | Lượng chảy thêm sau khi tắt | Mỗi bơm, mỗi ống một khác. |
+| 5. Nhập số gam chai đầy | Gam cho mỗi % mức | Để biết còn đủ màu không. |
+
+- **Máy thật chưa qua bước 3 thì từ chối bơm:** cân sai thì bơm sai.
+- **Lấy trung bình 10 lần trong 2 giây,** dao động quá 2% thì báo cân đang rung.
+- **Bước 4 đi qua đúng quy trình pha thường** nên có đủ mọi kiểm tra an toàn, và có trong lịch sử.
 
 ---
 
@@ -129,7 +153,7 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 | `mqttTask` | 0 | 1 | Nối lại mạng có thể mất vài giây. Để riêng lõi 0, cùng lõi với phần Wi-Fi của ESP32. |
 | `loop()` | 1 | 1 | Nút và LCD chậm vài chục ms không ai thấy. |
 
-- **`mqttTask` có 8192 byte ngăn xếp, các task kia 4096:** vì nó xử lý JSON và mạng. (◦)
+- **`mqttTask` có 12288 byte ngăn xếp, các task kia 4096:** vì nó xử lý JSON và bắt tay TLS. (◦)
 - **`vTaskDelay` thay vì vòng lặp chờ:** nhường CPU cho task khác.
 
 ### Trao đổi giữa các task
@@ -141,6 +165,8 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 | Lệnh Dừng dùng **cờ riêng**, không qua queue | `controlTask` đang bận pha nên không đọc queue. Cờ được xem mỗi 20 ms. |
 | `volatile` | Buộc đọc giá trị mới từ bộ nhớ. Đọc ghi một số 32 bit trên ESP32 không bị cắt đôi, nên biến đơn không cần khóa. |
 | Mutex cho danh sách kết quả và nhật ký | Đây là mảng, sửa nhiều bước, hai task cùng sửa thì hỏng. |
+| Kiểm tra và đặt `busy` trong **cùng một khóa** (`jobLock`) | Nút trên máy và lệnh từ web đến cùng lúc thì chỉ một bên được nhận. |
+| Nhật ký chép ra rồi mở khóa, xong mới gửi | Mạng treo thì `controlTask` vẫn ghi nhật ký được, không phải chờ. |
 | Mỗi biến gần như chỉ một task ghi | Ví dụ `weight` chỉ `sensorTask` ghi, nơi khác chỉ đọc. |
 
 ### Quy trình một mẻ
@@ -178,7 +204,7 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 - **LCD không dấu:** bộ chữ của màn hình không có tiếng Việt.
 - **`%-20s`:** chèn dấu cách để xóa chữ cũ, không dùng `clear()` vì sẽ nháy. (◦)
 - **5 màu cài sẵn, mỗi mẻ 150 g:** mất mạng vẫn dùng được.
-- **Mã `local-...` cho mẻ bấm tại máy:** phân biệt với `web-...`, và mẻ này vẫn vào lịch sử.
+- **Mã `l-...` cho mẻ bấm tại máy:** phân biệt với `w-...` từ web. Phần sau là số ngẫu nhiên, nên hai máy không trùng mã.
 - **`millis() - start < duration`:** vẫn đúng khi bộ đếm quay về 0 sau khoảng 49 ngày.
 
 ---
@@ -195,6 +221,8 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 **1,2 g ở đâu ra?** PWM 100 cho 100/255 × 10 ≈ 3,9 g/giây. Dòng tắt dần với hằng số thời gian 0,3 giây. Lượng chảy thêm là 3,9 × 0,3 ≈ 1,2 g.
 
 **Vì sao kết quả thường thiếu 0,1–0,2 g?** Mô phỏng tính theo từng bước 50 ms, nên thực ra chỉ chảy thêm khoảng 0,98 g, hụt 0,22 g so với 1,2 g. Mặt khác, mỗi lần đọc cân cách nhau 50 ms, trong lúc đó chảy thêm tới 0,2 g. Cộng lại thì lệch từ khoảng −0,2 đến 0 g, khớp với bảng kiểm thử.
+
+**Máy tự chỉnh số tắt sớm (`learnStopEarly`).** 1,2 g chỉ đúng với bơm giả lập. Sau mỗi mẻ, máy đo phần chảy thêm thật rồi dịch **nửa đường** tới số đó, để một mẻ bất thường không kéo lệch hẳn. Chỉ nhận trong khoảng 0,3–3 g và chỉ học khi bơm từ 15 g trở lên. Thử trên mô phỏng với bơm mạnh gấp 1,6: mẻ đầu dư 0,86 g, mẻ thứ sáu còn 0,14 g.
 
 **Vì sao đổi tốc độ ở 8 g?** Khi giảm từ nhanh sang chậm, dòng chưa giảm ngay, dư khoảng (10 − 3,9) × 0,3 ≈ 1,8 g. Chừa 8 g là dư chỗ để dòng ổn định. (◦)
 
@@ -219,8 +247,8 @@ Mất điện thì chương trình không kịp làm gì. Vì vậy **vừa bắ
 | Có điện lại không tự bơm tiếp | Không biết khay đã bị thay hay đổ đi chưa. |
 | Lịch sử hiện "?" cho số gam | Số đã bơm chỉ nằm trong RAM nên mất. |
 | Không ghi số gam liên tục vào flash | Flash có số lần ghi giới hạn. Hiện mỗi mẻ chỉ ghi 3 lần: bắt đầu, kết thúc, được xác nhận. |
-| Lưu tối đa 20 mẻ, đầy thì bỏ mẻ cũ nhất | Mỗi mẻ 104 byte, 20 mẻ khoảng 2 KB, vừa vùng NVS nhỏ của ESP32. |
-| Ghi danh sách trước, ghi số lượng sau | Mất điện đúng giữa hai lần ghi khi đang xóa thì chỉ gửi trùng một mẻ, mà server đã chống trùng. |
+| Lưu tối đa 40 mẻ, đầy thì **không nhận mẻ mới** | Bỏ mẻ cũ nhất là mất kết quả. Thà không pha. 40 mẻ khoảng 4 KB trong vùng NVS 20 KB. |
+| Mỗi mẻ một ô riêng, kèm số thứ tự | Ghi mẻ này không đụng tới mẻ khác, nên mất điện lúc ghi thì nhiều nhất hỏng đúng ô đó. |
 | Chỉ gửi mẻ cũ nhất, chờ `ack` rồi gửi mẻ kế | Đơn giản, đúng thứ tự, không dồn tin. |
 
 ### Tiết kiệm điện
@@ -282,39 +310,42 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 | Quyết định | Vì sao |
 |---|---|
 | Go | Ra một file chạy duy nhất. Có sẵn HTTP, JSON, gzip. Mỗi kết nối một goroutine rất nhẹ. |
-| 6 file theo nhiệm vụ | `main` cấu hình, `mqtt` nói với ESP32, `api` nói với web, `hub` đẩy dữ liệu, `store` database, `web` giao diện. |
+| Mỗi file một nhiệm vụ | Danh sách nằm ở đầu `main.go`: `broker` gác cổng MQTT, `fleet` nói với các máy, `auth` đăng nhập, `api` nói với web, `hub` đẩy dữ liệu, `alerts` cảnh báo, `store` database. |
 | Cấu hình bằng biến môi trường | Đổi broker, mật khẩu mà không sửa code. |
 | Mặc định chỉ nghe `localhost` | Không lỡ mở ra mạng. |
 | REST cho hành động, WebSocket cho dữ liệu chảy liên tục | REST có kết quả rõ ràng. Số gam đổi liên tục thì server tự đẩy. |
-| Server tạo `commandId` | Một nơi cấp mã, theo mili giây. |
-| Mất broker thì trả lỗi 503 | Báo cho người dùng ngay, không giả vờ đã gửi. |
+| Server tạo `commandId` ngẫu nhiên | Nhiều người pha cùng lúc cũng không trùng mã. |
+| Máy ngoại tuyến thì trả lỗi 503 | Báo cho người dùng ngay, không giả vờ đã gửi. |
 
 ### Hub (WebSocket)
 
 - **Nhớ trạng thái mới nhất:** mở web là thấy ngay, không đợi tối đa 5 giây.
 - **Nhớ 100 dòng cho từng khung nhật ký riêng:** telemetry gửi liên tục, để chung thì đẩy mất dòng của khung khác.
-- **Hạn gửi 2 giây:** trình duyệt quá chậm thì ngắt.
+- **Mỗi trang một hàng đợi 512 tin:** trang chậm không làm trang khác phải chờ. Hàng đầy thì ngắt, trang tự nối lại.
+- **Lọc theo quyền ngay ở đây:** người pha chỉ nhận tin của máy được giao. Đổi quyền thì ngắt để trang nối lại với quyền mới.
 - **Vẫn đọc từ trình duyệt dù nó không gửi gì:** để biết khi nào tab đóng.
 
 ### SQLite
 
 | Quyết định | Vì sao |
 |---|---|
-| SQLite | Một file, không cần cài dịch vụ. Một máy pha, vài người dùng là đủ. Nhiều máy thì đổi PostgreSQL. |
+| SQLite | Một file, không cần cài dịch vụ. Chỉ ghi khi có mẻ xong hay có người thao tác, nên vài chục máy vẫn nhẹ. Đã thử 20 máy ảo pha liên tục 8 phút, rút mạng ngẫu nhiên: 274 lệnh, đúng 274 mẻ trong lịch sử, RAM server 29 lên 42 MB. Cần nhiều server chạy song song thì mới phải đổi PostgreSQL. |
 | `modernc.org/sqlite` | Viết hoàn toàn bằng Go, không cần trình biên dịch C. |
 | `SetMaxOpenConns(1)` | SQLite chỉ cho một nơi ghi mỗi lúc, tránh lỗi "database is locked". |
-| `command_id` là khóa chính + `INSERT OR IGNORE` | ESP32 gửi lại bao nhiêu lần cũng chỉ một dòng (idempotent). |
+| Khóa chính là cặp (máy, `command_id`) + `ON CONFLICT DO NOTHING` | ESP32 gửi lại bao nhiêu lần cũng chỉ một dòng (idempotent). |
 | Lưu xong **mới** gửi `ack` | Ghi lỗi thì không `ack`, ESP32 sẽ gửi lại. |
 | Truyền giá trị qua `?` | Chống chèn mã SQL. |
 | Không lưu telemetry | Chỉ để xem trực tiếp, lưu thì phình database. |
-| File tên `gouache-cmy.db` | Bản trước có cột khác (t, h, v). `CREATE TABLE IF NOT EXISTS` không sửa bảng đã có, nên dùng file mới. |
+| Nâng cấp theo bước (`migrate.go`), nhớ số bước trong `user_version` | Database cũ mở bằng bản mới thì tự thêm bảng, không mất dữ liệu. Trước khi nâng cấp chép ra một bản. |
+| Sao lưu mỗi ngày bằng `VACUUM INTO`, giữ 14 bản | Chép file lúc đang ghi dở có thể ra bản hỏng. `VACUUM INTO` luôn ra bản đủ. |
 | Giờ lưu dạng `2006-01-02 15:04:05` | Xếp theo chữ cũng đúng thứ tự thời gian. |
 
 ### Trả giao diện (`web.go`)
 
 - **`go:embed`:** giao diện nằm trong file chạy, chép một file là đủ.
 - **Nén gzip một lần lúc khởi động:** không phải nén lại mỗi lần tải.
-- **Địa chỉ có mã băm `/v/<mã>/app.js`, giữ 1 năm:** sửa một ký tự thì mã đổi, trình duyệt phải tải bản mới.
+- **Tên file có mã băm, ví dụ `index-3fa9c1.js`, giữ 1 năm:** sửa một ký tự thì tên đổi, trình duyệt phải tải bản mới.
+- **Commit cả bản React đã build (`web/dist`):** chạy demo không cần cài Node.
 - **Riêng trang chủ `no-cache`:** vì nó chứa mã phiên bản.
 
 ---
@@ -323,8 +354,9 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 
 | Quyết định | Vì sao |
 |---|---|
-| JavaScript thuần, không framework | Một trang, ít trạng thái, không cần bước đóng gói. |
-| Trạng thái ở vài biến, một hàm `render()` vẽ lại tất cả | Các phần không mâu thuẫn nhau. |
+| React + TypeScript | Bản một trang dùng JavaScript thuần là đủ. Nay có tám loại trang dùng chung nhiều phần, chia thành component thì không phải viết lại. TypeScript báo ngay khi web và server hiểu khác nhau về một loại tin. |
+| Không thêm thư viện quản lý trạng thái hay giao diện | `useState` là đủ. Trạng thái một máy ghép bằng một hàm thuần `next()` trong `may.ts`, nên viết test được. |
+| Địa chỉ trang nằm sau dấu `#` | Server không cần biết có những trang nào. |
 | Web kiểm tra trước (`findProblem`) rồi khóa nút, ghi lý do | Người dùng biết sớm. **ESP32 vẫn kiểm tra lại**, vì web có thể đang giữ số cũ. |
 | Một nút lớn, vừa Pha vừa Dừng | Đang pha thì chỉ cần Dừng, khỏi tìm. |
 | 8 giây không thấy máy chạy thì báo bấm lại | Lệnh có thể bị máy bỏ qua, không để người dùng chờ mãi. |
@@ -355,33 +387,53 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 
 | Quyết định | Vì sao |
 |---|---|
-| Kiểm tra đăng nhập bọc ngoài toàn bộ server | Trang, API, WebSocket đều qua một cửa, không sót. |
-| Basic rồi phát cookie | Safari không gửi lại mật khẩu khi mở WebSocket. |
+| Hai vai trò: quản trị viên và người pha | Người pha chỉ thấy, điều khiển và đọc lịch sử các máy được giao. Kiểm tra ở server, web chỉ ẩn nút cho gọn. |
+| Mật khẩu băm bằng **bcrypt** | Cố ý chậm, nên lộ database cũng khó dò. |
+| Khóa của máy băm bằng SHA-256 | Khóa là 32 ký tự ngẫu nhiên, không dò được, nên không cần bcrypt. |
+| Admin đầu tiên có mật khẩu ngẫu nhiên, phải đổi ngay | Không có mật khẩu mặc định để đoán. |
 | Cookie `HttpOnly`, `SameSite=Strict`, `Secure` khi có HTTPS | JavaScript không đọc được; trang khác không dùng được; không gửi qua HTTP. |
-| Mã phiên ngẫu nhiên, đổi khi khởi động | Không đoán được. Khởi động lại là mọi phiên cũ hết hạn. |
-| So sánh thời gian không đổi | Không dò được mật khẩu bằng cách đo thời gian trả lời. |
-| Sai thì chờ 1 giây | Dò chậm lại. |
-| Hai tài khoản MQTT, quyền ngược nhau | Lộ tài khoản `esp32` thì không gửi lệnh được, vì nó chỉ được **đọc** `/cmd`. |
-| Mật khẩu MQTT sinh mới mỗi lần chạy | Không nằm trong mã nguồn. |
-| Broker chỉ nghe `127.0.0.1` | Bù cho việc chưa có TLS. |
+| Phiên 7 ngày, lưu mã băm trong database | Khởi động lại server không phải đăng nhập lại. Khóa tài khoản hay đổi mật khẩu thì mất phiên ngay. |
+| Tên không có thật vẫn chạy bcrypt | Không dò được tên người dùng bằng cách đo thời gian trả lời. |
+| Sai 5 lần cho một tên từ một địa chỉ thì khóa 15 phút | Chặn dò mật khẩu mà kẻ khác không khóa được tài khoản của mình từ nơi khác. |
+| `http.CrossOriginProtection` | Chặn trang web khác gửi yêu cầu ghi. |
+| `Content-Security-Policy` | Lỡ lọt đoạn script lạ vào trang thì trình duyệt cũng không chạy. |
+| Broker so khớp topic nguyên văn, kiểm tra cả Last Will | Máy A không nghe trộm được lệnh của máy B, và không nhờ broker báo thay cho B được. |
+| Nhật ký quản trị | Biết ai đã thêm máy, đổi quyền, hiệu chuẩn. |
+
+### Cài đặt lần đầu
+
+| Quyết định | Vì sao |
+|---|---|
+| Máy tự phát Wi-Fi, mở trang ở `192.168.4.1` | Không cần cáp, không cần sửa code. Điện thoại nào cũng làm được. |
+| Mật khẩu Wi-Fi đó ngẫu nhiên, hiện trên LCD | Phải đứng cạnh máy mới cài được. |
+| Dán một **mã cài đặt** thay vì gõ từng ô | Có mã máy, khóa, địa chỉ và chứng chỉ CA, gõ tay thì chắc chắn sai. |
+| Chưa cài đặt vẫn pha được bằng nút | Mạng không phải là điều kiện để máy chạy. |
+| Vào lại bằng cách giữ nút Chọn màu lúc cắm điện | Đổi Wi-Fi mà không cần máy tính. |
+
+### Cảnh báo (`alerts.go`)
+
+- **Cứ 10 giây xem lại từng máy:** có chuyện thì mở cảnh báo, hết chuyện thì tự đóng. Không có trạng thái ẩn nào phải nhớ thêm.
+- **Sắp hết màu khi còn dưới 150 g, thôi báo khi trên 200 g:** hai mức khác nhau để số đo dao động không làm báo đi báo lại.
+- **Mất liên lạc quá 90 giây mới báo:** rớt mạng thoáng qua thì thôi.
 
 ### Mô phỏng
 
 | Quyết định | Vì sao |
 |---|---|
-| Có thêm bản chạy trên máy tính ngoài Wokwi | Wokwi cần mạng và broker công cộng, tab ẩn đi là chạy chậm. |
-| Biên dịch **đúng file `sketch.ino`** | Demo chính là firmware, không phải một bản viết lại. `sed` chỉ đổi địa chỉ broker và tài khoản. |
+| Có thêm bản chạy trên máy tính ngoài Wokwi | Wokwi cần Internet, tab ẩn đi là chạy chậm. Bản trên máy tính chạy được nhiều máy cùng lúc, và chạy tự động trong test. |
+| Biên dịch **đúng file `sketch.ino`** | Demo chính là firmware, không phải một bản viết lại. Mã cài đặt đưa vào y như máy thật. |
 | Giả lập thư viện cùng tên hàm | Firmware không biết mình đang chạy ở đâu. |
 | Nút "Nhấc khay, Đổ màu, Đặt lại" chỉ đổi **số cân** | Máy vẫn phải tự đọc cân mà nhận ra, giống thật. |
 | Dòng chảy giả lập tăng giảm dần | Để có hiện tượng chảy thêm, nếu không thì thuật toán tắt sớm không được thử. |
 
-**Chạy thật:** logic firmware, MQTT, phân quyền, server, database, web.
+**Chạy thật:** logic firmware, giao thức đọc HX711, MQTT, TLS, phân quyền, trang cài đặt, server, database, web.
 **Giả lập:** cân, cảm biến, bơm, động cơ, LCD, nút, xung nhịp, chia lõi và độ ưu tiên.
 
 ### Triển khai
 
 - **SSH reverse tunnel:** máy demo sau router, bên ngoài không gọi vào được. Nó chủ động nối ra máy chủ, nên không cần mở cổng.
 - **Caddy:** tự xin và gia hạn chứng chỉ HTTPS.
+- Cách đặt server trong mạng nội bộ, sao lưu, khôi phục: xem `simulation/TRIEN-KHAI.md`.
 
 ---
 
@@ -389,45 +441,43 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 
 Bị hỏi trúng thì nhận thẳng, rồi nói cách sửa. Tránh cãi.
 
-### Báo cáo chưa ghi, nên dễ bị bất ngờ
+### Từng là điểm yếu, nay đã sửa
 
-**Cảm biến mức bị đứt dây thì sao?**
-Hiện máy hiểu là **đầy 100%**. Không có tín hiệu thì `pulseIn` trả 0, tính ra 0 cm. Còn một lớp chặn: bơm 3 giây cân không tăng thì tắt. Cách sửa: thấy 0 thì báo lỗi cảm biến.
+Báo cáo và slides viết trước khi sửa, nên thầy cô có thể vẫn hỏi. Phần lớn có test tự động (`simulation/server/*_test.go`). Riêng khe hở bấm nút đúng lúc web gửi lệnh quá nhỏ, nhóm chưa làm lỗi cũ xảy ra được, chỉ sửa theo lý thuyết.
 
-**Chai tròn hay ô vuông?**
-Hình 3D vẽ chai tròn, nhưng 7,8 g/% tính cho ô vuông 68 × 68 mm. Chai tròn bán kính 3,15 cm thì chỉ khoảng 5,3 g/%, tức là máy **tưởng còn nhiều hơn thật**. Máy thật phải đo lại số này. Số gam pha ra không sai, vì lấy từ cân.
+| Trước đây | Bây giờ |
+|---|---|
+| Đứt dây cảm biến mức thì máy tưởng chai **đầy** | Ba lần không có sóng dội về thì báo hỏng, không pha màu đó |
+| Gọi thẳng API pha 1500 g thì **lọt** | Server và ESP32 đều chỉ nhận 30–300 g, tỉ lệ cộng lại bằng 100 |
+| Bấm nút đúng lúc web gửi lệnh thì có khe lọt cả hai | Kiểm tra và đặt `busy` trong cùng một khóa |
+| Mạng treo thì `controlTask` có thể phải chờ nhật ký | Chép nhật ký ra rồi mới gửi |
+| Một trình duyệt chậm làm người khác chờ tới 2 giây | Mỗi trang một hàng đợi riêng |
+| Dò mật khẩu chỉ bị chậm lại 1 giây | Sai 5 lần thì khóa 15 phút |
+| Trang web khác gửi được lệnh nhờ mật khẩu Basic | Bỏ Basic, kiểm tra nguồn yêu cầu |
+| Đầy 20 mẻ thì **bỏ mẻ cũ nhất** | Đầy 40 mẻ thì không nhận mẻ mới |
+| MQTT chưa có TLS | TLS, máy kiểm tra chứng chỉ |
+| Lộ tài khoản ESP32 thì gửi được kết quả giả | Mỗi máy một khóa, thu hồi riêng được. Khóa bị lộ vẫn giả được **chính máy đó** cho tới khi thu hồi |
+| 7,8 g/% và các hệ số cân viết cứng trong code | Hiệu chuẩn trên web, lưu trong flash từng máy |
 
-**`SameSite=Strict` chặn được trang web khác gửi lệnh chưa?**
-Chưa hẳn. Cookie thì chặn được, nhưng trình duyệt còn nhớ mật khẩu Basic và có thể tự gửi kèm. Đã thử: server nhận yêu cầu ghi có nguồn từ trang khác. Cách sửa: kiểm tra nguồn yêu cầu, Go có sẵn `http.CrossOriginProtection`. Riêng WebSocket thì đã kiểm tra nguồn.
+### Vẫn còn
 
-**Chờ 1 giây có chặn được dò mật khẩu không?**
-Chỉ làm chậm. Gửi nhiều yêu cầu song song thì mỗi cái chờ riêng. Cách sửa: giới hạn số lần theo địa chỉ IP.
+**Khóa của máy trong flash có an toàn không?**
+Không, nếu kẻ khác cầm được board: flash chưa mã hóa, đọc bằng cáp USB là ra. Muốn chặn phải bật Flash Encryption, mà việc đó ghi eFuse, không quay lại được, nên nhóm không làm. Mất máy thì thu hồi khóa trên web.
 
-**Một trình duyệt chậm có ảnh hưởng người khác không?**
-Có, tối đa 2 giây một lần. Hub gửi lần lượt từng trình duyệt trong một khóa, quá 2 giây thì ngắt trình duyệt đó. Cách sửa: mỗi trình duyệt một hàng đợi riêng. Bơm không bị ảnh hưởng.
+**Trang cài đặt của máy dùng HTTP?**
+Đúng. Đường truyền được Wi-Fi WPA2 của chính máy mã hóa, mật khẩu ngẫu nhiên và chỉ hiện trên LCD.
 
-**Mạng treo có thật sự không ảnh hưởng `controlTask`?**
-Bơm thì không. Nhưng `mqttTask` giữ khóa nhật ký trong lúc gửi, nên nếu mạng treo, `controlTask` có thể phải chờ khi ghi một dòng nhật ký. Các dòng đó đều ghi lúc bơm đã tắt. Riêng động cơ khuấy có thể chạy lâu hơn một chút. Cách sửa: chép nhật ký ra rồi mở khóa, xong mới gửi.
+**Server hỏng thì sao?**
+Chỉ có một server. Hỏng thì không điều khiển từ xa được, nhưng máy vẫn pha bằng nút và giữ được 40 mẻ. Khôi phục từ bản sao lưu hằng ngày thì các máy tự nối lại, vì CA và khóa đều nằm trong database.
 
-**Bấm nút trên máy đúng lúc web gửi lệnh thì sao?**
-Hai task cùng kiểm tra `busy` rồi mới đặt, nên về lý thuyết có một khe rất nhỏ để lọt cả hai. Cách sửa: kiểm tra và đặt trong cùng một khóa.
-
-### Báo cáo đã ghi
-
-**Gọi thẳng API pha 5000 g?**
-Server không chặn. ESP32 báo thiếu màu nên không bơm. Nhưng nếu chia đều khoảng 1500 g cho ba màu thì **lọt**, mà khay chỉ chứa khoảng 980 ml. Cách sửa: kiểm tra 30–300 g ở cả server và ESP32.
+**Chứng chỉ hết hạn thì sao?**
+CA có hạn 20 năm. ESP32 không kiểm tra ngày, để máy chạy được khi không có Internet để lấy giờ.
 
 **Nút Dừng có phải nút dừng khẩn cấp không?**
 Không. Nó do phần mềm đọc, ESP32 treo thì mất tác dụng. Máy thật nên có nút cắt thẳng nguồn động cơ.
 
-**MQTT chưa có TLS?**
-Đúng. Broker chỉ mở trong máy demo. ESP32 ở nơi khác thì phải bật.
-
-**Lộ tài khoản ESP32?**
-Không gửi lệnh được, nhưng gửi được trạng thái và kết quả giả.
-
 **Chạy trên ESP32 thật chưa?**
-Firmware pha màu thì **chưa**. Nhóm đã thử riêng một board thật (CPU, RAM, flash, quét Wi-Fi và Bluetooth) và nạp bài test bơm qua DRV8833, xem `phan-cung/REPORT.txt`. Bài test bơm mới xác nhận tín hiệu ra chân, chưa xác nhận bơm quay.
+Firmware pha màu đã **biên dịch được** cho ESP32 thật nhưng **chưa nạp vào board**. Vì vậy TLS, trang cài đặt và hiệu chuẩn mới chạy trên máy ảo. Nhóm đã thử riêng một board thật (CPU, RAM, flash, quét Wi-Fi và Bluetooth) và nạp bài test bơm qua DRV8833, xem `phan-cung/REPORT.txt`. Bài test bơm mới xác nhận tín hiệu ra chân, chưa xác nhận bơm quay.
 
 **0,2 g có tin được không?**
 Đó là sai số của thuật toán trên mô hình dòng chảy giả lập. Máy thật có nhiễu, rung, bọt khí nên sẽ lớn hơn. HX711 thật thường chỉ đo 10 lần/giây, mỗi lần cách 100 ms, nên riêng chỗ này đã lệch khoảng 0,4 g.
@@ -440,15 +490,15 @@ Firmware pha màu thì **chưa**. Nhóm đã thử riêng một board thật (CP
 |---|---|---|
 | `FAST_SPEED` / `SLOW_SPEED` | 255 / 100 | Hết cỡ / khoảng 40%. Máy thật phải chỉnh. (◦) |
 | `SLOW_WHEN_LEFT` | 8 g | Đủ chỗ cho dòng giảm tốc (mục 6). (◦) |
-| `STOP_EARLY` | 1,2 g | 3,9 g/s × 0,3 s |
+| `stopEarly` ban đầu | 1,2 g | 3,9 g/s × 0,3 s, sau đó máy tự chỉnh trong khoảng 0,3–3 g |
 | `NO_FLOW_MS` | 3 giây | Dài hơn nhiều so với lúc bơm bình thường |
 | `SETTLE_MS` | 2 giây | Gần 7 lần hằng số 0,3 s, dòng còn khoảng 0,1% |
 | `STIR_MS` | 15 giây | Chọn tạm, máy thật phải thử. (◦) |
-| `GRAM_PER_PERCENT` | 7,8 | 6,8 × 6,8 × 17 cm chia 100 |
+| `gramPerPercent` ban đầu | 7,8 | 6,8 × 6,8 × 17 cm chia 100, nhập lại khi hiệu chuẩn |
 | `RESERVE_GRAM` | 50 g | Khoảng 6% chai |
-| `TRAY_GRAM` | 300 g | Giả định, máy thật cân một lần rồi điền |
+| `trayGram` ban đầu | 300 g | Khay của mô phỏng, máy thật đo khi hiệu chuẩn |
 | `TRAY_MIN_GRAM` / `TRAY_DIRTY_GRAM` | 100 / 3 g | Mục 5, Nhận biết khay |
-| `HX711_PER_GRAM` | 0,42 | Load cell 5 kg của Wokwi |
-| `MAX_RESULTS` | 20 | Khoảng 2 KB flash |
+| `scalePerGram` ban đầu | 0,42 | Load cell 5 kg của Wokwi, máy thật đo khi hiệu chuẩn |
+| `MAX_RESULTS` | 40 | Khoảng 4 KB flash |
 | Chu kỳ vòng điều khiển | 20 ms | Nhanh hơn chu kỳ đọc cân, bấm Dừng thấy tức thì |
 | Gửi lại kết quả | 3 giây | Đủ cho server ghi và trả `ack` |
