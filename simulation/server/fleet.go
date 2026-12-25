@@ -52,7 +52,11 @@ func startFleet(address string, store *Store, hub *Hub) (*Fleet, error) {
 			f.hashes[d.ID] = d.keyHash
 		}
 	}
-	f.broker, err = startBroker(address, f.checkKey, f.allowed, f.receive)
+	tlsConfig, err := store.serverTLS(mqttHost())
+	if err != nil {
+		return nil, err
+	}
+	f.broker, err = startBroker(address, tlsConfig, f.checkKey, f.allowed, f.receive)
 	return f, err
 }
 

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"testing"
@@ -21,7 +23,13 @@ func testFleet(t *testing.T) *Fleet {
 
 // dial nối vào broker như một máy, có thể cố tình dùng sai mã, khóa hay Last Will.
 func dial(f *Fleet, clientID, user, key, will string) (mqtt.Client, error) {
-	options := mqtt.NewClientOptions().AddBroker("tcp://" + f.broker.address)
+	ca, _, err := f.store.authority()
+	if err != nil {
+		return nil, err
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(ca)
+	options := mqtt.NewClientOptions().AddBroker("ssl://" + f.broker.address).SetTLSConfig(&tls.Config{RootCAs: roots})
 	options.SetClientID(clientID).SetUsername(user).SetPassword(key).SetAutoReconnect(false).SetConnectTimeout(2 * time.Second)
 	if will != "" {
 		options.SetWill(will, "offline", 1, true)

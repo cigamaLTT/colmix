@@ -4,6 +4,7 @@
 //	broker.go   MQTT broker: máy nào được nối vào, dùng được topic nào
 //	fleet.go    nhận tin từ các máy, gửi lệnh xuống đúng máy
 //	alerts.go   cảnh báo: sắp hết màu, cảm biến hỏng, mất liên lạc, mẻ lỗi
+//	tls.go      mã hóa đường MQTT, tạo mã cài đặt cho máy
 //	devices.go  danh sách máy trong database
 //	users.go    người dùng, phiên đăng nhập, quyền dùng máy, nhật ký quản trị
 //	auth.go     đăng nhập, kiểm tra quyền trước mỗi yêu cầu
@@ -15,12 +16,10 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
-	"strconv"
 	"time"
 )
 
@@ -36,7 +35,11 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println(newSetup(id, key))
+		setup, err := store.setupCode(id, key)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println(setup)
 		return
 	}
 
@@ -52,7 +55,7 @@ func main() {
 	}
 
 	hub := newHub()
-	fleet, err := startFleet(env("MQTT_ADDR", "localhost:1883"), store, hub)
+	fleet, err := startFleet(env("MQTT_ADDR", defaultMQTT), store, hub)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -94,14 +97,6 @@ func resetPassword(store *Store, name string) error {
 		}
 	}
 	return errNotFound
-}
-
-// newSetup tạo "mã cài đặt": mọi thứ một máy cần để nối tới server, dán một lần vào máy.
-// Có khóa của máy trong đó nên chỉ hiện đúng một lần, server không lưu lại.
-func newSetup(id, key string) string {
-	port, _ := strconv.Atoi(env("MQTT_PORT", "1883"))
-	text, _ := json.Marshal(map[string]any{"id": id, "key": key, "host": env("MQTT_HOST", "127.0.0.1"), "port": port})
-	return string(text)
 }
 
 // env đọc biến môi trường, không có thì dùng giá trị mặc định.
