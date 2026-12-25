@@ -16,6 +16,11 @@ func testStore(t *testing.T) *Store {
 	return store
 }
 
+// deviceBatches: mọi mẻ của một máy, nhìn bằng mắt quản trị viên.
+func (s *Store) deviceBatches(device string) ([]Result, error) {
+	return s.batches(User{Role: "admin"}, Filter{Device: device, Limit: 100})
+}
+
 // Database của bản một máy: cùng bảng như trước khi có user_version, thêm hai mẻ và một công thức riêng.
 func oldDatabase(t *testing.T) string {
 	t.Helper()
@@ -46,7 +51,7 @@ func TestNangCapGiuDuLieuCu(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	list, err := store.batches("may-01")
+	list, err := store.deviceBatches("may-01")
 	if err != nil || len(list) != 2 {
 		t.Fatalf("cần 2 mẻ cũ, có %d (%v)", len(list), err)
 	}
@@ -65,7 +70,7 @@ func TestNangCapGiuDuLieuCu(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if list, _ := store.batches("may-01"); len(list) != 2 {
+	if list, _ := store.deviceBatches("may-01"); len(list) != 2 {
 		t.Errorf("mở lại còn %d mẻ", len(list))
 	}
 }
@@ -88,7 +93,7 @@ func TestMaMeTrungGiuaHaiMay(t *testing.T) {
 		}
 	}
 	for _, id := range []string{a, b} {
-		if list, _ := store.batches(id); len(list) != 1 || list[0].Label != id {
+		if list, _ := store.deviceBatches(id); len(list) != 1 || list[0].Label != id {
 			t.Errorf("máy %s: %+v", id, list)
 		}
 	}

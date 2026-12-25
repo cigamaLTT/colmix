@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -41,10 +42,13 @@ func newAPI(store *Store, hub *Hub, fleet *Fleet) http.Handler {
 	mux.HandleFunc("PATCH /api/devices/{id}", a.adminOnly(a.renameDevice))
 	mux.HandleFunc("POST /api/devices/{id}/key", a.adminOnly(a.renewKey))
 	mux.HandleFunc("DELETE /api/devices/{id}", a.adminOnly(a.revokeDevice))
-	mux.HandleFunc("GET /api/devices/{id}/batches", a.deviceUser(a.listBatches))
 	mux.HandleFunc("POST /api/devices/{id}/mix", a.deviceUser(a.mix))
 	mux.HandleFunc("POST /api/devices/{id}/stop", a.deviceUser(a.stop))
 	mux.HandleFunc("POST /api/devices/{id}/tray", a.deviceUser(a.moveTray))
+
+	// Lịch sử, lọc bằng ?device=&user=&state=&from=&to=
+	mux.HandleFunc("GET /api/batches", a.signedIn(a.listBatches))
+	mux.HandleFunc("GET /api/batches.csv", a.signedIn(a.exportBatches))
 
 	// Công thức màu, dùng chung
 	mux.HandleFunc("GET /api/recipes", a.signedIn(a.listRecipes))
@@ -132,9 +136,53 @@ func (a *API) revokeDevice(w http.ResponseWriter, r *http.Request, user User) {
 	reply(w, "ok", err)
 }
 
-func (a *API) listBatches(w http.ResponseWriter, r *http.Request, _ User) {
-	list, err := a.store.batches(r.PathValue("id"))
-	reply(w, list, err)
+// findBatches đọc điều kiện lọc trong địa chỉ. Hỏi đích danh máy ngoài quyền thì báo lỗi luôn.
+func (a *API) findBatches(w http.ResponseWriter, r *http.Request, user User, limit int) ([]Result, bool) {
+	q := r.URL.Query()
+	f := Filter{q.Get("device"), q.Get("user"), q.Get("state"), q.Get("from"), q.Get("to"), q.Get("before"), limit}
+	if f.Device != "" && !a.store.canUse(user, f.Device) {
+		http.Error(w, "bạn không được dùng máy này", http.StatusForbidden)
+		return nil, false
+	}
+	list, err := a.store.batches(user, f)
+	if err != nil {
+		reply(w, nil, err)
+	}
+	return list, err == nil
+}
+
+func (a *API) listBatches(w http.ResponseWriter, r *http.Request, user User) {
+	if list, ok := a.findBatches(w, r, user, 50); ok {
+		reply(w, list, nil)
+	}
+}
+
+// exportBatches trả lịch sử dạng CSV để mở bằng Excel, LibreOffice.
+func (a *API) exportBatches(w http.ResponseWriter, r *http.Request, user User) {
+	list, ok := a.findBatches(w, r, user, 100000)
+	if !ok {
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="lich-su-pha.csv"`)
+	w.Write([]byte("\ufeff")) // cho Excel biết đây là UTF-8
+	out := csv.NewWriter(w)
+	out.Write([]string{"Giờ xong", "Máy", "Mã mẻ", "Người pha", "Màu", "Kết quả", "Lỗi",
+		"Cần C (g)", "Cần M (g)", "Cần Y (g)", "Bơm C (g)", "Bơm M (g)", "Bơm Y (g)"})
+	for _, b := range list {
+		row := []string{b.FinishedAt, b.Device, b.CommandID, b.User, b.Label, b.State, b.Error}
+		for i := range row {
+			// Ô bắt đầu bằng các dấu này bị Excel coi là công thức và chạy luôn. Thêm dấu ' để nó chỉ là chữ
+			if strings.ContainsAny(short(row[i], 1), "=+-@\t") {
+				row[i] = "'" + row[i]
+			}
+		}
+		for _, gram := range append(b.Target[:], b.Gram[:]...) {
+			row = append(row, strconv.FormatFloat(gram, 'f', 1, 64))
+		}
+		out.Write(row)
+	}
+	out.Flush()
 }
 
 func (a *API) mix(w http.ResponseWriter, r *http.Request, user User) {

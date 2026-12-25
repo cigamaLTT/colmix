@@ -114,7 +114,7 @@ func (d *virtualDevice) mix(id string, c, m, y, total float64) {
 func (d *virtualDevice) batch(id string) (found Result) {
 	d.t.Helper()
 	d.waitFor("kết quả mẻ "+id, func() bool {
-		list, _ := d.fleet.store.batches(d.id)
+		list, _ := d.fleet.store.deviceBatches(d.id)
 		for _, r := range list {
 			if r.CommandID == id {
 				found = r
@@ -150,7 +150,7 @@ func TestBaMayPhaCungLuc(t *testing.T) {
 				t.Errorf("%s màu %d: cần %.1f g, được %.1f g", d.id, k, want, got.Gram[k])
 			}
 		}
-		if list, _ := f.store.batches(d.id); len(list) != 1 {
+		if list, _ := f.store.deviceBatches(d.id); len(list) != 1 {
 			t.Errorf("%s có %d mẻ, cần 1", d.id, len(list))
 		}
 	}
@@ -186,7 +186,7 @@ func TestMayTuChanLenhSai(t *testing.T) {
 	if got := d.batch("dung"); got.State != "DONE" {
 		t.Errorf("lệnh đúng sau các lệnh sai: %+v", got)
 	}
-	if list, _ := d.fleet.store.batches(d.id); len(list) != 1 {
+	if list, _ := d.fleet.store.deviceBatches(d.id); len(list) != 1 {
 		t.Errorf("có %d mẻ, cần 1", len(list))
 	}
 	if count := strings.Count(d.log(), "Từ chối"); count != 4 {
@@ -204,7 +204,7 @@ func TestNutVaLenhWebCungLuc(t *testing.T) {
 	}
 	d.waitLog("Server đã lưu mẻ")
 	time.Sleep(time.Second)
-	if list, _ := d.fleet.store.batches(d.id); len(list) != 1 {
+	if list, _ := d.fleet.store.deviceBatches(d.id); len(list) != 1 {
 		t.Errorf("có %d mẻ, cần 1", len(list))
 	}
 	if count := strings.Count(d.log(), "Nhận lệnh pha"); count != 1 {
@@ -266,13 +266,13 @@ func TestMatMangMatDienKhongMatKetQua(t *testing.T) {
 	d.do("nut 14")
 	d.waitFor("mẻ thứ ba đang bơm", func() bool { return strings.Count(d.log(), "GPIO32 BẬT") == 3 })
 	d.powerOff()
-	if list, _ := d.fleet.store.batches(d.id); len(list) != 0 {
+	if list, _ := d.fleet.store.deviceBatches(d.id); len(list) != 0 {
 		t.Fatalf("mất mạng mà vẫn có %d mẻ", len(list))
 	}
 
 	d.powerOn()
 	var list []Result
-	d.waitFor("đủ ba mẻ", func() bool { list, _ = d.fleet.store.batches(d.id); return len(list) == 3 })
+	d.waitFor("đủ ba mẻ", func() bool { list, _ = d.fleet.store.deviceBatches(d.id); return len(list) == 3 })
 	states := map[string]int{}
 	for _, r := range list {
 		states[r.State]++
