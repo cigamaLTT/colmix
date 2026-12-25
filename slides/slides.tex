@@ -409,19 +409,19 @@
   \begin{tikzpicture}
     \foreach \y/\i/\t/\g in {
       0/1/{Đổi $R$ ra $K/S$}/{Làm với từng lọ},
-      -1.6/2/{Trộn theo lượng}/{Trung bình có trọng số $c\times S$},
+      -1.6/2/{Trộn theo lượng}/{Trung bình có trọng số $c_i\times S_i$},
       -3.2/3/{Đổi ngược ra $R$}/{Ra độ phản xạ của hỗn hợp}}{
       \node[circle, fill=hustred, text=white, font=\dfont\small\bfseries, inner sep=3pt] at (0,\y) {\i};
       \node[anchor=west, align=left, font=\dfont\small] at (0.45,\y) {\textbf{\t}\\[-1pt]{\scriptsize\color{dmuted}\g}};}
     \node at (9.6,0) {$\displaystyle \frac{K}{S}=\frac{(1-R)^2}{2R}$};
-    \node at (9.6,-1.6) {$\displaystyle \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{c_1 S_1\,(K/S)_1+c_2 S_2\,(K/S)_2}{c_1 S_1+c_2 S_2}$};
+    \node at (9.6,-1.6) {$\displaystyle \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i}\qquad i\in\{C, M, Y\}$};
     \node at (9.6,-3.2) {$\displaystyle R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}}$};
   \end{tikzpicture}
 
   \vspace{0.15cm}
   \begin{itemize}\setlength{\itemsep}{0.06cm}\small
-    \item $c$ là \textbf{số phần} của mỗi màu. $K/S$ càng lớn thì màu càng tối.
-    \item $S$ so với vàng: \textbf{vàng 1, xanh lơ 0,3, hồng 0,211}. Đây là ước lượng theo độ sáng của màu, chưa đo thật.
+    \item $c_i$ là \textbf{số phần} của màu $i$, màu không dùng thì $c_i=0$. $K/S$ càng lớn thì màu càng tối.
+    \item $S_i$ so với vàng: \textbf{vàng 1, xanh lơ 0,3, hồng 0,211}. Đây là ước lượng theo độ sáng của màu, chưa đo thật.
   \end{itemize}
 \end{frame}
 
@@ -450,7 +450,7 @@
   {\small\renewcommand{\arraystretch}{1.9}
   \begin{tabular}{@{}l@{\hspace{0.5cm}}l@{}}
     \textbf{Đổi ra $K/S$} & hồng $\dfrac{(1-0{,}036)^2}{2\times0{,}036}=12{,}91$ \qquad vàng $\dfrac{(1-0{,}357)^2}{2\times0{,}357}=0{,}58$\\
-    \textbf{Trọng số $c\times S$} & hồng $30\times0{,}211=\mathbf{6{,}33}$ \qquad vàng $70\times1=\mathbf{70}$\\
+    \textbf{Trọng số $c_i\times S_i$} & xanh lơ $0$ \qquad hồng $30\times0{,}211=\mathbf{6{,}33}$ \qquad vàng $70\times1=\mathbf{70}$\\
     \textbf{Trộn} & $\dfrac{6{,}33\times12{,}91+70\times0{,}58}{6{,}33+70}=1{,}60$\\
     \textbf{Đổi ngược ra $R$} & $1+1{,}60-\sqrt{1{,}60^2+2\times1{,}60}=\mathbf{0{,}20}$
   \end{tabular}}
