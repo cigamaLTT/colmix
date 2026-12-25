@@ -73,6 +73,43 @@ var migrations = []string{
 		       target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at FROM batches_old;
 	DROP TABLE batches_old;
 	CREATE INDEX batches_time ON batches (finished_at);`,
+
+	// 3. Người dùng, phiên đăng nhập, ai được dùng máy nào, nhật ký quản trị.
+	`CREATE TABLE users (
+		id            INTEGER PRIMARY KEY,
+		name          TEXT NOT NULL UNIQUE COLLATE NOCASE,
+		password_hash TEXT NOT NULL,
+		role          TEXT NOT NULL CHECK (role IN ('admin', 'operator')),
+		must_change   INTEGER NOT NULL DEFAULT 0, -- phải đổi mật khẩu rồi mới được làm việc khác
+		disabled      INTEGER NOT NULL DEFAULT 0, -- khóa chứ không xóa, vì lịch sử còn nhắc tới
+		created_at    TEXT NOT NULL
+	);
+	CREATE TABLE sessions (
+		token_hash TEXT PRIMARY KEY,
+		user_id    INTEGER NOT NULL REFERENCES users (id),
+		expires_at INTEGER NOT NULL
+	);
+	CREATE TABLE device_users (
+		device_id TEXT NOT NULL REFERENCES devices (id),
+		user_id   INTEGER NOT NULL REFERENCES users (id),
+		PRIMARY KEY (device_id, user_id)
+	);
+	CREATE TABLE audit (
+		id     INTEGER PRIMARY KEY,
+		at     TEXT NOT NULL,
+		user   TEXT NOT NULL,
+		action TEXT NOT NULL,
+		detail TEXT NOT NULL
+	);
+	-- Ai đã gửi lệnh pha nào. Ghi lúc gửi lệnh, tới khi có kết quả thì tra ra người pha.
+	-- Mẻ bấm bằng nút trên máy không có dòng nào ở đây.
+	CREATE TABLE orders (
+		device_id  TEXT NOT NULL,
+		command_id TEXT NOT NULL,
+		user_id    INTEGER NOT NULL REFERENCES users (id),
+		PRIMARY KEY (device_id, command_id)
+	);
+	ALTER TABLE recipes ADD COLUMN created_by INTEGER REFERENCES users (id);`,
 }
 
 // migrate đưa database lên bản mới nhất. Mỗi bước là một transaction: lỗi giữa chừng thì

@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -15,9 +16,10 @@ const timeFormat = "2006-01-02 15:04:05"
 type Recipe struct {
 	ID   int64   `json:"id"`
 	Name string  `json:"name"`
-	C    float64 `json:"c"` // % xanh lơ
-	M    float64 `json:"m"` // % hồng
-	Y    float64 `json:"y"` // % vàng
+	C    float64 `json:"c"`    // % xanh lơ
+	M    float64 `json:"m"`    // % hồng
+	Y    float64 `json:"y"`    // % vàng
+	Mine bool    `json:"mine"` // người đang xem có xóa được không
 }
 
 // Result là kết quả một mẻ. Mảng 3 số luôn theo thứ tự C, M, Y.
@@ -31,6 +33,7 @@ type Result struct {
 	Target     [3]float64 `json:"target"`
 	EndedAt    int64      `json:"endedAt"`    // giờ Unix do ESP32 gửi
 	FinishedAt string     `json:"finishedAt"` // giờ dạng chữ, đọc từ database
+	User       string     `json:"user"`       // người pha, rỗng là bấm bằng nút trên máy
 }
 
 type Store struct {
@@ -77,8 +80,8 @@ func now() string {
 	return time.Now().Format(timeFormat)
 }
 
-func (s *Store) recipes() ([]Recipe, error) {
-	rows, err := s.db.Query(`SELECT id, name, c, m, y FROM recipes ORDER BY id`)
+func (s *Store) recipes(user User) ([]Recipe, error) {
+	rows, err := s.db.Query(`SELECT id, name, c, m, y, coalesce(created_by = ?, 0) OR ? FROM recipes ORDER BY id`, user.ID, user.admin())
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +90,7 @@ func (s *Store) recipes() ([]Recipe, error) {
 	list := []Recipe{}
 	for rows.Next() {
 		var r Recipe
-		if err := rows.Scan(&r.ID, &r.Name, &r.C, &r.M, &r.Y); err != nil {
+		if err := rows.Scan(&r.ID, &r.Name, &r.C, &r.M, &r.Y, &r.Mine); err != nil {
 			return nil, err
 		}
 		list = append(list, r)
@@ -95,26 +98,34 @@ func (s *Store) recipes() ([]Recipe, error) {
 	return list, nil
 }
 
-// saveRecipe thêm công thức mới; trùng tên thì cập nhật công thức cũ.
-func (s *Store) saveRecipe(r Recipe) error {
-	_, err := s.db.Exec(`
-		INSERT INTO recipes (name, c, m, y) VALUES (?, ?, ?, ?)
-		ON CONFLICT (name) DO UPDATE SET c = excluded.c, m = excluded.m, y = excluded.y`,
-		r.Name, r.C, r.M, r.Y)
-	return err
+var errRecipeName = errors.New("đã có màu tên này")
+
+func (s *Store) saveRecipe(r Recipe, user int64) error {
+	result, err := s.db.Exec(`INSERT INTO recipes (name, c, m, y, created_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+		r.Name, r.C, r.M, r.Y, user)
+	if err != nil {
+		return err
+	}
+	if count, _ := result.RowsAffected(); count == 0 {
+		return errRecipeName
+	}
+	return nil
 }
 
-func (s *Store) deleteRecipe(id string) error {
-	_, err := s.db.Exec(`DELETE FROM recipes WHERE id = ?`, id)
-	return err
+// deleteRecipe: người pha chỉ xóa được màu do mình lưu, quản trị viên xóa được mọi màu.
+func (s *Store) deleteRecipe(id string, user User) error {
+	return changed(s.db.Exec(`DELETE FROM recipes WHERE id = ? AND (created_by = ? OR ?)`, id, user.ID, user.admin()))
 }
 
 // batches trả 50 mẻ gần nhất của một máy.
 func (s *Store) batches(device string) ([]Result, error) {
 	rows, err := s.db.Query(`
 		SELECT device_id, command_id, label, state, error,
-		       target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at
-		FROM batches WHERE device_id = ? ORDER BY finished_at DESC LIMIT 50`, device)
+		       target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at, coalesce(users.name, '')
+		FROM batches
+		LEFT JOIN orders USING (device_id, command_id)
+		LEFT JOIN users ON users.id = orders.user_id
+		WHERE device_id = ? ORDER BY finished_at DESC LIMIT 50`, device)
 	if err != nil {
 		return nil, err
 	}
@@ -125,13 +136,19 @@ func (s *Store) batches(device string) ([]Result, error) {
 		var r Result
 		err := rows.Scan(&r.Device, &r.CommandID, &r.Label, &r.State, &r.Error,
 			&r.Target[0], &r.Target[1], &r.Target[2],
-			&r.Gram[0], &r.Gram[1], &r.Gram[2], &r.FinishedAt)
+			&r.Gram[0], &r.Gram[1], &r.Gram[2], &r.FinishedAt, &r.User)
 		if err != nil {
 			return nil, err
 		}
 		list = append(list, r)
 	}
 	return list, rows.Err()
+}
+
+// addOrder ghi lại ai gửi lệnh pha này.
+func (s *Store) addOrder(device, commandID string, user int64) error {
+	_, err := s.db.Exec(`INSERT INTO orders (device_id, command_id, user_id) VALUES (?, ?, ?)`, device, commandID, user)
+	return err
 }
 
 // saveResult lưu một mẻ. ESP32 có thể gửi lại cùng một mẻ, nên trùng mã thì bỏ qua.

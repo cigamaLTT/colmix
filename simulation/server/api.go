@@ -1,127 +1,302 @@
 package main
 
 import (
-	"crypto/rand"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log"
+	"math"
 	"net/http"
+	"slices"
+	"strconv"
+	"strings"
 	"time"
 )
 
+// API là các địa chỉ HTTP mà trang web gọi.
+type API struct {
+	store   *Store
+	hub     *Hub
+	fleet   *Fleet
+	limiter *limiter
+}
+
 func newAPI(store *Store, hub *Hub, fleet *Fleet) http.Handler {
+	a := &API{store, hub, fleet, &limiter{tries: map[string][]time.Time{}}}
 	mux := http.NewServeMux()
+	serveWeb(mux) // giao diện: ai cũng tải được, dữ liệu thì phải đăng nhập
 
-	// Giao diện và dữ liệu trực tiếp
-	serveWeb(mux)
-	mux.HandleFunc("GET /ws", hub.connect)
+	// Tài khoản của mình
+	mux.HandleFunc("POST /api/login", a.login)
+	mux.HandleFunc("POST /api/logout", a.logout)
+	mux.HandleFunc("POST /api/password", a.changePassword)
+	mux.HandleFunc("GET /api/me", a.me)
 
-	// Công thức
-	mux.HandleFunc("GET /api/recipes", func(w http.ResponseWriter, r *http.Request) {
-		list, err := store.recipes()
-		reply(w, list, err)
-	})
-	mux.HandleFunc("POST /api/recipes", func(w http.ResponseWriter, r *http.Request) {
-		var recipe Recipe
-		json.NewDecoder(r.Body).Decode(&recipe)
-		reply(w, "ok", store.saveRecipe(recipe))
-	})
-	mux.HandleFunc("DELETE /api/recipes/{id}", func(w http.ResponseWriter, r *http.Request) {
-		reply(w, "ok", store.deleteRecipe(r.PathValue("id")))
-	})
+	// Dữ liệu trực tiếp, server tự lọc theo máy người này được dùng
+	mux.HandleFunc("GET /ws", a.signedIn(a.live))
 
-	// Danh sách máy. Khóa của máy chỉ hiện đúng một lần, trong mã cài đặt.
-	mux.HandleFunc("GET /api/devices", func(w http.ResponseWriter, r *http.Request) {
-		list, err := store.devices()
-		reply(w, list, err)
-	})
-	mux.HandleFunc("POST /api/devices", func(w http.ResponseWriter, r *http.Request) {
-		var body struct{ Name string }
-		json.NewDecoder(r.Body).Decode(&body)
-		id, key, err := fleet.add(body.Name)
-		reply(w, map[string]string{"id": id, "setup": newSetup(id, key)}, err)
-	})
-	mux.HandleFunc("PATCH /api/devices/{id}", func(w http.ResponseWriter, r *http.Request) {
-		var body struct{ Name string }
-		json.NewDecoder(r.Body).Decode(&body)
-		reply(w, "ok", store.renameDevice(r.PathValue("id"), body.Name))
-	})
-	mux.HandleFunc("POST /api/devices/{id}/key", func(w http.ResponseWriter, r *http.Request) {
-		key, err := fleet.renewKey(r.PathValue("id"))
-		reply(w, map[string]string{"id": r.PathValue("id"), "setup": newSetup(r.PathValue("id"), key)}, err)
-	})
-	mux.HandleFunc("DELETE /api/devices/{id}", func(w http.ResponseWriter, r *http.Request) {
-		reply(w, "ok", fleet.revoke(r.PathValue("id")))
-	})
+	// Máy
+	mux.HandleFunc("GET /api/devices", a.signedIn(a.listDevices))
+	mux.HandleFunc("POST /api/devices", a.adminOnly(a.addDevice))
+	mux.HandleFunc("PATCH /api/devices/{id}", a.adminOnly(a.renameDevice))
+	mux.HandleFunc("POST /api/devices/{id}/key", a.adminOnly(a.renewKey))
+	mux.HandleFunc("DELETE /api/devices/{id}", a.adminOnly(a.revokeDevice))
+	mux.HandleFunc("GET /api/devices/{id}/batches", a.deviceUser(a.listBatches))
+	mux.HandleFunc("POST /api/devices/{id}/mix", a.deviceUser(a.mix))
+	mux.HandleFunc("POST /api/devices/{id}/stop", a.deviceUser(a.stop))
+	mux.HandleFunc("POST /api/devices/{id}/tray", a.deviceUser(a.moveTray))
 
-	// Lịch sử của một máy
-	mux.HandleFunc("GET /api/devices/{id}/batches", func(w http.ResponseWriter, r *http.Request) {
-		list, err := store.batches(r.PathValue("id"))
-		reply(w, list, err)
-	})
+	// Công thức màu, dùng chung
+	mux.HandleFunc("GET /api/recipes", a.signedIn(a.listRecipes))
+	mux.HandleFunc("POST /api/recipes", a.signedIn(a.addRecipe))
+	mux.HandleFunc("DELETE /api/recipes/{id}", a.signedIn(a.deleteRecipe))
 
-	// Lệnh cho một máy
-	mux.HandleFunc("POST /api/devices/{id}/mix", func(w http.ResponseWriter, r *http.Request) {
-		var command MixCommand
-		json.NewDecoder(r.Body).Decode(&command)
-		command.Action = "mix"
-		command.CommandID = "w-" + newSecret()[:16] // ngẫu nhiên, nên hai máy không trùng mã mẻ
-		reply(w, command, fleet.send(r.PathValue("id"), command))
-	})
-	mux.HandleFunc("POST /api/devices/{id}/stop", func(w http.ResponseWriter, r *http.Request) {
-		reply(w, "ok", fleet.send(r.PathValue("id"), map[string]string{"action": "stop"}))
-	})
+	// Người dùng và nhật ký quản trị
+	mux.HandleFunc("GET /api/users", a.adminOnly(a.listUsers))
+	mux.HandleFunc("POST /api/users", a.adminOnly(a.addUser))
+	mux.HandleFunc("PUT /api/users/{id}", a.adminOnly(a.updateUser))
+	mux.HandleFunc("POST /api/users/{id}/password", a.adminOnly(a.resetPassword))
+	mux.HandleFunc("GET /api/audit", a.adminOnly(a.listAudit))
 
-	// Chỉ có trong mô phỏng: thay tay người nhấc khay (lift), đổ màu (pour), đặt lại (place).
-	mux.HandleFunc("POST /api/devices/{id}/tray", func(w http.ResponseWriter, r *http.Request) {
-		var body struct{ Step string }
-		json.NewDecoder(r.Body).Decode(&body)
-		reply(w, "ok", fleet.send(r.PathValue("id"), map[string]string{"action": "tray", "step": body.Step}))
-	})
+	// Chặn yêu cầu ghi do trang web khác gửi tới (CSRF): trình duyệt tự ghi nguồn vào yêu cầu
+	return http.NewCrossOriginProtection().Handler(mux)
+}
 
-	return mux
+func (a *API) me(w http.ResponseWriter, r *http.Request) {
+	user, _, err := a.currentUser(r)
+	if err != nil {
+		http.Error(w, "cần đăng nhập", http.StatusUnauthorized)
+		return
+	}
+	reply(w, user, nil)
+}
+
+func (a *API) live(w http.ResponseWriter, r *http.Request, _ User) {
+	a.hub.connect(w, r, func() (User, time.Time, error) { return a.currentUser(r) })
+}
+
+// ---------- Máy ----------
+
+func (a *API) listDevices(w http.ResponseWriter, r *http.Request, user User) {
+	all, err := a.store.devices()
+	list := []Device{}
+	for _, d := range all {
+		if user.admin() || slices.Contains(user.Devices, d.ID) {
+			list = append(list, d)
+		}
+	}
+	reply(w, list, err)
+}
+
+// Khóa của máy chỉ hiện đúng một lần, trong mã cài đặt trả về ở đây.
+func (a *API) addDevice(w http.ResponseWriter, r *http.Request, user User) {
+	var body struct{ Name string }
+	if !readJSON(w, r, &body) {
+		return
+	}
+	id, key, err := a.fleet.add(body.Name)
+	if err == nil {
+		a.store.addAudit(user.Name, "thêm máy", id+" "+body.Name)
+	}
+	reply(w, map[string]string{"id": id, "setup": newSetup(id, key)}, err)
+}
+
+func (a *API) renameDevice(w http.ResponseWriter, r *http.Request, user User) {
+	id := r.PathValue("id")
+	var body struct{ Name string }
+	if !readJSON(w, r, &body) {
+		return
+	}
+	err := a.store.renameDevice(id, body.Name)
+	if err == nil {
+		a.store.addAudit(user.Name, "đổi tên máy", id+" "+body.Name)
+	}
+	reply(w, "ok", err)
+}
+
+func (a *API) renewKey(w http.ResponseWriter, r *http.Request, user User) {
+	id := r.PathValue("id")
+	key, err := a.fleet.renewKey(id)
+	if err == nil {
+		a.store.addAudit(user.Name, "cấp khóa mới cho máy", id)
+	}
+	reply(w, map[string]string{"id": id, "setup": newSetup(id, key)}, err)
+}
+
+func (a *API) revokeDevice(w http.ResponseWriter, r *http.Request, user User) {
+	id := r.PathValue("id")
+	err := a.fleet.revoke(id)
+	if err == nil {
+		a.store.addAudit(user.Name, "thu hồi máy", id)
+	}
+	reply(w, "ok", err)
+}
+
+func (a *API) listBatches(w http.ResponseWriter, r *http.Request, _ User) {
+	list, err := a.store.batches(r.PathValue("id"))
+	reply(w, list, err)
+}
+
+func (a *API) mix(w http.ResponseWriter, r *http.Request, user User) {
+	id := r.PathValue("id")
+	var command MixCommand
+	if !readJSON(w, r, &command) {
+		return
+	}
+	command.Action = "mix"
+	command.CommandID = "w-" + newSecret()[:16] // ngẫu nhiên, nên hai máy không trùng mã mẻ
+	if err := a.store.addOrder(id, command.CommandID, user.ID); err != nil {
+		reply(w, nil, err)
+		return
+	}
+	reply(w, command, a.fleet.send(id, command))
+}
+
+func (a *API) stop(w http.ResponseWriter, r *http.Request, _ User) {
+	reply(w, "ok", a.fleet.send(r.PathValue("id"), map[string]string{"action": "stop"}))
+}
+
+// Chỉ có trong mô phỏng: thay tay người nhấc khay (lift), đổ màu (pour), đặt lại (place).
+func (a *API) moveTray(w http.ResponseWriter, r *http.Request, _ User) {
+	var body struct{ Step string }
+	if !readJSON(w, r, &body) {
+		return
+	}
+	reply(w, "ok", a.fleet.send(r.PathValue("id"), map[string]string{"action": "tray", "step": body.Step}))
+}
+
+// ---------- Công thức màu ----------
+
+func (a *API) listRecipes(w http.ResponseWriter, r *http.Request, user User) {
+	list, err := a.store.recipes(user)
+	reply(w, list, err)
+}
+
+func (a *API) addRecipe(w http.ResponseWriter, r *http.Request, user User) {
+	var recipe Recipe
+	if !readJSON(w, r, &recipe) {
+		return
+	}
+	recipe.Name = strings.TrimSpace(recipe.Name)
+	if length := len([]rune(recipe.Name)); length < 1 || length > 16 || !validRatio(recipe.C, recipe.M, recipe.Y) {
+		http.Error(w, "tên màu phải từ 1 đến 16 ký tự, ba tỉ lệ phải cộng lại bằng 100", http.StatusBadRequest)
+		return
+	}
+	reply(w, "ok", a.store.saveRecipe(recipe, user.ID))
+}
+
+func (a *API) deleteRecipe(w http.ResponseWriter, r *http.Request, user User) {
+	reply(w, "ok", a.store.deleteRecipe(r.PathValue("id"), user))
+}
+
+// validRatio: ba tỉ lệ từ 0 đến 100, cộng lại bằng 100 (cho lệch một chút vì làm tròn).
+func validRatio(parts ...float64) bool {
+	total := 0.0
+	for _, part := range parts {
+		if !(part >= 0 && part <= 100) { // viết kiểu này thì NaN cũng bị loại
+			return false
+		}
+		total += part
+	}
+	return math.Abs(total-100) <= 0.5
+}
+
+// ---------- Người dùng ----------
+
+func (a *API) listUsers(w http.ResponseWriter, r *http.Request, _ User) {
+	list, err := a.store.users()
+	reply(w, list, err)
+}
+
+func (a *API) addUser(w http.ResponseWriter, r *http.Request, user User) {
+	var body struct{ Name, Password, Role string }
+	if !readJSON(w, r, &body) {
+		return
+	}
+	id, err := a.store.addUser(body.Name, body.Password, body.Role)
+	if err == nil {
+		a.store.addAudit(user.Name, "thêm người dùng", body.Name+", vai trò "+body.Role)
+	}
+	reply(w, map[string]int64{"id": id}, err)
+}
+
+// updateUser đổi quyền rồi ngắt các trang người đó đang mở, để quyền mới có tác dụng ngay.
+func (a *API) updateUser(w http.ResponseWriter, r *http.Request, user User) {
+	var target User
+	if !readJSON(w, r, &target) {
+		return
+	}
+	target.ID, _ = strconv.ParseInt(r.PathValue("id"), 10, 64)
+	err := a.store.updateUser(target)
+	if err == nil {
+		saved, _ := a.store.user(target.ID)
+		a.store.addAudit(user.Name, "sửa người dùng", fmt.Sprintf("%s: vai trò %s, khóa %t, máy %s",
+			saved.Name, saved.Role, saved.Disabled, strings.Join(saved.Devices, " ")))
+		a.hub.kick(target.ID)
+	}
+	reply(w, "ok", err)
+}
+
+func (a *API) resetPassword(w http.ResponseWriter, r *http.Request, user User) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	var body struct{ Password string }
+	if !readJSON(w, r, &body) {
+		return
+	}
+	err := a.store.setPassword(id, body.Password, true)
+	if err == nil {
+		target, _ := a.store.user(id)
+		a.store.addAudit(user.Name, "đặt lại mật khẩu", target.Name)
+		a.hub.kick(id)
+	}
+	reply(w, "ok", err)
+}
+
+func (a *API) listAudit(w http.ResponseWriter, r *http.Request, _ User) {
+	list, err := a.store.audit()
+	reply(w, list, err)
+}
+
+// ---------- Hàm dùng chung ----------
+
+// readJSON đọc nội dung yêu cầu, tối đa 16 KB. Sai thì báo lỗi luôn và trả về false.
+func readJSON(w http.ResponseWriter, r *http.Request, out any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(out); err != nil {
+		http.Error(w, "nội dung gửi lên không đúng", http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
+// Lỗi do người dùng thì trả đúng mã HTTP và lời giải thích; lỗi khác là lỗi của server.
+var errorCodes = map[error]int{
+	errNotFound: http.StatusNotFound, errOffline: http.StatusServiceUnavailable, errWrongLogin: http.StatusUnauthorized,
+	errPassword: http.StatusBadRequest, errUserName: http.StatusBadRequest, errRole: http.StatusBadRequest,
+	errDeviceName: http.StatusBadRequest, errUserTaken: http.StatusConflict, errRecipeName: http.StatusConflict,
+	errLastAdmin: http.StatusConflict,
 }
 
 // reply trả JSON, hoặc báo lỗi nếu có.
 func reply(w http.ResponseWriter, data any, err error) {
-	if errors.Is(err, errNoDevice) {
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	}
-	if errors.Is(err, errOffline) {
-		http.Error(w, err.Error(), http.StatusServiceUnavailable)
-		return
-	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		for known, code := range errorCodes {
+			if errors.Is(err, known) {
+				http.Error(w, err.Error(), code)
+				return
+			}
+		}
+		log.Print("lỗi: ", err)
+		http.Error(w, "server gặp lỗi, xem nhật ký của server", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(data)
 }
 
-// requireLogin bắt đăng nhập bằng tài khoản admin trước khi vào bất kỳ trang nào.
-// Đăng nhập xong thì trình duyệt được phát một cookie, vì Safari không gửi mật khẩu khi mở WebSocket.
-func requireLogin(password string, next http.Handler) http.Handler {
-	session := rand.Text() // đổi mới mỗi lần server chạy
-	same := func(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
-
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if cookie, err := r.Cookie("phien"); err == nil && same(cookie.Value, session) {
-			next.ServeHTTP(w, r)
-			return
-		}
-		user, pass, typed := r.BasicAuth()
-		if user != "admin" || !same(pass, password) {
-			if typed {
-				time.Sleep(time.Second) // chậm lại để khó dò mật khẩu
-			}
-			w.Header().Set("WWW-Authenticate", `Basic realm="COLMIX"`)
-			http.Error(w, "cần đăng nhập", http.StatusUnauthorized)
-			return
-		}
-		http.SetCookie(w, &http.Cookie{Name: "phien", Value: session, Path: "/", HttpOnly: true,
-			SameSite: http.SameSiteStrictMode, Secure: r.Header.Get("X-Forwarded-Proto") == "https"})
-		next.ServeHTTP(w, r)
-	})
+// short cắt bớt chữ quá dài trước khi ghi vào nhật ký.
+func short(text string, limit int) string {
+	if letters := []rune(text); len(letters) > limit {
+		return string(letters[:limit])
+	}
+	return text
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -11,9 +12,15 @@ import (
 // Hub giữ danh sách các trang web đang mở và gửi dữ liệu trực tiếp tới từng trang.
 type Hub struct {
 	mu      sync.Mutex
-	clients map[*websocket.Conn]string  // trang này đang xem máy nào, rỗng là mọi máy
+	clients map[*websocket.Conn]*client
 	last    map[string]map[string]Event // mã máy -> status, telemetry mới nhất, cho trang vừa mở
 	logs    map[string][]Event          // 100 dòng gần nhất của mỗi khung nhật ký, mỗi máy
+}
+
+// client là một trang web đang mở.
+type client struct {
+	user   User   // ai đang mở, lấy lúc nối vào. Quyền đổi thì server ngắt để trang nối lại
+	device string // đang xem máy nào, rỗng là mọi máy
 }
 
 // Event là một tin gửi lên web. Type: status, telemetry, reply, result, log (nhật ký ESP32)
@@ -26,18 +33,22 @@ type Event struct {
 
 func newHub() *Hub {
 	return &Hub{
-		clients: map[*websocket.Conn]string{},
+		clients: map[*websocket.Conn]*client{},
 		last:    map[string]map[string]Event{},
 		logs:    map[string][]Event{},
 	}
 }
 
-// wants: trang danh sách (device rỗng) nhận tin của mọi máy, trừ nhật ký vì quá nhiều.
-func wants(device string, e Event) bool {
-	if device == "" {
+// wants: người pha chỉ nhận tin của máy được giao. Trang danh sách (device rỗng) nhận tin của mọi máy
+// trong quyền, trừ nhật ký vì quá nhiều.
+func (c *client) wants(e Event) bool {
+	if !c.user.admin() && !slices.Contains(c.user.Devices, e.Device) {
+		return false
+	}
+	if c.device == "" {
 		return e.Type != "log" && e.Type != "mqtt"
 	}
-	return device == e.Device
+	return c.device == e.Device
 }
 
 func (h *Hub) send(device, kind string, data any) {
@@ -72,8 +83,8 @@ func (h *Hub) send(device, kind string, data any) {
 }
 
 func (h *Hub) broadcast(event Event) {
-	for conn, device := range h.clients {
-		if !wants(device, event) {
+	for conn, client := range h.clients {
+		if !client.wants(event) {
 			continue
 		}
 		conn.SetWriteDeadline(time.Now().Add(2 * time.Second))
@@ -85,33 +96,44 @@ func (h *Hub) broadcast(event Event) {
 }
 
 // connect chạy khi một trang mở WebSocket /ws?may=may-01, và kết thúc khi tab đó đóng.
-func (h *Hub) connect(w http.ResponseWriter, r *http.Request) {
-	upgrader := websocket.Upgrader{}
+// whoIs cho biết phiên này là của ai và khi nào hết hạn.
+func (h *Hub) connect(w http.ResponseWriter, r *http.Request, whoIs func() (User, time.Time, error)) {
+	upgrader := websocket.Upgrader{} // mặc định từ chối trang web khác nối vào
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
 	}
 	defer conn.Close()
-	device := r.URL.Query().Get("may")
 
+	// Đọc quyền trong lúc giữ khóa: kick cũng cần khóa này, nên quyền vừa bị đổi thì hoặc ở đây
+	// đọc được quyền mới, hoặc kick thấy trang này mà ngắt.
 	h.mu.Lock()
+	user, expires, err := whoIs()
+	if err != nil || user.MustChange {
+		h.mu.Unlock()
+		return
+	}
+	page := &client{user, r.URL.Query().Get("may")}
 	conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	for _, events := range h.last {
 		for _, event := range events {
-			if wants(device, event) {
+			if page.wants(event) {
 				conn.WriteJSON(event)
 			}
 		}
 	}
 	for _, events := range h.logs {
 		for _, event := range events {
-			if wants(device, event) {
+			if page.wants(event) {
 				conn.WriteJSON(event)
 			}
 		}
 	}
-	h.clients[conn] = device
+	h.clients[conn] = page
 	h.mu.Unlock()
+
+	timer := time.AfterFunc(time.Until(expires), func() { conn.Close() }) // hết phiên thì ngắt
+	defer timer.Stop()
 
 	// Trang không gửi gì qua đây; đọc chỉ để biết lúc nào tab bị đóng.
 	for err == nil {
@@ -121,4 +143,16 @@ func (h *Hub) connect(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	delete(h.clients, conn)
 	h.mu.Unlock()
+}
+
+// kick ngắt mọi trang một người đang mở. Còn quyền thì trang tự nối lại với quyền mới.
+func (h *Hub) kick(user int64) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for conn, client := range h.clients {
+		if client.user.ID == user {
+			conn.Close()
+			delete(h.clients, conn)
+		}
+	}
 }

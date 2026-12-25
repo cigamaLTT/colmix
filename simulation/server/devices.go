@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"strings"
 )
 
@@ -19,7 +18,10 @@ type Device struct {
 	keyHash   string
 }
 
-var errNoDevice = errors.New("không có máy này")
+var (
+	errNotFound   = errors.New("không tìm thấy")
+	errDeviceName = errors.New("tên máy phải từ 1 đến 40 ký tự")
+)
 
 // hashSecret băm khóa của máy trước khi lưu, để lộ database cũng không lộ khóa.
 // Khóa là 32 ký tự ngẫu nhiên nên SHA-256 là đủ; mật khẩu do người đặt thì phải dùng bcrypt.
@@ -54,8 +56,8 @@ func (s *Store) devices() ([]Device, error) {
 
 // addDevice tạo máy mới, trả về mã và khóa. Máy bị thu hồi vẫn còn dòng trong bảng, nên mã không bị dùng lại.
 func (s *Store) addDevice(name string) (id, key string, err error) {
-	if name = strings.TrimSpace(name); name == "" {
-		return "", "", errors.New("chưa đặt tên máy")
+	if name = strings.TrimSpace(name); name == "" || len([]rune(name)) > 40 {
+		return "", "", errDeviceName
 	}
 	key = newSecret()
 	err = s.db.QueryRow(`
@@ -72,8 +74,8 @@ func (s *Store) newDeviceKey(id string) (key string, err error) {
 }
 
 func (s *Store) renameDevice(id, name string) error {
-	if name = strings.TrimSpace(name); name == "" {
-		return errors.New("chưa đặt tên máy")
+	if name = strings.TrimSpace(name); name == "" || len([]rune(name)) > 40 {
+		return errDeviceName
 	}
 	return changed(s.db.Exec(`UPDATE devices SET name = ? WHERE id = ?`, name, id))
 }
@@ -88,7 +90,7 @@ func changed(result sql.Result, err error) error {
 		return err
 	}
 	if count, _ := result.RowsAffected(); count == 0 {
-		return fmt.Errorf("%w", errNoDevice)
+		return errNotFound
 	}
 	return nil
 }

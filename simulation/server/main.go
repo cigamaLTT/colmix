@@ -4,6 +4,8 @@
 //	broker.go   MQTT broker: máy nào được nối vào, dùng được topic nào
 //	fleet.go    nhận tin từ các máy, gửi lệnh xuống đúng máy
 //	devices.go  danh sách máy trong database
+//	users.go    người dùng, phiên đăng nhập, quyền dùng máy, nhật ký quản trị
+//	auth.go     đăng nhập, kiểm tra quyền trước mỗi yêu cầu
 //	api.go      các địa chỉ HTTP mà trang web gọi
 //	web.go      trả giao diện, cho trình duyệt giữ lại để mở nhanh
 //	hub.go      đẩy dữ liệu trực tiếp lên trang web qua WebSocket
@@ -18,6 +20,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"time"
 )
 
 func main() {
@@ -36,20 +39,58 @@ func main() {
 		return
 	}
 
+	// server mat-khau admin: đặt lại mật khẩu khi quên
+	if len(os.Args) == 3 && os.Args[1] == "mat-khau" {
+		if err := resetPassword(store, os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if err := firstAdmin(store); err != nil {
+		log.Fatal(err)
+	}
+
 	hub := newHub()
 	fleet, err := startFleet(env("MQTT_ADDR", "localhost:1883"), store, hub)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	handler := newAPI(store, hub, fleet)
-	if password := os.Getenv("PASSWORD"); password != "" {
-		handler = requireLogin(password, handler)
-	}
-
 	addr := env("ADDR", "localhost:8080")
 	log.Printf("mở http://%s", addr)
-	log.Fatal(http.ListenAndServe(addr, handler))
+	server := &http.Server{Addr: addr, Handler: newAPI(store, hub, fleet), ReadHeaderTimeout: 10 * time.Second}
+	log.Fatal(server.ListenAndServe())
+}
+
+// firstAdmin tạo tài khoản admin khi database chưa có ai. Mật khẩu ngẫu nhiên, chỉ in ra màn hình này,
+// và phải đổi ngay lần đăng nhập đầu.
+func firstAdmin(store *Store) error {
+	users, err := store.users()
+	if err != nil || len(users) > 0 {
+		return err
+	}
+	password := env("ADMIN_PASSWORD", newSecret()[:12])
+	if _, err := store.addUser("admin", password, "admin"); err != nil {
+		return err
+	}
+	fmt.Printf("\n  Tài khoản đầu tiên: admin / %s   (đăng nhập xong phải đổi mật khẩu)\n\n", password)
+	return nil
+}
+
+// resetPassword đặt lại mật khẩu cho người đã quên, chạy trên chính máy đặt server.
+func resetPassword(store *Store, name string) error {
+	users, err := store.users()
+	if err != nil {
+		return err
+	}
+	for _, user := range users {
+		if user.Name == name {
+			password := newSecret()[:12]
+			fmt.Printf("Mật khẩu mới của %s: %s (đăng nhập xong phải đổi)\n", name, password)
+			return store.setPassword(user.ID, password, true)
+		}
+	}
+	return errNotFound
 }
 
 // newSetup tạo "mã cài đặt": mọi thứ một máy cần để nối tới server, dán một lần vào máy.
