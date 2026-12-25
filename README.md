@@ -37,6 +37,8 @@ cd bao-cao && latexmk -xelatex bao-cao.tex
 cd slides && latexmk -xelatex slides.tex
 ```
 
+Hình minh họa phần trộn màu lấy số từ `pha-mau.js`. Sửa file đó thì chạy `node slides/tao-hinh-mau.js` trước khi biên dịch lại.
+
 Các lệnh trong `phan-cung/` chạy từ chính thư mục đó, ví dụ `./check.sh build`. Lần đầu cần cài Arduino core cho ESP32:
 
 ```bash
