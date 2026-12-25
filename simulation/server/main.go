@@ -1,4 +1,4 @@
-// Server máy pha màu: cầu nối giữa ESP32 (MQTT) và dashboard (HTTP + WebSocket).
+// Server COLMIX (máy pha màu): cầu nối giữa ESP32 (MQTT) và dashboard (HTTP + WebSocket).
 //
 //	main.go    đọc cấu hình, nối các phần lại với nhau
 //	mqtt.go    nhận trạng thái từ ESP32, gửi lệnh xuống ESP32
