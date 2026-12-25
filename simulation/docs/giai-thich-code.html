@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lắp ráp máy pha màu IoT: đọc hiểu code từng phần</title>
+<title>Lắp ráp COLMIX, máy pha màu IoT: đọc hiểu code từng phần</title>
 <style>
 pre { line-height: 125%; }
 td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
@@ -117,9 +117,9 @@ details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointe
 @media print{.top,nav{display:none}.wrap{display:block}.code pre{max-height:none;white-space:pre-wrap}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="h" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#6b7785"/></marker></defs></svg>
-<header class="top"><b>Máy pha màu IoT</b><a href="https://github.com/cigamaLTT/may-pha-mau-iot">Mã nguồn trên GitHub</a></header>
+<header class="top"><b>COLMIX</b><a href="https://github.com/cigamaLTT/colmix">Mã nguồn trên GitHub</a></header>
 <div class="wrap"><main>
-<h1>Lắp ráp máy pha màu IoT: đọc hiểu code từng phần</h1>
+<h1>Lắp ráp COLMIX, máy pha màu IoT: đọc hiểu code từng phần</h1>
 <p class="meta">Dành cho người biết lập trình cơ bản, chưa cần biết ESP32 hay Go</p>
 <div class="tags"><span>ESP32</span><span>FreeRTOS</span><span>MQTT</span><span>Go</span><span>WebSocket</span><span>SQLite</span></div>
 <p>Máy có 3 ngăn màu xanh lơ (C), hồng (M), vàng (Y). Bạn chọn màu trên web, máy bơm từng màu theo số gam, khuấy đều rồi lưu lịch sử. Đọc thẳng cả nghìn dòng code thì rất dễ ngợp, nên bài này đi theo cách khác: <b>lắp máy từ con số 0, mỗi lần gắn một bộ phận</b>.</p>
