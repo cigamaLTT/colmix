@@ -4,6 +4,7 @@
 # máy 4 ở http://localhost:8104, dán mã vào đó.
 set -e
 cd "$(dirname "$0")"
+umask 077   # trong flash của máy có khóa
 may=du-lieu/may-ao-$1
 mkdir -p "$may"
 [ -z "${2:-}" ] || echo "$2" > "$may/cai-dat.json"
