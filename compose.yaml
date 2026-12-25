@@ -1,0 +1,55 @@
+# docker compose up     chạy server và ba ESP32 ảo, rồi mở http://localhost:8080
+# Lần đầu, mật khẩu của admin hiện ngay trên màn hình. Ctrl+C là dừng.
+#
+# Tạo sự cố trên máy 1:         docker compose exec may-1 may-ao nghet 1
+# Xóa hết dữ liệu, làm lại:     docker compose down -v
+# Chỉ chạy server cho máy thật: xem simulation/TRIEN-KHAI.md
+name: colmix
+
+x-may-ao: &may-ao                       # phần chung của các ESP32 ảo
+  image: colmix-may-ao
+  init: true
+  attach: false                         # nhật ký của máy: docker compose logs may-1
+  volumes: [may-ao:/may-ao]
+  depends_on: { server: { condition: service_healthy } }
+
+services:
+  server:
+    build: { context: simulation, target: server }
+    image: colmix-server
+    init: true
+    environment:
+      ADDR: ":8080"
+      MQTT_ADDR: ":8883"
+      MQTT_HOST: ${MQTT_HOST:-server}   # địa chỉ các máy dùng để nối tới server; máy ảo gọi thẳng tên "server"
+      MAY_AO: ${MAY_AO:-3}              # lần đầu thì thêm sẵn ba máy ảo, để mã cài đặt vào /may-ao/1, 2, 3
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      TZ: Asia/Ho_Chi_Minh
+    ports:                              # mặc định chỉ máy tính này mở được
+      - ${WEB_NGHE:-127.0.0.1:8080}:8080
+      - ${MQTT_NGHE:-127.0.0.1:8883}:8883
+    volumes: [du-lieu:/du-lieu, may-ao:/may-ao]
+    healthcheck: { test: wget -q -O /dev/null http://localhost:8080, interval: 2s, start_period: 20s }
+    restart: ${RESTART:-on-failure}     # server lỗi thì tự chạy lại
+
+  may-1:
+    <<: *may-ao
+    build: { context: simulation, target: may-ao }
+    environment: { NVS: /may-ao/1 }     # thư mục giữ "flash" của máy này
+  may-2:
+    <<: *may-ao
+    environment: { NVS: /may-ao/2 }
+  may-3:
+    <<: *may-ao
+    environment: { NVS: /may-ao/3 }
+
+  # Máy mới mua, chưa cài đặt: docker compose up may-4, rồi mở http://localhost:8104 và dán mã lấy từ web
+  may-4:
+    <<: *may-ao
+    profiles: [may-moi]
+    environment: { NVS: /may-ao/4, TRANG_CAI_DAT: 8104 }
+    ports: [127.0.0.1:8104:8104]
+
+volumes:
+  du-lieu:
+  may-ao:
