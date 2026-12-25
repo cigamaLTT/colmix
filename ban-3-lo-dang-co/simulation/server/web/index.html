@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Máy pha màu</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">{ "imports": { "three": "./three/three.module.min.js" } }</script>
+  </head>
+  <body>
+    <header>
+      <h1 id="state">Đang kết nối</h1>
+      <span id="online">Máy pha màu</span>
+    </header>
+
+    <main>
+      <!-- Bên phải: chọn màu, chọn cỡ, bấm pha. Đang pha thì chỗ này hiện tiến độ -->
+      <div id="panel">
+        <div id="swap">
+          <div id="choose">
+            <div id="picker">
+              <div id="top">
+                <!-- Mọi màu máy pha được. Bấm hoặc kéo để chọn -->
+                <div id="field" tabindex="0" role="application">
+                  <canvas id="palette" width="270" height="270"></canvas>
+                  <div id="marker"></div>
+                </div>
+                <div id="side">
+                  <div id="now"></div>
+                  <button type="button" id="undo">Hoàn tác</button>
+                </div>
+              </div>
+              <div id="tune">
+                <div class="row"><span>Xanh dương hơn</span><span>Xanh lá hơn</span><div class="chips" id="greenChips"></div></div>
+                <div class="row"><span>Đậm hơn</span><span>Nhạt hơn</span><div class="chips" id="paleChips"></div></div>
+              </div>
+              <p id="skinNote" hidden>Đây là màu da nguyên chất. Kéo xuống để pha thêm xanh.</p>
+              <p id="ratio" aria-live="polite"></p>
+            </div>
+
+            <div id="saved">
+              <div class="line">
+                <h2>Màu đã lưu</h2>
+                <button type="button" id="save" class="link">Lưu màu này</button>
+                <button type="button" id="remove" class="link"></button>
+              </div>
+              <div id="recipes"></div>
+              <form id="naming" hidden>
+                <input type="text" id="name" maxlength="16" placeholder="Tên màu" aria-label="Tên màu" />
+                <button>Lưu</button>
+                <button type="button" id="cancel">Hủy</button>
+                <p id="nameError" role="alert"></p>
+              </form>
+            </div>
+
+            <div id="sizes">
+              <h2>Cỡ</h2>
+              <button type="button">30</button>
+              <button type="button">100</button>
+              <button type="button">300</button>
+              <input id="gram" type="number" min="30" max="300" aria-label="Số gam, từ 30 đến 300" />
+              <span>g</span>
+            </div>
+          </div>
+
+          <div id="job">
+            <div class="compare">
+              <div id="wanted"></div>
+              <div id="tray"></div>
+            </div>
+            <p id="jobGram"></p>
+            <ol id="steps"></ol>
+            <p id="result"></p>
+            <button type="button" id="other">Chọn màu khác</button>
+          </div>
+        </div>
+
+        <p id="why" role="alert"></p>
+        <button type="button" id="go"></button>
+      </div>
+
+      <!-- Bên trái: máy đang làm gì -->
+      <div id="live">
+        <!-- Máy 3D, vẽ bằng may-hinh.js -->
+        <div id="machine">
+          <div id="tools">
+            <label><input type="checkbox" id="xray" checked /> Nhìn xuyên vỏ</label>
+            <button type="button" id="full">Phóng to</button>
+          </div>
+        </div>
+
+        <div id="progress" hidden>
+          <div id="grams"></div>
+          <h2>Khối lượng trong khay</h2>
+          <div id="chartBox">
+            <svg id="chart"></svg>
+            <div id="tip"></div>
+          </div>
+        </div>
+
+        <h2>Lịch sử pha</h2>
+        <div id="history"></div>
+      </div>
+    </main>
+
+    <script src="pha-mau.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
