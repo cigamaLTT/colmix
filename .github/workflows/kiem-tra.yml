@@ -1,0 +1,41 @@
+# Chạy mỗi khi đẩy code lên GitHub: test server, web, máy ảo, và biên dịch firmware cho ESP32 thật.
+name: Kiểm tra
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: simulation/server/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, cache: npm, cache-dependency-path: simulation/server/web/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      # dist/ nằm trong git để chạy demo không cần Node. Sửa giao diện mà quên build lại thì dừng ở đây
+      - run: git diff --exit-code -- dist && test -z "$(git status --porcelain -- dist)"
+
+  server:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: simulation/server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: simulation/server/go.mod, cache-dependency-path: simulation/server/go.sum }
+      - run: sudo apt-get update && sudo apt-get install -y g++ libssl-dev
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet .
+      - run: go test -count=1 -timeout 15m .   # có cả máy ảo chạy firmware thật
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - uses: actions/cache@v4   # bộ biên dịch khoảng 7 GB, chỉ tải lần đầu
+        with: { path: simulation/.arduino/data, key: esp32-4.0.0 }
+      - run: simulation/bien-dich-esp32.sh cai
+      - run: simulation/bien-dich-esp32.sh
