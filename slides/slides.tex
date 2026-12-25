@@ -400,7 +400,33 @@
 \end{frame}
 
 % ======================================================================
-\begin{frame}{Trộn 30 hồng + 70 vàng, xét ánh sáng 500 nm}
+\begin{frame}{Công thức trộn màu Kubelka--Munk}
+  \small
+  \textbf{$R$ không cộng được khi trộn.} Thứ cộng được là hai tính chất của màu vẽ: $K$ là độ \textbf{hấp thụ}, $S$ là độ \textbf{tán xạ} (hắt ánh sáng ra).
+
+  \vspace{0.25cm}
+  \centering
+  \begin{tikzpicture}
+    \foreach \y/\i/\t/\g in {
+      0/1/{Đổi $R$ ra $K/S$}/{Làm với từng lọ},
+      -1.6/2/{Trộn theo lượng}/{Trung bình có trọng số $c\times S$},
+      -3.2/3/{Đổi ngược ra $R$}/{Ra độ phản xạ của hỗn hợp}}{
+      \node[circle, fill=hustred, text=white, font=\dfont\small\bfseries, inner sep=3pt] at (0,\y) {\i};
+      \node[anchor=west, align=left, font=\dfont\small] at (0.45,\y) {\textbf{\t}\\[-1pt]{\scriptsize\color{dmuted}\g}};}
+    \node at (9.6,0) {$\displaystyle \frac{K}{S}=\frac{(1-R)^2}{2R}$};
+    \node at (9.6,-1.6) {$\displaystyle \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{c_1 S_1\,(K/S)_1+c_2 S_2\,(K/S)_2}{c_1 S_1+c_2 S_2}$};
+    \node at (9.6,-3.2) {$\displaystyle R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}}$};
+  \end{tikzpicture}
+
+  \vspace{0.15cm}
+  \begin{itemize}\setlength{\itemsep}{0.06cm}\small
+    \item $c$ là \textbf{số phần} của mỗi màu. $K/S$ càng lớn thì màu càng tối.
+    \item $S$ so với vàng: \textbf{vàng 1, xanh lơ 0,3, hồng 0,211}. Đây là ước lượng theo độ sáng của màu, chưa đo thật.
+  \end{itemize}
+\end{frame}
+
+% ======================================================================
+\begin{frame}{Ví dụ: 30 hồng + 70 vàng, xét ánh sáng 500 nm}
   \centering
   \begin{tikzpicture}
     \foreach \x/\t in {0.6/{1. Phản xạ $R$}, 4.1/{2. Đổi ra $K/S$}, 7.7/{3. Trộn theo lượng}, 11.6/{4. Đổi ngược ra $R$}}
@@ -420,17 +446,14 @@
     \draw[darrow] (m) -- (10.6,0);
   \end{tikzpicture}
 
-  \vspace{0.1cm}
-  {\footnotesize
-  \[ \frac{K}{S}=\frac{(1-R)^2}{2R} \qquad\quad
-     \frac{6{,}33\times12{,}91+70\times0{,}58}{6{,}33+70}=1{,}60 \qquad\quad
-     R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}} \]}
-  \vspace{-0.1cm}
-  \begin{itemize}\setlength{\itemsep}{0.08cm}\small
-    \item $K$ là độ \textbf{hấp thụ}, $S$ là độ \textbf{tán xạ}. $K/S$ càng lớn thì màu càng tối.
-    \item \textbf{Phải đổi sang $K/S$} vì khi trộn, $K$ và $S$ cộng được, còn $R$ thì không.
-    \item Hồng tán xạ yếu hơn vàng, nên 30 phần hồng chỉ tính như $30\times0{,}211=6{,}33$ phần.
-  \end{itemize}
+  \vspace{0.2cm}
+  {\small\renewcommand{\arraystretch}{1.9}
+  \begin{tabular}{@{}l@{\hspace{0.5cm}}l@{}}
+    \textbf{Đổi ra $K/S$} & hồng $\dfrac{(1-0{,}036)^2}{2\times0{,}036}=12{,}91$ \qquad vàng $\dfrac{(1-0{,}357)^2}{2\times0{,}357}=0{,}58$\\
+    \textbf{Trọng số $c\times S$} & hồng $30\times0{,}211=\mathbf{6{,}33}$ \qquad vàng $70\times1=\mathbf{70}$\\
+    \textbf{Trộn} & $\dfrac{6{,}33\times12{,}91+70\times0{,}58}{6{,}33+70}=1{,}60$\\
+    \textbf{Đổi ngược ra $R$} & $1+1{,}60-\sqrt{1{,}60^2+2\times1{,}60}=\mathbf{0{,}20}$
+  \end{tabular}}
 \end{frame}
 
 % ======================================================================
@@ -465,6 +488,9 @@
 % ======================================================================
 \begin{frame}{Từ 16 số phản xạ ra mã RGB}
   \centering
+  {\small $\displaystyle \text{Độ sáng của một kênh}=\sum_{16\text{ bước sóng}} R\times\text{hệ số của kênh đó}$}
+
+  \vspace{0.1cm}
   \hinhkenh{4.9cm}{4.1cm}{do}{red!80!black}{Đỏ: tổng 0,917}\hfill
   \hinhkenh{4.9cm}{4.1cm}{luc}{green!55!black}{Lục: tổng 0,253}\hfill
   \hinhkenh{4.9cm}{4.1cm}{lam}{blue!75!black}{Lam: tổng 0,050}
@@ -479,7 +505,7 @@
 
   \vspace{0.1cm}
   \begin{itemize}\setlength{\itemsep}{0.06cm}\small
-    \item \textbf{Mỗi cột} = $R$ của cam ở một bước sóng $\times$ hệ số theo chuẩn CIE 1931 (độ nhạy của mắt).
+    \item \textbf{Mỗi cột} là phần góp của một bước sóng, tính với màu cam. Hệ số lấy từ chuẩn CIE 1931 về độ nhạy của mắt.
     \item \textbf{sRGB:} màn hình lưu độ sáng theo đường cong, không theo tỉ lệ thẳng.
   \end{itemize}
 \end{frame}

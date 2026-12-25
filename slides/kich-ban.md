@@ -1,8 +1,8 @@
 # Kịch bản thuyết trình
 
-33 slide, khoảng 17 phút kể cả demo. **[→]** là bấm sang slide sau.
+34 slide, khoảng 17 phút kể cả demo. **[→]** là bấm sang slide sau.
 
-**Nếu chỉ có 10 phút:** lướt nhanh các slide 6, 9, 15, 17, 21, 26, 28 (chỉ đọc tiêu đề). Thầy hỏi tới thì mở lại.
+**Nếu chỉ có 10 phút:** lướt nhanh các slide 6, 9, 15, 16, 18, 22, 27, 29 (chỉ đọc tiêu đề). Thầy hỏi tới thì mở lại.
 
 ## Trước giờ (Trung)
 
@@ -41,7 +41,7 @@ Tiếp theo bạn Tuấn Anh trình bày phần máy và firmware. **[→]**
 
 ---
 
-## Lượt 2: TUẤN ANH (slide 10–23)
+## Lượt 2: TUẤN ANH (slide 10–24)
 
 **10. Mô hình máy.** Ba cảm biến siêu âm trên nắp đo mức màu trong chai. Cân dưới khay đo số gam đã bơm. Ba bơm hút màu xuống khay, động cơ khuấy trộn đều. **[→]**
 
@@ -53,48 +53,50 @@ Tiếp theo bạn Tuấn Anh trình bày phần máy và firmware. **[→]**
 
 **14. Màu nào thì phản xạ ánh sáng nấy.** Độ phản xạ R là phần ánh sáng dội lại mắt. Đường màu vàng: ánh sáng tím chỉ dội 5%, ánh sáng đỏ dội 89%, nên mắt thấy màu vàng. **[→]**
 
-**15. Trộn ở một bước sóng.** Ví dụ trộn 30 hồng với 70 vàng, xét ánh sáng 500 nm. R không cộng được khi trộn, nên em đổi sang K/S là hấp thụ trên tán xạ. Trộn theo lượng từng màu ra 1,60, rồi đổi ngược lại được R của màu cam là 0,20. **[→]**
+**15. Công thức.** R không cộng được khi trộn, nên em làm ba bước. Một là đổi R của từng lọ sang K/S, tức hấp thụ trên tán xạ. Hai là lấy trung bình K/S, màu nào nhiều và tán xạ mạnh thì tính nặng hơn. Ba là đổi ngược lại ra R. **[→]**
 
-**16. Đủ 16 bước sóng.** Làm như vậy cho 16 bước sóng thì được đường màu cam. Vùng lam và lục bị hút nhiều, vùng đỏ dội hơn 80%, nên mắt thấy màu cam. **[→]**
+**16. Ví dụ.** Em thay số với 30 hồng và 70 vàng ở 500 nm. Hồng tán xạ yếu nên 30 phần chỉ tính như 6,33 phần. Trộn ra 1,60, đổi ngược thì màu cam dội lại 0,20. **[→]**
 
-**17. Ra mã RGB.** Mỗi bước sóng góp vào ba kênh đỏ, lục, lam theo chuẩn CIE 1931. Cộng lại rồi đổi sang thang sRGB thì ra 245, 138, 63. **[→]**
+**17. Đủ 16 bước sóng.** Làm như vậy cho 16 bước sóng thì được đường màu cam. Vùng lam và lục bị hút nhiều, vùng đỏ dội hơn 80%, nên mắt thấy màu cam. **[→]**
 
-**18. Đổi tỉ lệ.** Đây là màu tính được khi trộn từng cặp. Dải cuối chỉ lấy trung bình RGB nên nhạt, kém rực hơn. Các màu này là ước lượng, còn số gam bơm thì không phụ thuộc vào đây. **[→]**
+**18. Ra mã RGB.** Mỗi bước sóng góp vào ba kênh đỏ, lục, lam theo chuẩn CIE 1931. Cộng lại rồi đổi sang thang sRGB thì ra 245, 138, 63. **[→]**
 
-**19. Quy trình.** Máy kiểm tra mức màu, trừ bì, bơm lần lượt từng màu rồi khuấy. Phải bơm lần lượt vì chỉ có một cân. **[→]**
+**19. Đổi tỉ lệ.** Đây là màu tính được khi trộn từng cặp. Dải cuối chỉ lấy trung bình RGB nên nhạt, kém rực hơn. Các màu này là ước lượng, còn số gam bơm thì không phụ thuộc vào đây. **[→]**
 
-**20. Phần mềm ESP32.** Lõi 1 điều khiển máy, lõi 0 lo mạng. Nối lại MQTT có thể mất vài giây, tách ra thì bơm vẫn tắt đúng lúc. **[→]**
+**20. Quy trình.** Máy kiểm tra mức màu, trừ bì, bơm lần lượt từng màu rồi khuấy. Phải bơm lần lượt vì chỉ có một cân. **[→]**
 
-**21. Trao đổi giữa các task.** Lệnh pha đi qua hàng đợi. Lệnh Dừng dùng cờ riêng để có tác dụng ngay. Dữ liệu nhiều task cùng sửa thì có mutex bảo vệ. **[→]**
+**21. Phần mềm ESP32.** Lõi 1 điều khiển máy, lõi 0 lo mạng. Nối lại MQTT có thể mất vài giây, tách ra thì bơm vẫn tắt đúng lúc. **[→]**
 
-**22. Bơm đúng số gam.** Đây là phần quan trọng nhất. ESP32 vừa bơm vừa cân. Còn 8 gam thì bơm chậm lại, còn 1,2 gam thì tắt, vì màu còn chảy thêm. Trên đồ thị, ba đoạn dốc là lúc bơm ba màu, đoạn ngang là lúc chờ cân. **[→]**
+**22. Trao đổi giữa các task.** Lệnh pha đi qua hàng đợi. Lệnh Dừng dùng cờ riêng để có tác dụng ngay. Dữ liệu nhiều task cùng sửa thì có mutex bảo vệ. **[→]**
 
-**23. Phát hiện lỗi.** Máy nhận ra lỗi bằng chính cân và cảm biến mức. Ví dụ bơm 3 giây mà cân không tăng thì là nghẹt ống hoặc hết màu.
+**23. Bơm đúng số gam.** Đây là phần quan trọng nhất. ESP32 vừa bơm vừa cân. Còn 8 gam thì bơm chậm lại, còn 1,2 gam thì tắt, vì màu còn chảy thêm. Trên đồ thị, ba đoạn dốc là lúc bơm ba màu, đoạn ngang là lúc chờ cân. **[→]**
+
+**24. Phát hiện lỗi.** Máy nhận ra lỗi bằng chính cân và cảm biến mức. Ví dụ bơm 3 giây mà cân không tăng thì là nghẹt ống hoặc hết màu.
 Tiếp theo bạn Trung trình bày server và demo. **[→]**
 
 ---
 
-## Lượt 3: TRUNG (slide 24–33, có demo)
+## Lượt 3: TRUNG (slide 25–34, có demo)
 
-**24. Server.** Server viết bằng Go. Ra lệnh và xem lịch sử thì dùng REST. Số gam thay đổi liên tục thì dùng WebSocket để server tự đẩy lên. **[→]**
+**25. Server.** Server viết bằng Go. Ra lệnh và xem lịch sử thì dùng REST. Số gam thay đổi liên tục thì dùng WebSocket để server tự đẩy lên. **[→]**
 
-**25. Một lần bấm Pha.** Lệnh đi từ web qua server, broker rồi tới ESP32. ESP32 vừa pha vừa gửi trạng thái ngược về. Pha xong, server lưu kết quả rồi gửi ack, lúc đó ESP32 mới xóa bản ghi. **[→]**
+**26. Một lần bấm Pha.** Lệnh đi từ web qua server, broker rồi tới ESP32. ESP32 vừa pha vừa gửi trạng thái ngược về. Pha xong, server lưu kết quả rồi gửi ack, lúc đó ESP32 mới xóa bản ghi. **[→]**
 
-**26. Lưu kết quả.** Mã mẻ là khóa chính, nên ESP32 gửi lại nhiều lần vẫn chỉ có một dòng. **[→]**
+**27. Lưu kết quả.** Mã mẻ là khóa chính, nên ESP32 gửi lại nhiều lần vẫn chỉ có một dòng. **[→]**
 
-**27. Bảo mật.** Muốn vào web phải đăng nhập, muốn vào broker phải có tài khoản. ESP32 chỉ được nhận lệnh, nên lộ tài khoản của nó cũng không gửi lệnh pha được. Phần còn thiếu là TLS cho MQTT. **[→]**
+**28. Bảo mật.** Muốn vào web phải đăng nhập, muốn vào broker phải có tài khoản. ESP32 chỉ được nhận lệnh, nên lộ tài khoản của nó cũng không gửi lệnh pha được. Phần còn thiếu là TLS cho MQTT. **[→]**
 
-**28. Thật và giả lập.** Firmware, MQTT, server và web chạy thật. Cân, cảm biến, bơm là giả lập. **[→]**
+**29. Thật và giả lập.** Firmware, MQTT, server và web chạy thật. Cân, cảm biến, bơm là giả lập. **[→]**
 
-**29. Kết quả.** Các mẻ thử lệch tối đa 0,2 gam mỗi màu. Đây là số trên mô phỏng, máy thật sẽ lệch nhiều hơn. **[→]**
+**30. Kết quả.** Các mẻ thử lệch tối đa 0,2 gam mỗi màu. Đây là số trên mô phỏng, máy thật sẽ lệch nhiều hơn. **[→]**
 
-**30. Hạn chế.** Việc cần làm đầu tiên là dựng máy thật và hiệu chuẩn cân. **[→]**
+**31. Hạn chế.** Việc cần làm đầu tiên là dựng máy thật và hiệu chuẩn cân. **[→]**
 
-**31. Dashboard, chọn màu.** Người dùng làm ba bước: chọn màu, chọn cỡ, bấm Pha. **[→]**
+**32. Dashboard, chọn màu.** Người dùng làm ba bước: chọn màu, chọn cỡ, bấm Pha. **[→]**
 
-**32. Dashboard, đang pha.** Bên phải là tiến độ, bên dưới là nhật ký ESP32 và tin MQTT hai chiều. Em xin demo luôn ạ. **[→]**
+**33. Dashboard, đang pha.** Bên phải là tiến độ, bên dưới là nhật ký ESP32 và tin MQTT hai chiều. Em xin demo luôn ạ. **[→]**
 
-### 33. Demo (slide trống, chuyển sang trình duyệt)
+### 34. Demo (slide trống, chuyển sang trình duyệt)
 
 | Làm | Nói |
 |---|---|
@@ -107,7 +109,7 @@ Tiếp theo bạn Trung trình bày server và demo. **[→]**
 
 **Còn thời gian thì pha thêm mẻ nữa:** bấm Nhấc khay, Đổ màu đi, Đặt khay lại, rồi Pha 30 g. Nói: "Máy tự đọc cân nên biết khay đã trống, lúc đó mới cho pha tiếp."
 
-**Demo hỏng thì** quay lại slide 31, 32 và nói theo ảnh.
+**Demo hỏng thì** quay lại slide 32, 33 và nói theo ảnh.
 
 Bấm sang trang cuối: **Phần trình bày của nhóm em đến đây là hết. Em cảm ơn thầy và các bạn đã lắng nghe.**
 
@@ -120,7 +122,7 @@ Bấm sang trang cuối: **Phần trình bày của nhóm em đến đây là h�
 | Câu hỏi | Trả lời ngắn | Slide |
 |---|---|---|
 | Sao dùng MQTT mà không dùng HTTP? | HTTP thì ESP32 phải hỏi liên tục. MQTT đẩy lệnh tới ngay, có sẵn QoS và Last Will. | 4 |
-| Kết quả quan trọng sao dùng QoS 0? | Thư viện PubSubClient chỉ gửi được QoS 0. ESP32 tự gửi lại đến khi server báo đã lưu, chắc hơn QoS 1 vì QoS 1 chỉ báo tới broker. | 5, 26 |
+| Kết quả quan trọng sao dùng QoS 0? | Thư viện PubSubClient chỉ gửi được QoS 0. ESP32 tự gửi lại đến khi server báo đã lưu, chắc hơn QoS 1 vì QoS 1 chỉ báo tới broker. | 5, 27 |
 | QoS 1 gửi trùng thì có pha hai lần không? | Không. ESP32 so mã lệnh với mẻ gần nhất. | 5 |
 | Mất mạng lúc đang bơm thì sao? | Pha tiếp đến xong, vì ESP32 tự điều khiển. | 7 |
 | Sao web biết máy offline? | Broker gửi Last Will. Kết nối treo thì chờ tối đa khoảng 22 giây. | 7 |
@@ -132,26 +134,27 @@ Bấm sang trang cuối: **Phần trình bày của nhóm em đến đây là h�
 | Câu hỏi | Trả lời ngắn | Slide |
 |---|---|---|
 | Sao phải có HX711? | Điện áp load cell quá nhỏ, ESP32 không đọc trực tiếp được. | 11 |
-| Sao không bơm theo thời gian? | Lưu lượng đổi theo độ đặc, độ mòn ống, mức màu. Cân thì luôn đúng số gam. | 22 |
-| Con số 1,2 g ở đâu ra? | PWM 100 cho khoảng 3,9 g/giây, dòng tắt dần với hằng số 0,3 giây: 3,9 × 0,3 ≈ 1,2 g. Đây là theo mô hình giả lập, máy thật phải đo lại. | 22 |
-| Sao không dùng PID? | Bơm chỉ thêm màu, không rút lại được, nên quan trọng là không vượt. Hai tốc độ và tắt sớm là đủ, lệch tối đa 0,2 g trên mô phỏng. | 22, 29 |
-| Sao không bơm ba màu cùng lúc? | Chỉ có một cân, không biết mỗi màu được bao nhiêu gam. | 19 |
-| Sao cần FreeRTOS, sao chia hai lõi? | Để mạng chậm không làm bơm tắt trễ. | 20 |
-| Hai task cùng sửa một biến thì sao? | Lệnh đi qua hàng đợi, danh sách có mutex. Số cân chỉ do sensorTask ghi, task khác chỉ đọc. | 21 |
+| Sao không bơm theo thời gian? | Lưu lượng đổi theo độ đặc, độ mòn ống, mức màu. Cân thì luôn đúng số gam. | 23 |
+| Con số 1,2 g ở đâu ra? | PWM 100 cho khoảng 3,9 g/giây, dòng tắt dần với hằng số 0,3 giây: 3,9 × 0,3 ≈ 1,2 g. Đây là theo mô hình giả lập, máy thật phải đo lại. | 23 |
+| Sao không dùng PID? | Bơm chỉ thêm màu, không rút lại được, nên quan trọng là không vượt. Hai tốc độ và tắt sớm là đủ, lệch tối đa 0,2 g trên mô phỏng. | 23, 30 |
+| Sao không bơm ba màu cùng lúc? | Chỉ có một cân, không biết mỗi màu được bao nhiêu gam. | 20 |
+| Sao cần FreeRTOS, sao chia hai lõi? | Để mạng chậm không làm bơm tắt trễ. | 21 |
+| Hai task cùng sửa một biến thì sao? | Lệnh đi qua hàng đợi, danh sách có mutex. Số cân chỉ do sensorTask ghi, task khác chỉ đọc. | 22 |
 | R, K, S là gì? | R là phần ánh sáng dội lại. K là độ hấp thụ, S là độ tán xạ của màu vẽ. | 14, 15 |
-| Sao không lấy trung bình RGB? | RGB tả ánh sáng phát ra, còn màu vẽ hút ánh sáng. Lấy trung bình thì màu nhạt, kém rực. | 18 |
-| Có màu thật thì đo thế nào? | Quét mẫu, để khô, đo R bằng máy đo quang phổ, rồi pha thử vài tỉ lệ đã cân để chỉnh hệ số tán xạ. | 18 |
+| Số 0,211 ở đâu ra? | Là độ tán xạ của hồng so với vàng, lấy độ sáng của hồng chia độ sáng của vàng. Đây là giả định của nhóm, chưa đo thật. | 15 |
+| Sao không lấy trung bình RGB? | RGB tả ánh sáng phát ra, còn màu vẽ hút ánh sáng. Lấy trung bình thì màu nhạt, kém rực. | 19 |
+| Có màu thật thì đo thế nào? | Quét mẫu, để khô, đo R bằng máy đo quang phổ, rồi pha thử vài tỉ lệ đã cân để chỉnh hệ số tán xạ. | 19 |
 | Có pha được mọi màu RGB không? | Không, chỉ những màu trộn được từ ba lọ này. | 13 |
-| Màu trên web có đúng màu thật không? | Gần đúng. Số liệu ba màu là ước lượng, muốn chuẩn phải pha thử rồi đo. | 18 |
+| Màu trên web có đúng màu thật không? | Gần đúng. Số liệu ba màu là ước lượng, muốn chuẩn phải pha thử rồi đo. | 19 |
 
 ### Server, bảo mật, mô phỏng (Trung)
 
 | Câu hỏi | Trả lời ngắn | Slide |
 |---|---|---|
-| Đã có REST sao còn WebSocket? | REST thì web phải hỏi liên tục. WebSocket để server tự đẩy số gam lên. | 24 |
+| Đã có REST sao còn WebSocket? | REST thì web phải hỏi liên tục. WebSocket để server tự đẩy số gam lên. | 25 |
 | Sao web không nối thẳng MQTT? | Tài khoản MQTT sẽ lộ ra trình duyệt, và cần server để lưu lịch sử. | 3 |
-| Gửi lại kết quả có bị ghi trùng không? | Không. Mã mẻ là khóa chính, trùng thì bỏ qua. | 26 |
-| MQTT có mã hóa không? | Chưa. Broker chỉ mở trong máy demo. ESP32 đặt nơi khác thì phải bật TLS. | 27 |
-| Lộ tài khoản ESP32 thì sao? | Không gửi lệnh pha được, nhưng vẫn gửi được trạng thái giả. | 27 |
-| Gọi thẳng API pha 5000 g thì sao? | Server chưa chặn. ESP32 báo thiếu màu nên không bơm. Đây là điểm cần sửa. | 30 |
-| Máy thật đâu? Mô phỏng thì chứng minh được gì? | Chứng minh logic điều khiển, giao thức và xử lý lỗi. Chưa chứng minh được sai số cân thật và việc chia lõi trên chip thật. | 28 |
+| Gửi lại kết quả có bị ghi trùng không? | Không. Mã mẻ là khóa chính, trùng thì bỏ qua. | 27 |
+| MQTT có mã hóa không? | Chưa. Broker chỉ mở trong máy demo. ESP32 đặt nơi khác thì phải bật TLS. | 28 |
+| Lộ tài khoản ESP32 thì sao? | Không gửi lệnh pha được, nhưng vẫn gửi được trạng thái giả. | 28 |
+| Gọi thẳng API pha 5000 g thì sao? | Server chưa chặn. ESP32 báo thiếu màu nên không bơm. Đây là điểm cần sửa. | 31 |
+| Máy thật đâu? Mô phỏng thì chứng minh được gì? | Chứng minh logic điều khiển, giao thức và xử lý lỗi. Chưa chứng minh được sai số cân thật và việc chia lõi trên chip thật. | 29 |
