@@ -40,6 +40,7 @@ const char *HELP =
     "  vang 19     vàng gần cạn        vang 5      vàng gần đầy (cũng có: xanh, hong)\n"
     "  vang 0      đứt dây cảm biến ngăn vàng\n"
     "  wifi 0      rút mạng            wifi 1      có mạng lại\n"
+    "  khay 1      nhấc khay ra        khay 0      đổ màu trong khay đi\n"
     "  treo 1      mạng treo           treo 0      hết treo\n"
     "  nut 13      bấm nút Chọn màu    nut 14      nút Bắt đầu      nut 4   nút Dừng\n";
 
@@ -51,6 +52,7 @@ int main() {
       return 1;
     }
   }
+  if (getenv("MAT_MANG")) wifiUp = false;  // bật máy lên khi đang mất mạng
   setup();
   std::thread([] {
     for (;;) loop();
@@ -70,6 +72,7 @@ int main() {
     else if (name == "hong") cm[1] = value;
     else if (name == "vang") cm[2] = value;
     else if (name == "wifi") wifiUp = value;
+    else if (name == "khay") value ? moveSimTray("lift") : moveSimTray("pour");
     else if (name == "treo") wifiHang = value;
     else if (name == "nut") {
       pinv[(int)value] = LOW;
