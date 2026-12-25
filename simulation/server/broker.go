@@ -15,7 +15,7 @@ const topicRoot = "colmix/"
 
 // Máy được gửi các loại tin này, và chỉ được nghe "cmd".
 var deviceSends = map[string]bool{
-	"telemetry": true, "result": true, "status": true, "log": true, "reply": true,
+	"telemetry": true, "result": true, "status": true, "log": true, "reply": true, "config": true,
 }
 
 // Broker là MQTT broker chạy ngay trong server. Nhờ vậy thêm hay thu hồi máy có tác dụng ngay.

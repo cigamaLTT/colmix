@@ -42,6 +42,7 @@ func newAPI(store *Store, hub *Hub, fleet *Fleet) http.Handler {
 	mux.HandleFunc("PATCH /api/devices/{id}", a.adminOnly(a.renameDevice))
 	mux.HandleFunc("POST /api/devices/{id}/key", a.adminOnly(a.renewKey))
 	mux.HandleFunc("DELETE /api/devices/{id}", a.adminOnly(a.revokeDevice))
+	mux.HandleFunc("POST /api/devices/{id}/calibrate", a.adminOnly(a.calibrate))
 	mux.HandleFunc("POST /api/devices/{id}/mix", a.deviceUser(a.mix))
 	mux.HandleFunc("POST /api/devices/{id}/stop", a.deviceUser(a.stop))
 	mux.HandleFunc("POST /api/devices/{id}/tray", a.deviceUser(a.moveTray))
@@ -212,13 +213,42 @@ func (a *API) stop(w http.ResponseWriter, r *http.Request, _ User) {
 	reply(w, "ok", a.fleet.send(r.PathValue("id"), map[string]string{"action": "stop"}))
 }
 
-// Chỉ có trong mô phỏng: thay tay người nhấc khay (lift), đổ màu (pour), đặt lại (place).
+// Chỉ có trong mô phỏng: thay tay người nhấc khay (lift), đổ màu (pour), đặt lại (place),
+// đặt quả cân mẫu (weight), lấy ra (unweight).
 func (a *API) moveTray(w http.ResponseWriter, r *http.Request, _ User) {
 	var body struct{ Step string }
 	if !readJSON(w, r, &body) {
 		return
 	}
 	reply(w, "ok", a.fleet.send(r.PathValue("id"), map[string]string{"action": "tray", "step": body.Step}))
+}
+
+// calibrate gửi một bước hiệu chuẩn. Máy tự đo và tự lưu hệ số vào flash, rồi trả lời qua "reply" và "config".
+func (a *API) calibrate(w http.ResponseWriter, r *http.Request, user User) {
+	id := r.PathValue("id")
+	var command CalibrateCommand
+	if !readJSON(w, r, &command) {
+		return
+	}
+	needsGram := command.Step == "weight" || command.Step == "bottle"
+	if !slices.Contains([]string{"zero", "weight", "tray", "bottle", "pump"}, command.Step) ||
+		command.Color < 0 || command.Color > 2 || needsGram && !(command.Gram >= 100 && command.Gram <= 5000) {
+		http.Error(w, "khối lượng phải từ 100 đến 5000 g", http.StatusBadRequest)
+		return
+	}
+	command.Action = "calibrate"
+	command.CommandID = "w-" + newSecret()[:16]
+	if command.Step == "pump" { // bước này pha thử 30 g một màu, nên cũng có trong lịch sử
+		if err := a.store.addOrder(id, command.CommandID, user.ID); err != nil {
+			reply(w, nil, err)
+			return
+		}
+	}
+	err := a.fleet.send(id, command)
+	if err == nil {
+		a.store.addAudit(user.Name, "hiệu chuẩn máy", id+", bước "+command.Step)
+	}
+	reply(w, command, err)
 }
 
 // ---------- Công thức màu ----------

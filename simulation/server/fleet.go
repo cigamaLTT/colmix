@@ -20,6 +20,15 @@ type MixCommand struct {
 	TotalGram float64 `json:"totalGram"`
 }
 
+// CalibrateCommand là một bước hiệu chuẩn: zero, weight, tray, bottle hoặc pump (xem calibrate() trong sketch.ino).
+type CalibrateCommand struct {
+	CommandID string  `json:"commandId"`
+	Action    string  `json:"action"`
+	Step      string  `json:"step"`
+	Color     int     `json:"color"` // 0, 1, 2 là C, M, Y; dùng cho bottle và pump
+	Gram      float64 `json:"gram"`  // dùng cho weight và bottle
+}
+
 var errOffline = errors.New("máy đang ngoại tuyến")
 
 // Fleet là toàn bộ các máy pha màu: ai được nối vào, nhận tin gì thì làm gì, gửi lệnh cho máy nào.
@@ -129,7 +138,7 @@ func (f *Fleet) receive(id, kind string, payload []byte) {
 		f.hub.send(id, "status", string(payload))
 	case "log":
 		f.hub.send(id, "log", string(payload))
-	case "telemetry", "reply": // chuyển thẳng lên dashboard, không lưu
+	case "telemetry", "reply", "config": // chuyển thẳng lên dashboard, không lưu
 		if json.Valid(payload) {
 			f.hub.send(id, kind, json.RawMessage(payload))
 		}

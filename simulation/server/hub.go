@@ -13,7 +13,7 @@ import (
 type Hub struct {
 	mu      sync.Mutex
 	clients map[*client]bool
-	last    map[string]map[string]Event // mã máy -> status, telemetry mới nhất, cho trang vừa mở
+	last    map[string]map[string]Event // mã máy -> status, telemetry, config mới nhất, cho trang vừa mở
 	logs    map[string][]Event          // 100 dòng gần nhất của mỗi khung nhật ký, mỗi máy
 }
 
@@ -47,7 +47,7 @@ func (c *client) writeLoop() {
 	}
 }
 
-// Event là một tin gửi lên web. Type: status, telemetry, reply, result, log (nhật ký ESP32)
+// Event là một tin gửi lên web. Type: status, telemetry, config, reply, result, log (nhật ký ESP32)
 // hoặc mqtt (tin MQTT).
 type Event struct {
 	Device string `json:"device"`
@@ -81,7 +81,7 @@ func (h *Hub) send(device, kind string, data any) {
 	event := Event{device, kind, data}
 
 	switch kind {
-	case "status", "telemetry":
+	case "status", "telemetry", "config":
 		if h.last[device] == nil {
 			h.last[device] = map[string]Event{}
 		}
