@@ -1,30 +1,27 @@
 # Triển khai COLMIX
 
-Dành cho người đặt server và lắp máy. Cần một máy Linux luôn bật (máy tính cũ hoặc Raspberry Pi là đủ), cùng mạng với các máy pha màu. Không cần Internet sau khi đã biên dịch.
+Dành cho người đặt server và lắp máy. Cần một máy Linux luôn bật có Docker, cùng mạng với các máy pha màu. Không cần Internet sau khi đã tạo image.
 
 Phần server dưới đây đã chạy thử trên một máy tính với máy ảo. Phần lắp ESP32 thật **chưa thử trên board**.
 
 ## 1. Đặt server
 
-```bash
-cd simulation/server && go build -o ~/colmix/colmix .
+Ở thư mục gốc của dự án, tạo file `.env`, thay `192.168.1.10` bằng địa chỉ của máy đặt server. Nên đặt địa chỉ này cố định trên router, vì các máy pha màu ghi nhớ nó.
+
 ```
-
-Tạo `~/colmix/chay.sh`, thay `192.168.1.10` bằng địa chỉ của máy đặt server. Nên đặt địa chỉ này cố định trên router, vì các máy pha màu ghi nhớ nó.
-
-```bash
-#!/usr/bin/env bash
-cd "$(dirname "$0")"
-umask 077                    # database có khóa, chỉ tài khoản này đọc được
-export ADDR=localhost:8080 MQTT_ADDR=:8883 MQTT_HOST=192.168.1.10 TRUST_PROXY=1
-./colmix
+MQTT_HOST=192.168.1.10
+MQTT_NGHE=0.0.0.0:8883
+MAY_AO=0
+TRUST_PROXY=1
+RESTART=unless-stopped
 ```
 
 ```bash
-bash ~/colmix/chay.sh
+docker compose up -d --build server            # chỉ server, không có máy ảo
+docker compose logs server | grep 'admin /'    # mật khẩu lần đầu, đăng nhập xong phải đổi
 ```
 
-Mật khẩu lần đầu của `admin` hiện trên terminal, đăng nhập xong phải đổi. Để yên cửa sổ đó, bấm Ctrl+C là dừng server. Server tắt thì các máy vẫn pha nốt mẻ đang làm và gửi kết quả khi nối lại được.
+Server lỗi hay máy tính khởi động lại thì Docker tự chạy lại server. Dừng hẳn: `docker compose stop server`. Lúc server tắt, các máy vẫn pha nốt mẻ đang làm và gửi kết quả khi nối lại được.
 
 ## 2. Mở web cho các máy khác
 
@@ -53,8 +50,9 @@ Tường lửa chỉ cần mở 443 (web) và 8883 (máy pha màu).
 
 1. Biên dịch và nạp firmware. Mọi máy dùng chung một bản:
    ```bash
-   ./bien-dich-esp32.sh cai     # một lần, khoảng 7 GB
-   ./bien-dich-esp32.sh
+   cd simulation
+   make esp32-cai     # một lần, khoảng 7 GB
+   make esp32
    arduino-cli --config-file .arduino/arduino-cli.yaml upload --fqbn esp32:esp32:esp32 \
      --input-dir .arduino/build -p /dev/ttyUSB0
    ```
@@ -72,45 +70,58 @@ Không vào được Wi-Fi của máy thì cắm USB, mở Serial Monitor (11520
 | Đổi Wi-Fi của máy | Giữ nút **Chọn màu** trong lúc cắm điện, vào lại trang cài đặt, để trống ô mã |
 | Thay board ESP32, mất mã, nghi lộ khóa | Web: Cài đặt máy → **Cấp mã cài đặt mới**, rồi cài lại. Lịch sử vẫn nối tiếp. Board mới phải hiệu chuẩn lại |
 | Bỏ hẳn một máy | Cài đặt máy → **Thu hồi máy** |
-| Quên mật khẩu admin | `cd ~/colmix && ./colmix mat-khau admin` |
-| Đổi địa chỉ server | Sửa `MQTT_HOST`, khởi động lại, rồi cấp mã mới cho từng máy |
+| Quên mật khẩu admin | `docker compose exec server colmix mat-khau admin` |
+| Đổi địa chỉ server | Sửa `MQTT_HOST` trong `.env`, chạy lại `docker compose up -d server`, rồi cấp mã mới cho từng máy |
 | LCD hiện `OFFLINE` | Xem Serial Monitor. Mã lỗi `-2`: không tới được server hoặc chứng chỉ không đúng. `5`: sai khóa hoặc máy đã bị thu hồi |
 
 ## 5. Sao lưu và khôi phục
 
-Server tự sao lưu mỗi ngày vào `sao-luu/colmix-<ngày>.db` cạnh database, giữ 14 bản. Hỏng ổ cứng thì mất cả hai, nên hãy chép thư mục này sang máy khác, ví dụ bằng `rsync`.
+Database nằm trong volume `colmix_du-lieu`. Server tự sao lưu mỗi ngày vào thư mục `sao-luu` trong đó, giữ 14 bản. Hỏng ổ cứng thì mất cả hai, nên hãy chép ra rồi cất ở máy khác:
+
+```bash
+docker compose cp server:/du-lieu/sao-luu .
+```
+
+`docker compose down` giữ nguyên dữ liệu. **`docker compose down -v` thì xóa hết, cả bản sao lưu.**
 
 Bản sao lưu chứa mã băm mật khẩu và khóa của nơi cấp chứng chỉ. Giữ kín như giữ mật khẩu, và không commit lên git.
 
-Khôi phục: bấm Ctrl+C để dừng server, rồi
+Khôi phục, giữ bản hỏng lại trong thư mục `hong`:
 
 ```bash
-cd ~/colmix
-mkdir hong && mv colmix.db* hong/                # giữ bản hỏng lại, đừng xóa vội
-cp sao-luu/colmix-2026-12-25.db colmix.db
-bash chay.sh
+docker compose stop server
+docker compose run --rm server sh -c \
+  'mkdir hong && mv colmix.db* hong/ && cp sao-luu/colmix-2026-12-25.db colmix.db'
+docker compose up -d server
 ```
 
 Các máy tự nối lại. Những mẻ server đã nhận sau lần sao lưu đó sẽ mất. Mẻ còn trong flash của máy thì được gửi lên lại.
 
 ## 6. Nâng cấp
 
-Dừng server, thay file `colmix`, bật lại. Database tự nâng cấp, và bản cũ được chép ra `colmix.db.truoc-ban-<số>`. Muốn quay về bản cũ thì dùng lại file đó cùng file `colmix` cũ.
+```bash
+git pull && docker compose up -d --build server
+```
 
-Chuyển từ bản một máy: đặt biến `OLD_DB` là đường dẫn tới `gouache-cmy.db`. Lần chạy đầu, server chép công thức và lịch sử sang `colmix.db`, file cũ giữ nguyên.
+Database tự nâng cấp, và bản cũ được chép ra `colmix.db.truoc-ban-<số>` cạnh nó. Muốn quay về bản cũ thì khôi phục file đó như trên và dùng lại code cũ.
+
+Chuyển từ bản một máy, trước lần chạy đầu:
+
+```bash
+docker compose run --rm -T server sh -c 'cat > gouache-cmy.db' < gouache-cmy.db
+```
+
+Lần chạy đầu, server chép công thức và lịch sử sang `colmix.db`, file cũ giữ nguyên.
 
 ## 7. Biến môi trường
 
+Đặt trong `.env` cạnh `compose.yaml`:
+
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `ADDR` | `localhost:8080` | Địa chỉ web |
-| `MQTT_ADDR` | `localhost:8883` | Địa chỉ nghe của broker. `:8883` để máy khác trong mạng nối vào |
-| `MQTT_HOST` | `127.0.0.1` | Địa chỉ ghi trong mã cài đặt và trong chứng chỉ |
-| `MQTT_PORT` | theo `MQTT_ADDR` | Cổng ghi trong mã cài đặt, khi router hay đường hầm đổi cổng |
-| `DB` | `colmix.db` | File database |
-| `OLD_DB` | `gouache-cmy.db` | Database của bản một máy, chỉ đọc khi chưa có `DB` |
-| `BACKUP_DIR` | `sao-luu` cạnh `DB` | Nơi để bản sao lưu |
-| `ADMIN_PASSWORD` | ngẫu nhiên | Mật khẩu admin lúc tạo lần đầu, vẫn phải đổi |
+| `MQTT_HOST` | `server` | Địa chỉ ghi trong mã cài đặt và trong chứng chỉ. Máy thật thì phải là địa chỉ trong mạng nội bộ hoặc tên miền |
+| `MQTT_NGHE` | `127.0.0.1:8883` | Nơi mở cổng cho máy pha màu. `0.0.0.0:8883` để máy khác trong mạng nối vào |
+| `WEB_NGHE` | `127.0.0.1:8080` | Nơi mở cổng web |
+| `MAY_AO` | `3` | Số máy ảo thêm sẵn, chỉ để mô phỏng |
 | `TRUST_PROXY` | tắt | `1` khi có Caddy phía trước |
-
-`simulation/may-ao/chay.sh` đặt sẵn các biến này để chạy thử, với cổng 8090 và 18884.
+| `RESTART` | `on-failure` | `unless-stopped` để tự chạy lại cả khi máy tính khởi động lại |
