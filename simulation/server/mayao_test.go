@@ -34,7 +34,7 @@ func newVirtualDevice(t *testing.T, f *Fleet, name string) *virtualDevice {
 	if testing.Short() {
 		t.Skip("bỏ qua máy ảo khi chạy -short")
 	}
-	buildOnce.Do(func() { buildError = exec.Command("../may-ao/bien-dich.sh").Run() })
+	buildOnce.Do(func() { buildError = exec.Command("make", "-C", "..", "may-ao").Run() })
 	if buildError != nil {
 		t.Fatal("không biên dịch được máy ảo: ", buildError)
 	}
