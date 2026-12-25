@@ -21,16 +21,16 @@ type MixCommand struct {
 	TotalGram float64 `json:"totalGram"`
 }
 
-// Device đại diện cho con ESP32 ở đầu bên kia broker.
-type Device struct {
+// Link đại diện cho con ESP32 ở đầu bên kia broker.
+type Link struct {
 	client mqtt.Client
 	topic  string
 	store  *Store
 	hub    *Hub
 }
 
-func connectDevice(topic string, store *Store, hub *Hub) *Device {
-	d := &Device{topic: topic, store: store, hub: hub}
+func connectDevice(topic string, store *Store, hub *Hub) *Link {
+	d := &Link{topic: topic, store: store, hub: hub}
 
 	options := mqtt.NewClientOptions()
 	options.AddBroker(env("MQTT_URL", "tcp://broker.hivemq.com:1883"))
@@ -54,52 +54,53 @@ func connectDevice(topic string, store *Store, hub *Hub) *Device {
 	return d
 }
 
-func (d *Device) connected() bool {
+func (d *Link) connected() bool {
 	return d.client.IsConnectionOpen()
 }
 
 // send gửi một lệnh xuống ESP32 với QoS 1.
-func (d *Device) send(command any) {
+func (d *Link) send(command any) {
 	data, _ := json.Marshal(command)
 	d.client.Publish(d.topic+"/cmd", 1, false, data)
 	d.showLine("server → ESP32", d.topic+"/cmd", data)
 }
 
 // show cho tin hiện lên khung MQTT của dashboard rồi mới xử lý.
-func (d *Device) show(next mqtt.MessageHandler) mqtt.MessageHandler {
+func (d *Link) show(next mqtt.MessageHandler) mqtt.MessageHandler {
 	return func(client mqtt.Client, message mqtt.Message) {
 		d.showLine("ESP32 → server", message.Topic(), message.Payload())
 		next(client, message)
 	}
 }
 
-func (d *Device) showLine(way, topic string, payload []byte) {
+func (d *Link) showLine(way, topic string, payload []byte) {
 	d.hub.send("mqtt", map[string]string{
 		"time": time.Now().Format("15:04:05.000"), "way": way, "topic": topic, "text": string(payload),
 	})
 }
 
 // Một dòng nhật ký ESP32 in ra.
-func (d *Device) onLog(_ mqtt.Client, message mqtt.Message) {
+func (d *Link) onLog(_ mqtt.Client, message mqtt.Message) {
 	d.hub.send("log", string(message.Payload()))
 }
 
 // ESP32 báo online / offline.
-func (d *Device) onStatus(_ mqtt.Client, message mqtt.Message) {
+func (d *Link) onStatus(_ mqtt.Client, message mqtt.Message) {
 	d.hub.send("status", string(message.Payload()))
 }
 
 // Trạng thái đang chạy: chuyển thẳng lên dashboard, không lưu.
-func (d *Device) onTelemetry(_ mqtt.Client, message mqtt.Message) {
+func (d *Link) onTelemetry(_ mqtt.Client, message mqtt.Message) {
 	d.hub.send("telemetry", json.RawMessage(message.Payload()))
 }
 
 // Kết quả một mẻ: lưu database rồi xác nhận để ESP32 xóa khỏi flash.
-func (d *Device) onResult(_ mqtt.Client, message mqtt.Message) {
+func (d *Link) onResult(_ mqtt.Client, message mqtt.Message) {
 	var result Result
 	if json.Unmarshal(message.Payload(), &result) != nil {
 		return
 	}
+	result.Device = "may-01"
 	if err := d.store.saveResult(result); err != nil {
 		log.Print("không lưu được mẻ: ", err)
 		return // không xác nhận, ESP32 sẽ gửi lại

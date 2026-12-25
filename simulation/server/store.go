@@ -2,46 +2,15 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
+	"log"
+	"os"
 	"time"
 
 	_ "modernc.org/sqlite"
 )
 
-const createTables = `
-CREATE TABLE IF NOT EXISTS recipes (
-	id   INTEGER PRIMARY KEY,
-	name TEXT NOT NULL UNIQUE,
-	c    REAL NOT NULL,
-	m    REAL NOT NULL,
-	y    REAL NOT NULL
-);
-CREATE TABLE IF NOT EXISTS batches (
-	command_id  TEXT PRIMARY KEY,
-	label       TEXT NOT NULL,
-	state       TEXT NOT NULL,
-	error       TEXT NOT NULL,
-	target_c REAL, target_m REAL, target_y REAL,
-	gram_c   REAL, gram_m   REAL, gram_y   REAL,
-	finished_at TEXT NOT NULL
-);`
-
-// Chỉ thêm công thức mẫu khi bảng còn trống.
-const addSampleRecipes = `
-INSERT INTO recipes (name, c, m, y)
-SELECT * FROM (VALUES
-	('Đỏ', 0, 75, 25),
-	('Cam', 0, 30, 70),
-	('Vàng nghệ', 0, 10, 90),
-	('Xanh cốm', 20, 0, 80),
-	('Xanh lá', 60, 0, 40),
-	('Lục lam', 85, 0, 15),
-	('Chàm', 85, 15, 0),
-	('Tím', 60, 40, 0),
-	('Mận', 25, 75, 0),
-	('Nâu', 40, 35, 25),
-	('Rêu', 40, 8, 52),
-	('Xám', 64, 24, 12))
-WHERE NOT EXISTS (SELECT 1 FROM recipes);`
+const timeFormat = "2006-01-02 15:04:05"
 
 type Recipe struct {
 	ID   int64   `json:"id"`
@@ -53,6 +22,7 @@ type Recipe struct {
 
 // Result là kết quả một mẻ. Mảng 3 số luôn theo thứ tự C, M, Y.
 type Result struct {
+	Device     string     `json:"device"` // mã máy, lấy từ topic chứ không tin nội dung tin
 	CommandID  string     `json:"commandId"`
 	Label      string     `json:"label"`
 	State      string     `json:"state"`
@@ -67,16 +37,44 @@ type Store struct {
 	db *sql.DB
 }
 
-func openStore(path string) (*Store, error) {
-	db, err := sql.Open("sqlite", path)
+// openStore mở database ở path. Chưa có file đó mà có database của bản một máy (old)
+// thì chép sang rồi nâng cấp bản chép, file cũ giữ nguyên.
+func openStore(path, old string) (*Store, error) {
+	if _, err := os.Stat(path); os.IsNotExist(err) && old != "" {
+		if _, err := os.Stat(old); err == nil {
+			if err := copyDatabase(old, path); err != nil {
+				return nil, fmt.Errorf("không chép được %s: %w", old, err)
+			}
+			log.Printf("đã chép dữ liệu cũ từ %s", old)
+		}
+	}
+	// WAL: đọc không phải chờ ghi. busy_timeout: file đang bận thì chờ, không báo lỗi ngay.
+	db, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
 	if err != nil {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1) // SQLite chỉ cho một nơi ghi mỗi lúc
-	if _, err := db.Exec(createTables + addSampleRecipes); err != nil {
+	if err := migrate(db, path); err != nil {
+		db.Close()
 		return nil, err
 	}
 	return &Store{db}, nil
+}
+
+// copyDatabase chép một database, kể cả khi chương trình khác đang mở nó.
+func copyDatabase(from, to string) error {
+	db, err := sql.Open("sqlite", "file:"+from+"?mode=ro")
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	_, err = db.Exec(`VACUUM INTO ?`, to)
+	return err
+}
+
+// now là giờ hiện tại theo dạng chữ dùng trong database. Xếp theo chữ cũng đúng thứ tự thời gian.
+func now() string {
+	return time.Now().Format(timeFormat)
 }
 
 func (s *Store) recipes() ([]Recipe, error) {
@@ -111,11 +109,12 @@ func (s *Store) deleteRecipe(id string) error {
 	return err
 }
 
-func (s *Store) batches() ([]Result, error) {
+// batches trả 50 mẻ gần nhất của một máy.
+func (s *Store) batches(device string) ([]Result, error) {
 	rows, err := s.db.Query(`
-		SELECT command_id, label, state, error,
+		SELECT device_id, command_id, label, state, error,
 		       target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at
-		FROM batches ORDER BY finished_at DESC LIMIT 50`)
+		FROM batches WHERE device_id = ? ORDER BY finished_at DESC LIMIT 50`, device)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +123,7 @@ func (s *Store) batches() ([]Result, error) {
 	list := []Result{}
 	for rows.Next() {
 		var r Result
-		err := rows.Scan(&r.CommandID, &r.Label, &r.State, &r.Error,
+		err := rows.Scan(&r.Device, &r.CommandID, &r.Label, &r.State, &r.Error,
 			&r.Target[0], &r.Target[1], &r.Target[2],
 			&r.Gram[0], &r.Gram[1], &r.Gram[2], &r.FinishedAt)
 		if err != nil {
@@ -132,7 +131,7 @@ func (s *Store) batches() ([]Result, error) {
 		}
 		list = append(list, r)
 	}
-	return list, nil
+	return list, rows.Err()
 }
 
 // saveResult lưu một mẻ. ESP32 có thể gửi lại cùng một mẻ, nên trùng mã thì bỏ qua.
@@ -142,13 +141,14 @@ func (s *Store) saveResult(r Result) error {
 		ended = time.Now()
 	}
 	_, err := s.db.Exec(`
-		INSERT OR IGNORE INTO batches
-			(command_id, label, state, error,
+		INSERT INTO batches
+			(device_id, command_id, label, state, error,
 			 target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		r.CommandID, r.Label, r.State, r.Error,
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (device_id, command_id) DO NOTHING`,
+		r.Device, r.CommandID, r.Label, r.State, r.Error,
 		r.Target[0], r.Target[1], r.Target[2],
 		r.Gram[0], r.Gram[1], r.Gram[2],
-		ended.Format("2006-01-02 15:04:05"))
+		ended.Format(timeFormat))
 	return err
 }

@@ -1,0 +1,94 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// Device là một máy pha màu. Mã máy (may-01, may-02...) cũng là tên tài khoản MQTT của nó.
+type Device struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	CreatedAt string `json:"createdAt"`
+	RevokedAt string `json:"revokedAt"` // rỗng là đang được dùng
+	keyHash   string
+}
+
+var errNoDevice = errors.New("không có máy này")
+
+// hashSecret băm khóa của máy trước khi lưu, để lộ database cũng không lộ khóa.
+// Khóa là 32 ký tự ngẫu nhiên nên SHA-256 là đủ; mật khẩu do người đặt thì phải dùng bcrypt.
+func hashSecret(secret string) string {
+	sum := sha256.Sum256([]byte(secret))
+	return hex.EncodeToString(sum[:])
+}
+
+func newSecret() string {
+	bytes := make([]byte, 16)
+	rand.Read(bytes)
+	return hex.EncodeToString(bytes)
+}
+
+func (s *Store) devices() ([]Device, error) {
+	rows, err := s.db.Query(`SELECT id, name, key_hash, created_at, coalesce(revoked_at, '') FROM devices ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []Device{}
+	for rows.Next() {
+		var d Device
+		if err := rows.Scan(&d.ID, &d.Name, &d.keyHash, &d.CreatedAt, &d.RevokedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, d)
+	}
+	return list, rows.Err()
+}
+
+// addDevice tạo máy mới, trả về mã và khóa. Máy bị thu hồi vẫn còn dòng trong bảng, nên mã không bị dùng lại.
+func (s *Store) addDevice(name string) (id, key string, err error) {
+	if name = strings.TrimSpace(name); name == "" {
+		return "", "", errors.New("chưa đặt tên máy")
+	}
+	key = newSecret()
+	err = s.db.QueryRow(`
+		INSERT INTO devices (id, name, key_hash, created_at)
+		SELECT printf('may-%02d', coalesce(max(CAST(substr(id, 5) AS INTEGER)), 0) + 1), ?, ?, ? FROM devices
+		RETURNING id`, name, hashSecret(key), now()).Scan(&id)
+	return id, key, err
+}
+
+// newDeviceKey cấp khóa mới: khóa cũ hết dùng được, máy đang bị thu hồi thì dùng lại được.
+func (s *Store) newDeviceKey(id string) (key string, err error) {
+	key = newSecret()
+	return key, changed(s.db.Exec(`UPDATE devices SET key_hash = ?, revoked_at = NULL WHERE id = ?`, hashSecret(key), id))
+}
+
+func (s *Store) renameDevice(id, name string) error {
+	if name = strings.TrimSpace(name); name == "" {
+		return errors.New("chưa đặt tên máy")
+	}
+	return changed(s.db.Exec(`UPDATE devices SET name = ? WHERE id = ?`, name, id))
+}
+
+func (s *Store) revokeDevice(id string) error {
+	return changed(s.db.Exec(`UPDATE devices SET key_hash = '', revoked_at = ? WHERE id = ?`, now(), id))
+}
+
+// changed báo lỗi nếu câu lệnh không sửa dòng nào.
+func changed(result sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	if count, _ := result.RowsAffected(); count == 0 {
+		return fmt.Errorf("%w", errNoDevice)
+	}
+	return nil
+}
