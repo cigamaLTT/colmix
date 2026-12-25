@@ -110,6 +110,18 @@ var migrations = []string{
 		PRIMARY KEY (device_id, command_id)
 	);
 	ALTER TABLE recipes ADD COLUMN created_by INTEGER REFERENCES users (id);`,
+
+	// 4. Cảnh báo. ended_at NULL là chuyện còn đang xảy ra; mỗi máy chỉ có một dòng như vậy cho mỗi loại.
+	`CREATE TABLE alerts (
+		id         INTEGER PRIMARY KEY,
+		device_id  TEXT NOT NULL REFERENCES devices (id),
+		kind       TEXT NOT NULL,
+		detail     TEXT NOT NULL,
+		started_at TEXT NOT NULL,
+		ended_at   TEXT
+	);
+	CREATE UNIQUE INDEX alerts_open ON alerts (device_id, kind) WHERE ended_at IS NULL;
+	ALTER TABLE devices ADD COLUMN last_seen INTEGER NOT NULL DEFAULT 0; -- giờ Unix, 0 là chưa nối lần nào`,
 }
 
 // migrate đưa database lên bản mới nhất. Mỗi bước là một transaction: lỗi giữa chừng thì
@@ -144,7 +156,7 @@ func migrate(db *sql.DB, path string) error {
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(migrations[version] + fmt.Sprintf(`PRAGMA user_version = %d;`, version+1)); err != nil {
+		if _, err := tx.Exec(migrations[version] + fmt.Sprintf("\nPRAGMA user_version = %d;", version+1)); err != nil {
 			tx.Rollback()
 			return fmt.Errorf("nâng cấp database lên bản %d: %w", version+1, err)
 		}

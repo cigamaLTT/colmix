@@ -47,7 +47,7 @@ func (c *client) writeLoop() {
 	}
 }
 
-// Event là một tin gửi lên web. Type: status, telemetry, config, reply, result, log (nhật ký ESP32)
+// Event là một tin gửi lên web. Type: status, telemetry, config, reply, result, alert, log (nhật ký ESP32)
 // hoặc mqtt (tin MQTT).
 type Event struct {
 	Device string `json:"device"`

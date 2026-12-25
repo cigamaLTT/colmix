@@ -171,12 +171,12 @@ func (s *Store) addOrder(device, commandID string, user int64) error {
 }
 
 // saveResult lưu một mẻ. ESP32 có thể gửi lại cùng một mẻ, nên trùng mã thì bỏ qua.
-func (s *Store) saveResult(r Result) error {
+func (s *Store) saveResult(r Result) (isNew bool, err error) {
 	ended := time.Unix(r.EndedAt, 0)
 	if ended.Year() < 2024 { // ESP32 chưa lấy được giờ từ Internet
 		ended = time.Now()
 	}
-	_, err := s.db.Exec(`
+	done, err := s.db.Exec(`
 		INSERT INTO batches
 			(device_id, command_id, label, state, error,
 			 target_c, target_m, target_y, gram_c, gram_m, gram_y, finished_at)
@@ -186,5 +186,9 @@ func (s *Store) saveResult(r Result) error {
 		r.Target[0], r.Target[1], r.Target[2],
 		r.Gram[0], r.Gram[1], r.Gram[2],
 		ended.Format(timeFormat))
-	return err
+	if err != nil {
+		return false, err
+	}
+	count, _ := done.RowsAffected()
+	return count == 1, nil
 }

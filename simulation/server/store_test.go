@@ -88,7 +88,7 @@ func TestMaMeTrungGiuaHaiMay(t *testing.T) {
 	a, _, _ := store.addDevice("A")
 	b, _, _ := store.addDevice("B")
 	for _, id := range []string{a, b, a} { // máy A gửi lại lần nữa
-		if err := store.saveResult(Result{Device: id, CommandID: "l-1", Label: id, State: "DONE"}); err != nil {
+		if _, err := store.saveResult(Result{Device: id, CommandID: "l-1", Label: id, State: "DONE"}); err != nil {
 			t.Fatal(err)
 		}
 	}

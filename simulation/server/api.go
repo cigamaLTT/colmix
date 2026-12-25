@@ -51,6 +51,10 @@ func newAPI(store *Store, hub *Hub, fleet *Fleet) http.Handler {
 	mux.HandleFunc("GET /api/batches", a.signedIn(a.listBatches))
 	mux.HandleFunc("GET /api/batches.csv", a.signedIn(a.exportBatches))
 
+	// Cảnh báo của các máy mình được dùng
+	mux.HandleFunc("GET /api/alerts", a.signedIn(a.listAlerts))
+	mux.HandleFunc("POST /api/devices/{id}/seen", a.deviceUser(a.seenBatch))
+
 	// Công thức màu, dùng chung
 	mux.HandleFunc("GET /api/recipes", a.signedIn(a.listRecipes))
 	mux.HandleFunc("POST /api/recipes", a.signedIn(a.addRecipe))
@@ -249,6 +253,20 @@ func (a *API) calibrate(w http.ResponseWriter, r *http.Request, user User) {
 		a.store.addAudit(user.Name, "hiệu chuẩn máy", id+", bước "+command.Step)
 	}
 	reply(w, command, err)
+}
+
+// ---------- Cảnh báo ----------
+
+func (a *API) listAlerts(w http.ResponseWriter, r *http.Request, user User) {
+	list, err := a.store.alerts(user)
+	reply(w, list, err)
+}
+
+// seenBatch: đã xem mẻ lỗi của máy này. Các cảnh báo khác tự hết khi hết chuyện.
+func (a *API) seenBatch(w http.ResponseWriter, r *http.Request, _ User) {
+	id := r.PathValue("id")
+	a.fleet.endAlert(id, alertBatch)
+	reply(w, "ok", nil)
 }
 
 // ---------- Công thức màu ----------
