@@ -48,6 +48,9 @@ const int SLOW_SPEED = 100;
 const float SLOW_WHEN_LEFT = 8;     // còn 8 gam thì bơm chậm
 const float STOP_EARLY = 1.2;       // ngắt sớm 1,2 gam
 
+const float MIN_BATCH_GRAM = 30;     // nhỏ hơn thì sai số 0,2 gam là đáng kể
+const float MAX_BATCH_GRAM = 300;    // khay chứa vừa
+
 const uint32_t NO_FLOW_MS = 3000;   // bơm 3 giây mà cân không tăng -> báo lỗi
 const uint32_t SETTLE_MS = 2000;    // chờ cân đứng yên
 const uint32_t STIR_MS = 15000;
@@ -96,6 +99,7 @@ volatile int level[3] = {0, 0, 0};     // mức màu còn lại, %
 int pumpSpeed[3] = {0, 0, 0};
 
 QueueHandle_t commandQueue;  // chuyển lệnh sang controlTask
+SemaphoreHandle_t jobLock;   // giữ khi xem và đặt "busy"
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);
 LiquidCrystal_I2C lcd(0x27, 20, 4);
@@ -443,7 +447,6 @@ void controlTask(void *) {
     logLine("Nhận lệnh pha %s: xanh lơ %.1f, hồng %.1f, vàng %.1f g", job.name, job.target[0], job.target[1], job.target[2]);
     for (int i = 0; i < 3; i++) pumped[i] = 0;
     errorText = "";
-    stopRequested = false;
     emptyWeight = weight;
     saveJobStart();
 
@@ -461,14 +464,28 @@ void controlTask(void *) {
 }
 
 // Gửi lệnh cho controlTask. Trả về lý do từ chối, hoặc chuỗi rỗng nếu nhận.
-// Đang pha thì từ chối, nên bấm hai lần chỉ pha một mẻ.
+// Web kiểm tra rồi, server kiểm tra rồi, ở đây vẫn kiểm tra lại: máy là nơi cuối cùng trước khi bơm.
 const char *startJob(const Command &command) {
-  if (busy) return "Dang pha me khac";
+  float total = 0;
+  for (float gram : command.target) {
+    if (!(gram >= 0)) return "Cong thuc sai";
+    total += gram;
+  }
+  if (total < MIN_BATCH_GRAM - 0.5 || total > MAX_BATCH_GRAM + 0.5) return "Co me 30-300 g";
   if (trayMissing()) return "Chua dat khay";
   if (trayDirty()) return "Khay con mau";
-  busy = true;
-  xQueueSend(commandQueue, &command, 0);
-  return "";
+
+  // Xem "busy" và đặt "busy" trong cùng một khóa. Nếu không, nút trên máy (loop) và lệnh từ web
+  // (mqttTask) đến cùng lúc có thể cùng thấy máy rảnh.
+  xSemaphoreTake(jobLock, portMAX_DELAY);
+  bool accepted = !busy;
+  if (accepted) {
+    busy = true;
+    stopRequested = false;  // xóa ở đây chứ không phải lúc controlTask bắt đầu: lệnh Dừng tới ngay sau vẫn còn
+    xQueueSend(commandQueue, &command, 0);
+  }
+  xSemaphoreGive(jobLock);
+  return accepted ? "" : "Dang pha me khac";
 }
 
 // ==================== 6. MQTT ====================
@@ -495,14 +512,18 @@ void handleMix(JsonDocument &doc) {
   Command command = {};
   strlcpy(command.id, doc["commandId"] | "", sizeof(command.id));
   strlcpy(command.name, doc["label"] | "", sizeof(command.name));
-  if (strcmp(command.id, job.id) == 0) return;  // MQTT QoS 1 có thể gửi trùng
+  static char lastId[24] = "";
+  if (strcmp(command.id, lastId) == 0) return;  // MQTT QoS 1 có thể gửi trùng
 
   float total = doc["totalGram"];
   float c = doc["c"], m = doc["m"], y = doc["y"];  // phần trăm
+  if (!(fabs(c + m + y - 100) <= 0.5)) return replyTo(command.id, "Cong thuc sai");
   command.target[0] = total * c / 100;
   command.target[1] = total * m / 100;
   command.target[2] = total * y / 100;
-  replyTo(command.id, startJob(command));
+  const char *error = startJob(command);
+  if (error[0] == '\0') strlcpy(lastId, command.id, sizeof(lastId));
+  replyTo(command.id, error);
 }
 
 // Server báo đã lưu kết quả vào database, xóa khỏi flash được rồi.
@@ -724,6 +745,7 @@ void setup() {
   loadResults();
   resultLock = xSemaphoreCreateMutex();
   logLock = xSemaphoreCreateMutex();
+  jobLock = xSemaphoreCreateMutex();
   commandQueue = xQueueCreate(1, sizeof(Command));
 
   // Tham số: hàm, tên, bộ nhớ, -, độ ưu tiên, -, lõi CPU

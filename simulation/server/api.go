@@ -143,6 +143,14 @@ func (a *API) mix(w http.ResponseWriter, r *http.Request, user User) {
 	if !readJSON(w, r, &command) {
 		return
 	}
+	if !(command.TotalGram >= 30 && command.TotalGram <= 300) {
+		http.Error(w, "cỡ mẻ phải từ 30 đến 300 g", http.StatusBadRequest)
+		return
+	}
+	if !validRatio(command.C, command.M, command.Y) || len(command.Label) > 16 {
+		http.Error(w, "ba tỉ lệ phải từ 0 đến 100 và cộng lại bằng 100, tên màu tối đa 16 ký tự không dấu", http.StatusBadRequest)
+		return
+	}
 	command.Action = "mix"
 	command.CommandID = "w-" + newSecret()[:16] // ngẫu nhiên, nên hai máy không trùng mã mẻ
 	if err := a.store.addOrder(id, command.CommandID, user.ID); err != nil {

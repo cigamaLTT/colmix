@@ -334,3 +334,25 @@ func TestLichSuGhiAiPha(t *testing.T) {
 		t.Errorf("người pha: %q", users)
 	}
 }
+
+func TestServerChanLenhPhaSai(t *testing.T) {
+	s := testSite(t)
+	d := newFakeDevice(t, s.fleet, "A")
+	lan := s.user("lan", "operator", d.id)
+	eventually(t, "máy sẵn sàng", func() bool { return s.fleet.broker.connected(d.id) })
+	for _, body := range []string{
+		`{"c":100,"m":0,"y":0,"totalGram":29}`, `{"c":100,"m":0,"y":0,"totalGram":301}`, `{"c":100,"m":0,"y":0,"totalGram":-50}`,
+		`{"c":100,"m":0,"y":0}`, `{"totalGram":100}`, `{"c":50,"m":0,"y":0,"totalGram":100}`,
+		`{"c":150,"m":-50,"y":0,"totalGram":100}`, `{"c":60,"m":60,"y":0,"totalGram":100}`,
+		`{"c":100,"m":0,"y":0,"totalGram":100,"label":"tên dài hơn mười sáu"}`, `không phải JSON`,
+	} {
+		lan.want(400, "POST", "/api/devices/"+d.id+"/mix", body)
+	}
+	for _, total := range []string{"30", "300"} {
+		lan.want(200, "POST", "/api/devices/"+d.id+"/mix", `{"c":33,"m":33,"y":34,"totalGram":`+total+`}`)
+		d.next()
+	}
+	if len(d.commands) != 0 {
+		t.Error("lệnh sai vẫn tới máy")
+	}
+}
