@@ -24,6 +24,7 @@
 #include <ArduinoJson.h>
 #include <LiquidCrystal_I2C.h>
 #include <Preferences.h>
+#include "kieu.h"
 
 // ==================== 1. CẤU HÌNH ====================
 
@@ -68,13 +69,6 @@ const int CPU_BUSY_MHZ = 240;
 const int CPU_IDLE_MHZ = 80;           // mức thấp nhất mà Wi-Fi vẫn chạy
 
 // ==================== 2. DỮ LIỆU DÙNG CHUNG ====================
-
-// Lệnh pha một mẻ, đến từ web hoặc từ nút bấm
-struct Command {
-  char id[24];
-  char name[17];
-  float target[3];  // số gam cần bơm
-};
 
 const Command PRESETS[] = {
   {"", "Do", {0, 112.5, 37.5}},
@@ -134,15 +128,6 @@ void logLine(const char *format, ...) {
 
 // ==================== 3. CÀI ĐẶT VÀ KẾT QUẢ TRONG FLASH ====================
 
-// Cài đặt riêng của từng máy, nhập một lần. Nhờ vậy mọi máy dùng chung một bản firmware.
-struct Setup {
-  char wifiName[33];
-  char wifiPass[65];
-  char host[64];  // địa chỉ server
-  int port;
-  char id[16];    // mã máy, ví dụ may-01, cũng là tên tài khoản MQTT
-  char key[40];   // khóa của máy, là mật khẩu MQTT
-};
 Setup config = {};
 
 bool hasSetup() { return config.id[0] != '\0'; }
@@ -183,16 +168,6 @@ String topicOf(const char *kind) {
 
 // Mỗi mẻ được lưu lại cho đến khi server xác nhận đã nhận,
 // nên mất mạng hay mất điện cũng không mất lịch sử.
-
-struct Result {
-  char id[24];
-  char name[17];
-  char state[12];
-  char error[20];
-  float pumped[3];
-  float target[3];
-  uint32_t endedAt;  // giờ Unix lấy từ Internet
-};
 
 const int MAX_RESULTS = 20;
 Result results[MAX_RESULTS];  // cũ nhất ở vị trí 0
