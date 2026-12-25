@@ -43,8 +43,10 @@ func serveWeb(mux *http.ServeMux) {
 	).Replace(string(files["index.html"]))
 	mux.HandleFunc("GET /{$}", sendFile("index.html", []byte(page), "no-cache"))
 
-	// Trang danh sách máy, tạm dùng đến khi có giao diện React
-	mux.HandleFunc("GET /may.html", sendFile("may.html", files["may.html"], "no-cache"))
+	// Trang danh sách máy và trang đăng nhập, tạm dùng đến khi có giao diện React
+	for _, name := range []string{"may.html", "dang-nhap.html"} {
+		mux.HandleFunc("GET /"+name, sendFile(name, files[name], "no-cache"))
+	}
 
 	for name, data := range files {
 		mux.HandleFunc("GET "+folder+name, sendFile(name, data, "private, max-age=31536000, immutable"))

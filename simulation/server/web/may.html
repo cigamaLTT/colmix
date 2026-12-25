@@ -16,6 +16,7 @@
   </head>
   <body>
     <h1>COLMIX: các máy</h1>
+    <a href="/dang-nhap.html">Tài khoản</a>
     <ul id="list"></ul>
     <form id="add"><input id="name" placeholder="Tên máy mới" aria-label="Tên máy mới" required /> <button>Thêm máy</button></form>
     <div id="setup" hidden>
@@ -29,6 +30,7 @@
       async function api(method, path, body) {
         const response = await fetch('/api/' + path, { method, body: body && JSON.stringify(body) });
         $('error').textContent = response.ok ? '' : await response.text();
+        if (response.status === 401 || response.status === 403) location.replace('/dang-nhap.html');
         if (!response.ok) throw new Error('lỗi');
         return response.json();
       }
@@ -53,7 +55,9 @@
             link.textContent = `${d.name} (${d.id})`;
             const state = document.createElement('span');
             state.textContent = d.revokedAt ? 'Đã thu hồi' : online[d.id] === 'online' ? 'Trực tuyến' : 'Ngoại tuyến';
-            row.append(link, state, button('Cấp khóa mới', async () => showSetup(await api('POST', `devices/${d.id}/key`))));
+            row.append(link, state);
+            if (!admin) return row;
+            row.append(button('Cấp khóa mới', async () => showSetup(await api('POST', `devices/${d.id}/key`))));
             if (!d.revokedAt) {
               row.append(button('Thu hồi', async () => {
                 if (!confirm(`Thu hồi ${d.name}? Máy sẽ bị ngắt ngay.`)) return;
@@ -80,8 +84,13 @@
         };
         socket.onclose = () => setTimeout(connect, 2000);
       }
-      load();
-      connect();
+      let admin = false;
+      api('GET', 'me').then((me) => {
+        admin = me.role === 'admin';
+        $('add').hidden = !admin;
+        load();
+        connect();
+      });
     </script>
   </body>
 </html>
