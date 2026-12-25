@@ -1,0 +1,47 @@
+KẾT QUẢ CHUẨN BỊ KIỂM TRA ESP32 — 2026-12-03
+
+Tất cả môi trường cài mới, mã nguồn, build và log nằm trong workspace này.
+Dùng Python 3 và Arduino CLI có sẵn trên máy, không cài gói toàn hệ thống.
+
+Đã cài:
+- .venv: esptool 5.7.0, pyserial 3.5 và phụ thuộc; requirements-lock.txt ghi phiên bản.
+- .arduino/data: Arduino ESP32 core 4.0.0, SDK và toolchain.
+- arduino-cli.yaml: trỏ các thư mục Arduino về workspace.
+
+Dung lượng thực tế (làm tròn, lớn hơn dự trù ban đầu):
+- Arduino đã cài: khoảng 7,2 GiB.
+- Gói tải Arduino được giữ trong cache: khoảng 2,1 GiB.
+- Môi trường Python: khoảng 60 MiB; cache pip: khoảng 12 MiB.
+- Tổng workspace sau build: xem logs/disk-usage.txt.
+
+Đã xác minh:
+- CH340, cổng /dev/ttyUSB0.
+- esptool --no-stub flash-id đọc được ESP32-D0WDQ6 revision v0.0,
+  tinh thể 40 MHz, flash 4 MB, manufacturer c4/device 6016.
+- Đây là thông tin công cụ trả về; chưa xác minh toàn bộ tính năng vật lý.
+- tests/smoke biên dịch thành công với FQBN esp32:esp32:esp32.
+  Firmware 946217 bytes, biến toàn cục 48648 bytes.
+
+Bất thường còn cần chẩn đoán:
+- MAC được báo 00:00:00:00:00:00.
+- Stub flasher không chạy được (no response).
+- Đọc flash tại 115200 có tiến triển nhưng đã dừng vì chậm;
+  thử 921600 thất bại khi đổi baud. backups hiện không có bản sao hợp lệ.
+- Log serial tại 115200 nhận byte nhưng không giải mã được thành boot log rõ ràng.
+- Chưa đủ bằng chứng để kết luận chip hỏng hay nguyên nhân cụ thể.
+
+Chưa ghi/xóa flash hoặc thay đổi eFuse. Chưa nạp chương trình test.
+Chưa kiểm tra thực tế CPU/RAM/Wi-Fi/Bluetooth và các chân GPIO/giao tiếp.
+
+Lệnh dùng lại (chạy tại workspace):
+  ./check.sh build
+  ./check.sh identify
+  ./check.sh monitor
+Thoát monitor: Ctrl+].
+
+Bước tiếp theo: chẩn đoán đường serial/boot và MAC; xác minh sao lưu trước
+khi thay firmware. Sau đó chạy kiểm tra chức năng có trên chip thực tế.
+Kiểm tra ADC/GPIO/UART/I2C/SPI/PWM... cần sơ đồ board và thiết bị nối/đo phù hợp.
+
+Tham khảo:
+https://docs.espressif.com/projects/esptool/en/latest/esp32/troubleshooting.html
