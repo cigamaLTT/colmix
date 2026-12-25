@@ -8,7 +8,7 @@
 #define WIFI_STA 1
 #define WL_CONNECTED 3
 extern bool wifiUp;
-extern bool wifiHang;  // mạng treo: vẫn nối, nhưng gửi đi thì đứng chờ mãi
+extern bool wifiHang;  // mạng treo đúng lúc gửi một dòng nhật ký: vẫn nối, nhưng đứng chờ mãi
 struct WiFiT {
   void mode(int) {}
   void begin(const char*, const char*) {}
@@ -35,7 +35,7 @@ struct WiFiClient : Client {
   }
   size_t write(uint8_t b) override { return write(&b, 1); }
   size_t write(const uint8_t* b, size_t n) override {
-    while (wifiHang) delay(20);
+    while (wifiHang && memmem(b, n, "/log", 4)) delay(20);
     ssize_t k = send(fd, b, n, MSG_NOSIGNAL);
     return k < 0 ? 0 : k;
   }
