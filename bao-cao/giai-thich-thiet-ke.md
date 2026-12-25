@@ -222,7 +222,7 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 **Vì sao kết quả thường thiếu 0,1–0,2 g?** Mô phỏng tính theo từng bước 50 ms, nên thực ra chỉ chảy thêm khoảng 0,98 g, hụt 0,22 g so với 1,2 g. Mặt khác, mỗi lần đọc cân cách nhau 50 ms, trong lúc đó chảy thêm tới 0,2 g. Cộng lại thì lệch từ khoảng −0,2 đến 0 g, khớp với bảng kiểm thử.
 
-**Máy tự chỉnh số tắt sớm (`learnStopEarly`).** 1,2 g chỉ đúng với bơm giả lập. Sau mỗi mẻ, máy đo phần chảy thêm thật rồi dịch **nửa đường** tới số đó, để một mẻ bất thường không kéo lệch hẳn. Chỉ nhận trong khoảng 0,3–3 g và chỉ học khi bơm từ 15 g trở lên. Thử trên mô phỏng với bơm mạnh gấp 1,6: mẻ đầu dư 0,62–0,86 g, mẻ thứ sáu còn dư 0,14–0,29 g (hai lần chạy, mỗi lần một khác vì thời điểm đọc cân khác nhau).
+**Máy tự chỉnh số tắt sớm (`learnStopEarly`).** 1,2 g chỉ đúng với bơm giả lập. Sau mỗi mẻ, máy đo phần chảy thêm tính từ mốc định tắt (gồm cả phần dư do cân đọc trễ một nhịp) rồi dịch **nửa đường** tới số đó, để một mẻ bất thường không kéo lệch hẳn. Chỉ nhận trong khoảng 0,3–3 g và chỉ học khi bơm từ 15 g trở lên. Thử trên mô phỏng với bơm mạnh gấp 1,6: mẻ đầu dư 0,59–0,86 g, mẻ thứ sáu lệch không quá 0,16 g (sáu lần chạy, mỗi lần một khác vì thời điểm đọc cân khác nhau).
 
 **Vì sao đổi tốc độ ở 8 g?** Khi giảm từ nhanh sang chậm, dòng chưa giảm ngay, dư khoảng (10 − 3,9) × 0,3 ≈ 1,8 g. Chừa 8 g là dư chỗ để dòng ổn định. (◦)
 
