@@ -1,5 +1,5 @@
 // Cài đặt một máy, chỉ quản trị viên thấy: tên, mã cài đặt, thu hồi.
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { api, type Device } from './api.ts';
 import { shortDate } from './chu.ts';
 import { HieuChuan } from './HieuChuan.tsx';
@@ -8,16 +8,32 @@ import { HoiLai } from './HoiLai.tsx';
 // Mã cài đặt có khóa của máy trong đó. Server chỉ giữ mã băm nên không xem lại được.
 export function MaCaiDat({ setup, onDone }: { setup: string; onDone(): void }) {
   const [copied, setCopied] = useState(false);
+  const text = useRef<HTMLTextAreaElement>(null);
+  function copy() {
+    // Trang mở bằng http:// trong mạng nội bộ thì không có navigator.clipboard, phải dùng cách cũ
+    text.current!.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(setup).then(() => setCopied(true), () => {});
+    else setCopied(document.execCommand('copy'));
+  }
+  const { host } = JSON.parse(setup) as { host: string };
   return (
     <div className="setup">
-      <p><b>Mã cài đặt chỉ hiện một lần.</b> Chép lại rồi dán vào trang cài đặt của máy. Ai có mã này thì giả làm máy đó được, nên đừng gửi cho người khác.</p>
-      <textarea readOnly value={setup} rows={4} aria-label="Mã cài đặt" onFocus={(event) => event.currentTarget.select()} />
+      <p><b>Mã cài đặt chỉ hiện một lần.</b> Ai có mã này thì giả làm máy đó được, nên đừng gửi cho người khác.</p>
+      <textarea ref={text} readOnly value={setup} rows={4} aria-label="Mã cài đặt" onFocus={(event) => event.currentTarget.select()} />
       <div className="actions">
-        <button type="button" className="main" onClick={() => navigator.clipboard.writeText(setup).then(() => setCopied(true))}>
+        <button type="button" className="main" onClick={copy}>
           {copied ? 'Đã chép' : 'Chép mã'}
         </button>
         <button type="button" onClick={onDone}>Xong</button>
       </div>
+      <ol>
+        <li>Cắm điện cho máy. Máy mới tự phát một Wi-Fi tên COLMIX-…, mật khẩu hiện trên màn hình của máy. Máy đã cài rồi thì giữ nút Chọn màu trong lúc cắm điện.</li>
+        <li>Chép mã này sang điện thoại, vào Wi-Fi đó, mở http://192.168.4.1.</li>
+        <li>Nhập Wi-Fi của nơi đặt máy, dán mã rồi lưu. Máy khởi động lại và hiện chữ ONLINE.</li>
+      </ol>
+      {(host === 'localhost' || host.startsWith('127.')) && (
+        <p>Mã này ghi địa chỉ server là {host}, chỉ dùng được cho máy ảo. Với máy thật, đặt biến MQTT_HOST thành địa chỉ của server trong mạng rồi cấp mã mới.</p>
+      )}
     </div>
   );
 }
