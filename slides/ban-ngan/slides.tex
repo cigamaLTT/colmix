@@ -30,10 +30,10 @@
 \colorlet{dtext}{hustblack}
 \colorlet{dmuted}{hustblack6}
 \colorlet{dline}{hustblack5}
-\definecolor{pc}{HTML}{3774AE}   % xanh trời (T)
-\definecolor{pm}{HTML}{CD1E62}   % hồng (H)
-\definecolor{py}{HTML}{FADE28}   % vàng (V)
-\definecolor{pmix}{HTML}{F18A44} % cam = 30% H + 70% V
+\definecolor{pc}{HTML}{008BC6}   % xanh lơ (C)
+\definecolor{pm}{HTML}{D41478}   % hồng (M)
+\definecolor{py}{HTML}{FFE114}   % vàng (Y)
+\definecolor{pmix}{HTML}{F58A3F} % cam = 30% M + 70% Y
 
 \tikzset{
   n/.style={draw=#1, line width=1.2pt, fill=white, rounded corners=5pt, text=dtext,
@@ -84,7 +84,7 @@
 \begin{frame}{Bài toán}
   \centering
   \begin{tikzpicture}
-    \foreach \x/\c/\l/\g in {0/pc/xanh trời (T)/0 g, 2.3/pm/hồng (H)/45 g, 4.6/py/vàng (V)/105 g}{
+    \foreach \x/\c/\l/\g in {0/pc/xanh lơ (C)/0 g, 2.3/pm/hồng (M)/45 g, 4.6/py/vàng (Y)/105 g}{
       \fill[\c, rounded corners=4pt] (\x,0) rectangle ++(1.5,1.5);
       \node[dlabel, anchor=north] at (\x+0.75,-0.1) {\l};
       \node[dlabel, anchor=south] at (\x+0.75,1.55) {\textbf{\g}};
@@ -206,7 +206,7 @@
         \toprule
          & Bộ phận & Vai trò \\ \midrule
         1 & 3 HC-SR04 & đo mức màu còn lại \\
-        2 & 3 chai màu & xanh trời, hồng, vàng \\
+        2 & 3 chai màu & xanh lơ, hồng, vàng \\
         3 & 3 bơm nhu động & hút màu xuống khay \\
         4 & Khay, load cell, HX711 & cân màu, nhận biết khay \\
         5 & Động cơ khuấy & trộn đều màu \\
@@ -224,8 +224,8 @@
   \centering
   \begin{tikzpicture}
     \node[n=dline] (a) at (0,0) {Điểm chọn\\trên đĩa màu};
-    \node[n=hustred, fill=hustred0] (b) at (4,0) {Tỉ lệ T : H : V\\\textbf{0 : 30 : 70}};
-    \node[n=dline] (c) at (9.2,1.05) {Màu hiện trên web\\RGB (241, 138, 68)};
+    \node[n=hustred, fill=hustred0] (b) at (4,0) {Tỉ lệ C : M : Y\\\textbf{0 : 30 : 70}};
+    \node[n=dline] (c) at (9.2,1.05) {Màu hiện trên web\\RGB (245, 138, 63)};
     \fill[pmix, rounded corners=4pt] (11.5,0.55) rectangle ++(1,1);
     \node[n=dline] (d) at (9.2,-1.05) {Số gam cần bơm\\\textbf{0 g, 45 g, 105 g}};
     \draw[darrow] (a) -- (b);
@@ -240,9 +240,9 @@
   \begin{tikzpicture}
     \node[s=dline] (a) at (0,0) {Kiểm tra\\mức màu};
     \node[s=dline] (b) at (2.3,0) {Trừ bì};
-    \node[s=pc] (c) at (4.6,0) {Bơm T};
-    \node[s=pm] (d) at (6.9,0) {Bơm H};
-    \node[s=py] (e) at (9.2,0) {Bơm V};
+    \node[s=pc] (c) at (4.6,0) {Bơm C};
+    \node[s=pm] (d) at (6.9,0) {Bơm M};
+    \node[s=py] (e) at (9.2,0) {Bơm Y};
     \node[s=dline] (f) at (11.5,0) {Khuấy\\15 giây};
     \foreach \p/\q in {a/b,b/c,c/d,d/e,e/f} \draw[darrow] (\p) -- (\q);
     \node[n=hustred, fill=hustred0] (x) at (6.3,-2.0) {Tắt toàn bộ động cơ, báo lỗi hoặc đã dừng};

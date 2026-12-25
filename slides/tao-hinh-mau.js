@@ -7,7 +7,7 @@ const { PAINTS, REFLECTANCE: R, SCATTER: S, TO_RGB, K_OVER_S: KS, mixColor } =
 
 const mix = [0, 30, 70];
 const part = mix.map((m, i) => m * S[i]), total = part[0] + part[1] + part[2];
-let dat = 'nm t h v cam do luc lam\n';
+let dat = 'nm c m y cam do luc lam\n';
 for (let w = 0; w < 16; w++) {
   const ks = (part[0] * KS[0][w] + part[1] * KS[1][w] + part[2] * KS[2][w]) / total;
   const r = 1 + ks - Math.sqrt(ks * ks + 2 * ks);
@@ -22,7 +22,7 @@ const strip = (a, b, how) => Array.from({ length: 11 }, (_, i) => {
   return `\\fill[${'fill=' + rgb(how(m))}] (${i},0) rectangle ++(1.01,1);`;
 }).join('\n');
 const tex = '% Tạo bởi slides/tao-hinh-mau.js, đừng sửa tay\n' +
-  Object.entries({ HV: [1, 2, mixColor], TV: [0, 2, mixColor], TH: [0, 1, mixColor], TVtb: [0, 2, average] })
+  Object.entries({ MY: [1, 2, mixColor], CY: [0, 2, mixColor], CM: [0, 1, mixColor], CYtb: [0, 2, average] })
     .map(([name, a]) => `\\newcommand{\\dai${name}}{${strip(...a)}}`).join('\n') + '\n';
 
 for (const dir of ['.', '../bao-cao/hinh']) {
