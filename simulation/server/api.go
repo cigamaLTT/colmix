@@ -4,12 +4,12 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"net/http"
 	"time"
 )
 
-func newAPI(store *Store, hub *Hub, device *Link) http.Handler {
+func newAPI(store *Store, hub *Hub, fleet *Fleet) http.Handler {
 	mux := http.NewServeMux()
 
 	// Giao diện và dữ liệu trực tiếp
@@ -30,38 +30,53 @@ func newAPI(store *Store, hub *Hub, device *Link) http.Handler {
 		reply(w, "ok", store.deleteRecipe(r.PathValue("id")))
 	})
 
-	// Lịch sử
-	mux.HandleFunc("GET /api/batches", func(w http.ResponseWriter, r *http.Request) {
-		list, err := store.batches("may-01")
+	// Danh sách máy. Khóa của máy chỉ hiện đúng một lần, trong mã cài đặt.
+	mux.HandleFunc("GET /api/devices", func(w http.ResponseWriter, r *http.Request) {
+		list, err := store.devices()
+		reply(w, list, err)
+	})
+	mux.HandleFunc("POST /api/devices", func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Name string }
+		json.NewDecoder(r.Body).Decode(&body)
+		id, key, err := fleet.add(body.Name)
+		reply(w, map[string]string{"id": id, "setup": newSetup(id, key)}, err)
+	})
+	mux.HandleFunc("PATCH /api/devices/{id}", func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Name string }
+		json.NewDecoder(r.Body).Decode(&body)
+		reply(w, "ok", store.renameDevice(r.PathValue("id"), body.Name))
+	})
+	mux.HandleFunc("POST /api/devices/{id}/key", func(w http.ResponseWriter, r *http.Request) {
+		key, err := fleet.renewKey(r.PathValue("id"))
+		reply(w, map[string]string{"id": r.PathValue("id"), "setup": newSetup(r.PathValue("id"), key)}, err)
+	})
+	mux.HandleFunc("DELETE /api/devices/{id}", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, "ok", fleet.revoke(r.PathValue("id")))
+	})
+
+	// Lịch sử của một máy
+	mux.HandleFunc("GET /api/devices/{id}/batches", func(w http.ResponseWriter, r *http.Request) {
+		list, err := store.batches(r.PathValue("id"))
 		reply(w, list, err)
 	})
 
-	// Lệnh cho máy
-	sendCommand := func(w http.ResponseWriter, command any) {
-		if !device.connected() {
-			http.Error(w, "server chưa kết nối được MQTT broker", http.StatusServiceUnavailable)
-			return
-		}
-		device.send(command)
-		reply(w, command, nil)
-	}
-	mux.HandleFunc("POST /api/mix", func(w http.ResponseWriter, r *http.Request) {
+	// Lệnh cho một máy
+	mux.HandleFunc("POST /api/devices/{id}/mix", func(w http.ResponseWriter, r *http.Request) {
 		var command MixCommand
 		json.NewDecoder(r.Body).Decode(&command)
 		command.Action = "mix"
-		command.CommandID = fmt.Sprintf("web-%x", time.Now().UnixMilli())
-		sendCommand(w, command)
+		command.CommandID = "w-" + newSecret()[:16] // ngẫu nhiên, nên hai máy không trùng mã mẻ
+		reply(w, command, fleet.send(r.PathValue("id"), command))
 	})
-	mux.HandleFunc("POST /api/stop", func(w http.ResponseWriter, r *http.Request) {
-		sendCommand(w, map[string]string{"action": "stop"})
+	mux.HandleFunc("POST /api/devices/{id}/stop", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, "ok", fleet.send(r.PathValue("id"), map[string]string{"action": "stop"}))
 	})
 
 	// Chỉ có trong mô phỏng: thay tay người nhấc khay (lift), đổ màu (pour), đặt lại (place).
-	mux.HandleFunc("POST /api/tray", func(w http.ResponseWriter, r *http.Request) {
-		command := map[string]string{}
-		json.NewDecoder(r.Body).Decode(&command)
-		command["action"] = "tray"
-		sendCommand(w, command)
+	mux.HandleFunc("POST /api/devices/{id}/tray", func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Step string }
+		json.NewDecoder(r.Body).Decode(&body)
+		reply(w, "ok", fleet.send(r.PathValue("id"), map[string]string{"action": "tray", "step": body.Step}))
 	})
 
 	return mux
@@ -69,6 +84,14 @@ func newAPI(store *Store, hub *Hub, device *Link) http.Handler {
 
 // reply trả JSON, hoặc báo lỗi nếu có.
 func reply(w http.ResponseWriter, data any, err error) {
+	if errors.Is(err, errNoDevice) {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	if errors.Is(err, errOffline) {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		return
+	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
