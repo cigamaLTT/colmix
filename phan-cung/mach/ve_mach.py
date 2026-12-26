@@ -1,7 +1,7 @@
 """Vẽ sơ đồ mạch COLMIX: tạo so-do-mach.html (trang đọc) và so-do-mach-a3.svg (một tờ A3).
 
 Chạy: python3 ve_mach.py
-Script dừng nếu trùng chân, chân động cơ khác firmware, hoặc có tín hiệu chỉ nối một đầu.
+Script dừng nếu trùng chân, số chân khác firmware, hoặc có tín hiệu chỉ nối một đầu.
 """
 from collections import defaultdict
 from html import escape
@@ -10,6 +10,7 @@ import re
 
 HERE = Path(__file__).parent
 FIRMWARE = HERE / "../../simulation/esp32/sketch.ino"
+NANO_FIRMWARE = HERE / "../../simulation/nano/nano.ino"
 
 # Nano chỉ đọc cảm biến. Chân cảm biến theo cách nối của nhóm.
 NANO = {
@@ -194,9 +195,16 @@ BLOCKS = [P, N, D, S, H, E, L]
 # ---------- Kiểm tra ----------
 def check():
     src = FIRMWARE.read_text()
-    pump = [int(v) for v in re.search(r"PUMP_PIN\[3\] = {([^}]+)}", src)[1].split(",")]
-    stir = int(re.search(r"STIR_PIN = (\d+)", src)[1])
-    assert [ESP[n] for n in ("PWM_C", "PWM_M", "PWM_Y", "STIR")] == pump + [stir], "Chân động cơ khác firmware"
+    nano = NANO_FIRMWARE.read_text()
+    one = lambda text, name: int(re.search(rf"\b{name} = (\d+)", text)[1])
+    three = lambda text, name: [int(v) for v in re.search(rf"\b{name}\[3\] = {{([^}}]+)}}", text)[1].split(",")]
+    esp = dict(zip(("PWM_C", "PWM_M", "PWM_Y"), three(src, "PUMP_PIN")))
+    esp |= {"STIR": one(src, "STIR_PIN"), "nSLEEP": one(src, "DRIVER_SLEEP"), "nFAULT": one(src, "DRIVER_FAULT"), "ESP_RX": one(src, "NANO_RX")}
+    assert esp == ESP, "Số chân khác firmware ESP32"
+    pins = {"NANO_TX": 1, "HX_DT": one(nano, "HX711_DATA"), "HX_SCK": one(nano, "HX711_CLOCK")}
+    for kind in ("TRIG", "ECHO"):
+        pins |= {f"{kind}_{c}": v for c, v in zip("CMY", three(nano, f"{kind}_PIN"))}
+    assert {n: f"D{v}" for n, v in pins.items()} == NANO, "Số chân khác firmware Nano"
     for pins in (NANO, ESP):
         assert len(set(pins.values())) == len(pins), "Hai tín hiệu trùng chân"
     assert set(TO) == set(NANO) | set(ESP)
