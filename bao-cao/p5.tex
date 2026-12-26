@@ -1,18 +1,18 @@
 \chapter{Kiểm thử}
-Các phép thử chạy ngày 25/12/2026 trên bản mô phỏng ở máy tính. Mỗi nhóm phép thử dùng một bản riêng với broker, server và cơ sở dữ liệu riêng. Lệnh gửi qua REST API, kết quả đọc lại từ cơ sở dữ liệu.
+Các phép thử về máy chạy ngày 26/12/2026 trên bản mô phỏng ở máy tính. Mỗi nhóm phép thử dùng một bản riêng với broker, server và cơ sở dữ liệu riêng. Lệnh gửi qua REST API, kết quả đọc lại từ cơ sở dữ liệu.
 
 \section{Độ chính xác}
 \begin{longtable}{@{}lrlllr@{}}\toprule Màu & Cỡ & Cần C / M / Y (g) & Được C / M / Y (g) & Lệch lớn nhất & Thời gian\\ \midrule\endhead
-Cam & 30 g & 0 / 9 / 21 & 0 / 8,8 / 20,8 & 0,2 g & 25,8 s\\
-Lục lam & 30 g & 25,5 / 0 / 4,5 & 25,3 / 0 / 4,3 & 0,2 g & 25,5 s\\
-Rêu & 30 g & 12 / 2,4 / 15,6 & 11,8 / 2,2 / 15,4 & 0,2 g & 28,0 s\\
-Cam & 100 g & 0 / 30 / 70 & 0 / 29,8 / 69,9 & 0,2 g & 32,8 s\\
-Nâu & 100 g & 40 / 35 / 25 & 39,9 / 34,9 / 24,8 & 0,2 g & 35,5 s\\
-Xanh lá & 100 g & 60 / 0 / 40 & 59,9 / 0 / 39,9 & 0,1 g & 32,7 s\\
-Đỏ & 150 g & 0 / 112,5 / 37,5 & 0 / 112,3 / 37,4 & 0,2 g & 37,6 s\\
-Cam & 300 g & 0 / 90 / 210 & 0 / 90,0 / 209,9 & 0,1 g & 52,7 s\\ \bottomrule\end{longtable}
+Cam & 30 g & 0 / 9 / 21 & 0 / 9,0 / 21,2 & 0,2 g & 25,8 s\\
+Lục lam & 30 g & 25,5 / 0 / 4,5 & 25,8 / 0 / 4,8 & 0,3 g & 25,5 s\\
+Rêu & 30 g & 12 / 2,4 / 15,6 & 12,2 / 2,5 / 16,0 & 0,4 g & 28,1 s\\
+Cam & 100 g & 0 / 30 / 70 & 0 / 30,3 / 70,3 & 0,3 g & 32,5 s\\
+Nâu & 100 g & 40 / 35 / 25 & 40,2 / 35,2 / 25,1 & 0,2 g & 35,3 s\\
+Xanh lá & 100 g & 60 / 0 / 40 & 60,1 / 0 / 40,3 & 0,3 g & 32,5 s\\
+Đỏ & 150 g & 0 / 112,5 / 37,5 & 0 / 112,8 / 37,9 & 0,4 g & 37,6 s\\
+Cam & 300 g & 0 / 90 / 210 & 0 / 90,3 / 210,3 & 0,3 g & 52,6 s\\ \bottomrule\end{longtable}
 
-Sai lệch gần như không đổi theo cỡ mẻ, vì nó sinh ra ở đoạn cuối khi tắt bơm. Do đó mẻ càng nhỏ thì sai lệch tính theo phần trăm càng lớn: 2,2 g hồng thay vì 2,4 g trong mẻ Rêu 30 g là lệch khoảng 8\% của riêng màu đó. Đây là lý do đặt cỡ tối thiểu 30 g và bỏ các phần dưới 2\%.
+Sai lệch gần như không đổi theo cỡ mẻ, vì nó sinh ra ở đoạn cuối khi tắt bơm. Phần lớn là do cân 0,1 giây mới có một số, nên điểm tắt xê dịch trong khoảng đó. Mẻ càng nhỏ thì sai lệch tính theo phần trăm càng lớn: 4,8 g vàng thay vì 4,5 g trong mẻ Lục lam 30 g là lệch khoảng 6\% của riêng màu đó. Đây là lý do đặt cỡ tối thiểu 30 g và bỏ các phần dưới 2\%.
 
 Các số này cho thấy thuật toán đúng với mô hình dòng chảy giả lập. Máy thật còn có nhiễu cân, rung và bọt khí nên sai số sẽ lớn hơn.
 
@@ -23,13 +23,16 @@ Các số này cho thấy thuật toán đúng với mô hình dòng chảy gi�
 
 \section{Tình huống lỗi}
 \begin{longtable}{@{}L{4.3cm}L{7.4cm}L{2.6cm}@{}}\toprule Tình huống & Kết quả ghi nhận & Đánh giá\\ \midrule\endhead
-Nghẹt ống từ đầu & báo ``Nghẹt ống hoặc hết màu'' sau 5,1 giây (2 giây chuẩn bị cộng 3 giây không thấy cân tăng) & Đạt\\
+Nghẹt ống từ đầu & báo ``Nghẹt ống hoặc hết màu'' sau 5,0 giây (2 giây chuẩn bị cộng 3 giây không thấy cân tăng) & Đạt\\
 Vàng gần cạn (19 cm) & báo ``Thiếu vàng'' sau 1,0 giây, chưa bật bơm & Đạt\\
 Nhấc khay giữa mẻ & dừng trong khoảng 0,1 giây, báo ``Khay bị nhấc ra'' & Đạt\\
-Bấm Dừng khi đang bơm & dừng và lưu kết quả trong khoảng 0,1 giây, ghi đúng 27,6 g đã bơm & Đạt\\
+Bấm Dừng khi đang bơm & dừng và lưu kết quả trong khoảng 0,1 giây, ghi đúng 46,6 g đã bơm & Đạt\\
+Tuột dây từ Nano giữa mẻ & dừng sau 1,5 giây trên máy ảo (máy thật đặt 0,5 giây), báo ``Mất số cân''; cắm lại thì bơm không tự chạy & Đạt\\
+Dây từ Nano nhiễu, hỏng một phần ba số dòng & bỏ đúng các dòng hỏng, mẻ vẫn đủ gam & Đạt\\
+Driver báo quá tải & dừng sau 0,3 giây & Đạt\\
 Pha khi khay còn màu & máy không nhận lệnh, không có mẻ mới & Đạt\\
 Bấm Pha hai lần liền & chỉ có một mẻ & Đạt\\
-Mất mạng giữa mẻ & pha đủ 8,8 / 20,8 g; có mạng lại khoảng 0,1 giây thì kết quả lên server & Đạt\\
+Mất mạng giữa mẻ & pha đủ 30,3 / 30,4 g trong mẻ 60 g; có mạng lại thì kết quả lên server & Đạt\\
 Gửi lệnh lúc máy ngoại tuyến & có mạng lại, máy không tự pha & Đạt\\
 Mất điện giữa mẻ & có điện lại: lịch sử ghi \code{POWER_LOSS}, không bơm nào tự bật & Đạt\\ \bottomrule\end{longtable}
 
@@ -43,7 +46,7 @@ Dùng tài khoản \code{esp32} gửi lên \code{/cmd} & bị broker chặn\\
 Mở web qua Internet bằng HTTP & được chuyển sang HTTPS\\ \bottomrule\end{longtable}
 
 \section{Chưa kiểm thử}
-Nhóm chưa chạy trên ESP32 thật, chưa đo dòng điện, chưa kiểm chứng màu trên web với màu pha thật, và chưa chạy bản firmware mới nhất trên Wokwi.
+Mạch chưa lắp nên nhóm chưa chạy firmware trên ESP32 và Nano thật, chưa đo dòng điện và lưu lượng bơm. Nhóm cũng chưa kiểm chứng màu trên web với màu pha thật.
 
 \chapter{Đánh giá và kết luận}
 \begingroup\setlist{itemsep=0pt,topsep=0pt,parsep=0pt}\titlespacing*{\section}{0pt}{8pt}{3pt}
@@ -57,9 +60,10 @@ Nhóm chưa chạy trên ESP32 thật, chưa đo dòng điện, chưa kiểm ch�
 
 \section{Hạn chế}
 \begin{itemize}
-\item Chưa có máy thật; chưa có mạch công suất cho bơm.
+\item Chưa có máy thật: mạch mới có sơ đồ, chưa lắp.
+\item Máy không có nút dừng. Mất mạng mà cần dừng ngay thì phải cắt điện.
+\item Lưu lượng bơm trong mô phỏng là giả định; bơm thật chậm hơn nên phải chỉnh lại ngưỡng báo nghẹt.
 \item Dữ liệu màu và hệ số tán xạ là ước lượng.
-\item Khoảng tắt sớm 1,2 g là số cố định, đúng với mô hình giả lập.
 \item MQTT chưa có TLS; server chưa kiểm tra giá trị lệnh; chỉ có một tài khoản web.
 \item Bản ghi mất điện không có số gam đã bơm.
 \end{itemize}
@@ -67,7 +71,7 @@ Nhóm chưa chạy trên ESP32 thật, chưa đo dòng điện, chưa kiểm ch�
 \section{Hướng phát triển}
 \begin{enumerate}
 \item Dựng máy thật, hiệu chuẩn cân và đo lưu lượng từng bơm.
-\item Cho máy tự học khoảng tắt sớm: sau mỗi mẻ, lấy lượng chảy thêm đo được để chỉnh cho mẻ sau.
+\item Thêm nút cắt nguồn động cơ, không phụ thuộc phần mềm.
 \item Pha mẫu, đo màu thật và chỉnh dữ liệu Kubelka--Munk.
 \item Bật TLS cho MQTT, kiểm tra giá trị lệnh ở server và ESP32.
 \item Quản lý nhiều máy: phần số máy trong topic đã chuẩn bị sẵn cho việc này.
@@ -79,17 +83,17 @@ Bài tập lớn cho thấy cách các thành phần của một hệ thống Io
 \appendix
 \titleformat{\chapter}{\LARGE\bfseries\color{hust}}{Phụ lục \thechapter.}{0.4em}{}
 \chapter{Cách chạy}
-Cần máy Linux có \code{g++} và Go.
+Cần máy có Docker. Ở thư mục gốc của dự án:
 \begin{ma}
-cd simulation/may-ao
-./chay.sh
+docker compose up
 \end{ma}
-Mở \code{http://localhost:8080} và đăng nhập bằng tài khoản mà terminal hiện ra. Các lệnh gõ vào terminal để tạo tình huống:
+Mở \code{http://localhost:8080} và đăng nhập bằng tài khoản \code{admin}, mật khẩu hiện trên terminal ở lần chạy đầu. Tạo tình huống trên máy 1 bằng \code{docker compose exec may-1 may-ao <lệnh>}:
 
 \begin{tabular}{@{}L{4cm}L{10cm}@{}}\toprule Lệnh & Tác dụng\\ \midrule
 \code{nghet 1} / \code{nghet 0} & làm nghẹt ống / hết nghẹt\\
 \code{vang 19} / \code{vang 5} & vàng gần cạn / gần đầy (tương tự với \code{xanh}, \code{hong})\\
-\code{wifi 0} / \code{wifi 1} & rút mạng / có mạng lại\\ \bottomrule\end{tabular}\par\vspace{8pt}
+\code{wifi 0} / \code{wifi 1} & rút mạng / có mạng lại\\
+\code{nano 0} / \code{nano 1} & tuột dây từ Nano / cắm lại\\ \bottomrule\end{tabular}\par\vspace{8pt}
 
 Cấu hình server qua biến môi trường: \code{ADDR} (địa chỉ web), \code{PASSWORD} (mật khẩu web), \code{DB} (file dữ liệu), \code{TOPIC}, \code{MQTT_URL}, \code{MQTT_USER}, \code{MQTT_PASS}.
 
@@ -115,6 +119,7 @@ Task & luồng công việc độc lập trong FreeRTOS\\
 Telemetry & dữ liệu trạng thái thiết bị gửi về đều đặn\\
 TLS & lớp mã hóa đường truyền\\
 Topic & tên kênh tin trong MQTT\\
+UART & cách truyền dữ liệu từng bit qua dây giữa hai mạch\\
 Trừ bì & bỏ khối lượng vật chứa ra khỏi số cân\\ \bottomrule\end{longtable}
 
 \chapter*{Tài liệu tham khảo}
@@ -126,6 +131,6 @@ Trừ bì & bỏ khối lượng vật chứa ra khỏi số cân\\ \bottomrule\
 \item Avia Semiconductor, \textit{HX711: 24-Bit Analog-to-Digital Converter for Weigh Scales}, datasheet.
 \item P. Kubelka, F. Munk, ``Ein Beitrag zur Optik der Farbanstriche'', \textit{Zeitschrift für technische Physik}, 1931.
 \item I. Fette, A. Melnikov, \textit{RFC 6455: The WebSocket Protocol}, IETF, 2011.
-\item Tài liệu của Go, SQLite, Three.js, Caddy và Wokwi trên trang chính thức.
+\item Tài liệu của Arduino, Go, SQLite, Three.js và Caddy trên trang chính thức.
 \item Mã nguồn của nhóm: \url{https://github.com/cigamaLTT/colmix}
 \end{enumerate}

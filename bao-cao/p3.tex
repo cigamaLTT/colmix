@@ -230,8 +230,8 @@ Khi có màu thật, cần làm các bước sau:
 \chapter{Dashboard}
 \section{Giao diện}
 \begin{figure}[H]\centering\includegraphics[width=\textwidth]{hinh/chon-mau.png}\caption{Lúc rảnh: chọn màu, chọn cỡ, bấm Pha}\end{figure}
-\begin{figure}[H]\centering\includegraphics[width=\textwidth]{hinh/dang-bom.png}\caption{Đang bơm: tiến độ, số cân, mức màu, nhật ký ESP32 và tin MQTT hai chiều}\end{figure}
-\begin{figure}[H]\centering\includegraphics[width=0.86\textwidth]{hinh/bieu-do.png}\caption{Số gam từng màu, biểu đồ khối lượng trong khay và lịch sử, sau một mẻ Nâu 100 g}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{hinh/dang-bom.png}\caption{Đang bơm: tiến độ, số cân, mức màu, biểu đồ, nhật ký ESP32 và tin MQTT hai chiều}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{hinh/bieu-do.png}\caption{Số gam từng màu và biểu đồ khối lượng trong khay của một mẻ Nâu 100 g}\end{figure}
 
 \section{Công nghệ}
 Dashboard viết bằng HTML, CSS và JavaScript thuần, không dùng framework, nên không cần bước đóng gói và mở là chạy.
@@ -240,7 +240,7 @@ Dashboard viết bằng HTML, CSS và JavaScript thuần, không dùng framework
 \item \textbf{HTML} mô tả nội dung, \textbf{CSS} mô tả cách trình bày. \textbf{Media query} đổi bố cục theo bề rộng màn hình, nên dùng được trên điện thoại (Hình \ref{fig:dt}).
 \item \textbf{Canvas} là vùng vẽ theo từng điểm ảnh. Đĩa màu $270\times270$ được tô bằng cách tính Kubelka--Munk cho mỗi điểm.
 \item \textbf{SVG} là hình vẽ bằng đường nét, phóng to không vỡ. Biểu đồ khối lượng dùng SVG và tô nền theo màu đang bơm.
-\item \textbf{Three.js} là thư viện 3D chạy trên \textbf{WebGL}, giao diện cho phép trình duyệt vẽ bằng card đồ họa. Hình máy dựng theo kích thước bản vẽ; mức màu, dòng chảy, khay và LCD thay đổi theo telemetry.
+\item \textbf{Three.js} là thư viện 3D chạy trên \textbf{WebGL}, giao diện cho phép trình duyệt vẽ bằng card đồ họa. Hình máy dựng theo kích thước bản vẽ; mức màu, dòng chảy và khay thay đổi theo telemetry.
 \item \textbf{Fetch} gọi REST API, \textbf{WebSocket} nhận dữ liệu trực tiếp.
 \end{itemize}
 

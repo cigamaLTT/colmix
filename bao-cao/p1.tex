@@ -20,9 +20,9 @@ Ba màu gốc là C, M, Y (cyan, magenta, yellow), tức xanh lơ, hồng, vàng
 C1 & Chọn màu bất kỳ mà máy pha được, hoặc chọn màu đã lưu & Chương 6, 7\\
 C2 & Pha tự động theo khối lượng, mỗi mẻ từ 30 đến 300 g & Chương 4\\
 C3 & Xem trạng thái, số gam, mức màu còn lại theo thời gian thực & Chương 5, 7\\
-C4 & Dừng mẻ bất cứ lúc nào, từ web hoặc từ nút trên máy & Chương 4\\
+C4 & Dừng mẻ bất cứ lúc nào từ web & Chương 4\\
 C5 & Lưu và xem lại lịch sử các mẻ & Chương 5\\
-C6 & Pha được bằng nút trên máy khi không có mạng & Chương 4\\ \midrule
+C6 & Mất mạng giữa chừng thì mẻ đang pha vẫn hoàn thành đúng & Chương 4\\ \midrule
 \multicolumn{3}{@{}l}{\textbf{Phi chức năng}}\\
 P1 & Mạng chậm hoặc mất mạng không làm bơm tắt trễ & Chương 4\\
 P2 & Mất mạng, mất điện không làm mất bản ghi của mẻ & Chương 8\\
@@ -51,7 +51,7 @@ Một hệ thống IoT thường được chia thành các tầng để mỗi ph
 \node[n,minimum width=2.1cm](b) at (8.1,0){\textbf{Broker}\\MQTT};
 \node[n=hust,minimum width=2.4cm](e) at (12.4,0){\textbf{ESP32}\\C++, FreeRTOS};
 \node[n,minimum width=2.1cm](d) at (4.3,-2.1){SQLite};
-\node[n,minimum width=3cm](i) at (12.4,-2.1){bơm, động cơ khuấy,\\cân, cảm biến mức};
+\node[n,minimum width=3cm](i) at (12.4,-2.1){bơm, động cơ khuấy,\\Nano đọc cảm biến};
 \draw[mm](w)--node[c,above]{HTTP\\WebSocket}(s);\draw[mm](s)--node[c,above]{MQTT}(b);
 \draw[mm](b)--node[c,above]{MQTT\\qua Wi-Fi}(e);\draw[mm=black!55](s)--(d);\draw[mm=black!55](e)--node[c,left]{GPIO}(i);
 \foreach \x/\t in {0/Application,4.3/Middleware,8.1/Network,12.4/Perception}\node[font=\small\bfseries,text=hust] at (\x,1.25){\t};
@@ -59,7 +59,7 @@ Một hệ thống IoT thường được chia thành các tầng để mỗi ph
 \caption{Kiến trúc hệ thống}\end{figure}
 
 \begin{itemize}
-\item \textbf{Perception:} đo và tác động lên môi trường. Gồm ESP32, cân, ba cảm biến mức, ba bơm, động cơ khuấy, màn hình và nút bấm.
+\item \textbf{Perception:} đo và tác động lên môi trường. Gồm ESP32, Arduino Nano, cân, ba cảm biến mức, ba bơm và động cơ khuấy.
 \item \textbf{Network:} chuyển dữ liệu giữa thiết bị và server. Gồm Wi-Fi và MQTT broker.
 \item \textbf{Middleware:} nhận, xử lý, lưu dữ liệu và cung cấp API. Gồm server Go và SQLite.
 \item \textbf{Application:} phần người dùng thao tác, là dashboard trên trình duyệt.
@@ -70,12 +70,12 @@ ESP32 và server không cần biết địa chỉ của nhau và không cần �
 \section{Các công nghệ sử dụng}
 \begin{longtable}{@{}L{2.5cm}L{4.6cm}L{7.9cm}@{}}
 \toprule Phần & Công nghệ & Dùng để\\ \midrule\endhead
-Thiết bị & C++, Arduino core cho ESP32 & viết firmware\\
+Thiết bị & C++, Arduino core cho ESP32 và Nano & viết firmware\\
  & FreeRTOS & chạy song song điều khiển, đo và mạng\\
  & PubSubClient & kết nối MQTT từ ESP32\\
  & ArduinoJson & đọc và tạo JSON\\
  & Preferences (NVS) & lưu kết quả vào bộ nhớ flash\\
- & LiquidCrystal I2C & điều khiển màn hình LCD\\
+ & UART 38400 baud & Nano gửi số đo sang ESP32\\
 Mạng & Wi-Fi, TCP, MQTT 3.1.1 & trao đổi giữa ESP32 và server\\
  & mochi-mqtt 2.7.9 & MQTT broker của nhóm\\
 Server & Go, \code{net/http} & REST API và phục vụ trang web\\
@@ -87,7 +87,7 @@ Web & HTML, CSS, JavaScript thuần & giao diện, không dùng framework\\
  & Three.js r170 (WebGL) & hình máy 3D\\
 Màu sắc & Kubelka--Munk, CIE 1931, sRGB & ước lượng màu sau khi trộn\\
 Triển khai & Caddy, HTTPS, SSH reverse tunnel & đưa web lên Internet\\
-Mô phỏng & Wokwi; phần cứng giả lập bằng C++ & chạy firmware khi không có mạch\\
+Mô phỏng & phần cứng giả lập bằng C++ & chạy firmware khi không có mạch\\
 \bottomrule
 \end{longtable}
 
@@ -121,29 +121,41 @@ Mô phỏng & Wokwi; phần cứng giả lập bằng C++ & chạy firmware khi 
 \begin{minipage}{0.47\textwidth}\centering
 \begin{tikzpicture}\node[inner sep=0,anchor=south west](a) at (0,0){\includegraphics[width=6.6cm]{hinh/may.png}};
 \begin{scope}[x={(a.south east)},y={(a.north west)}]
-\foreach \k/\x/\y in {1/0.63/0.985,2/0.80/0.56,3/0.72/0.40,4/0.30/0.17,5/0.30/0.49,6/0.30/0.70,7/0.645/0.655,8/0.92/0.66}\node[circle,fill=hust,draw=white,text=white,inner sep=1.5pt,font=\scriptsize\bfseries] at (\x,\y){\k};
+\foreach \k/\x/\y in {1/0.63/0.985,2/0.80/0.56,3/0.72/0.40,4/0.30/0.17,5/0.30/0.49,6/0.92/0.66}\node[circle,fill=hust,draw=white,text=white,inner sep=1.5pt,font=\scriptsize\bfseries] at (\x,\y){\k};
 \end{scope}\end{tikzpicture}\end{minipage}\hfill
 \begin{minipage}{0.5\textwidth}\small
 \begin{tabular}{@{}cL{3.1cm}L{3.5cm}@{}}\toprule & Bộ phận & Vai trò\\ \midrule
-1 & 3 HC-SR04 & đo mức màu còn lại\\2 & 3 chai màu & xanh lơ, hồng, vàng\\3 & 3 bơm nhu động & hút màu xuống khay\\4 & Khay, load cell, HX711 & cân màu, nhận biết khay\\5 & Động cơ khuấy & trộn đều màu\\6 & LCD 20$\times$4 & hiện trạng thái tại chỗ\\7 & 3 nút bấm & chọn màu, bắt đầu, dừng\\8 & ESP32 & điều khiển, nối Wi-Fi\\ \bottomrule\end{tabular}\end{minipage}
+1 & 3 HC-SR04 & đo mức màu còn lại\\2 & 3 chai màu & xanh lơ, hồng, vàng\\3 & 3 bơm nhu động & hút màu xuống khay\\4 & Khay, load cell, HX711 & cân màu, nhận biết khay\\5 & Động cơ khuấy & trộn đều màu\\6 & ESP32 & lái động cơ, nối Wi-Fi\\ & Arduino Nano & đọc cân và cảm biến\\ & 2 DRV8833 & cấp dòng cho động cơ\\ \bottomrule\end{tabular}\end{minipage}
 \caption{Mô hình máy và các bộ phận}\end{figure}
 
-\begin{figure}[H]\centering\includegraphics[width=0.72\textwidth]{hinh/mach.png}
-\caption{Sơ đồ nối dây trên Wokwi. Bốn đèn LED thay cho ba bơm và động cơ khuấy. C, M, Y là ba màu xanh lơ, hồng, vàng.}\end{figure}
+\textbf{Vì sao dùng hai board.} Cảm biến siêu âm và HX711 chạy 5 V, nối thẳng vào Arduino Nano được, còn chân ESP32 chỉ chịu khoảng 3,6 V. Nano chỉ đọc cảm biến và gửi số sang ESP32. Mọi quyết định bật tắt bơm vẫn nằm trên ESP32, cùng với phần mạng. Máy không có màn hình hay nút: chọn màu, pha, dừng và cài đặt đều làm trên web.
 
-\begin{table}[H]\centering\caption{Chân ESP32}
-\begin{tabular}{@{}L{5.4cm}L{3.2cm}L{6.4cm}@{}}
-\toprule Thiết bị & GPIO & Kiểu tín hiệu\\ \midrule
-Bơm xanh lơ / hồng / vàng & 25 / 27 / 32 & ngõ ra PWM\\
-Động cơ khuấy & 33 & ngõ ra bật/tắt\\
-HC-SR04 Trig (C / M / Y) & 16 / 17 / 18 & ngõ ra xung\\
-HC-SR04 Echo (C / M / Y) & 34 / 35 / 36 & ngõ vào, đo độ dài xung\\
-HX711 DT / SCK & 19 / 23 & đọc nối tiếp 24 bit\\
-LCD SDA / SCL & 21 / 22 & I2C, địa chỉ 0x27\\
-Nút Chọn / Bắt đầu / Dừng & 13 / 14 / 4 & ngõ vào có điện trở kéo lên\\
-Công tắc giả lập nghẹt ống & 39 & chỉ có trong mô phỏng\\
+Sơ đồ nguyên lý ở Hình \ref{fig:mach}. Mạch này \textbf{chưa lắp}, nên các phần dưới đây là thiết kế, chưa phải kết quả đo.
+
+
+\begin{table}[H]\centering\caption{Nối dây giữa các bộ phận}
+\begin{tabular}{@{}L{2.8cm}L{3.0cm}L{9.0cm}@{}}
+\toprule Board & Chân & Nối tới\\ \midrule
+Arduino Nano & D2 / D3 & HX711 DT / SCK\\
+ & D4 / D5 & siêu âm chai xanh lơ, Trig / Echo\\
+ & D6 / D7 & siêu âm chai hồng, Trig / Echo\\
+ & D8 / D9 & siêu âm chai vàng, Trig / Echo\\
+ & D1 (TX) & ESP32 GPIO 16, qua cầu chia áp\\ \midrule
+ESP32 & 16 & nhận số đo từ Nano\\
+ & 25 / 27 / 32 & bơm xanh lơ / hồng / vàng, ngõ ra PWM qua DRV8833\\
+ & 33 & động cơ khuấy, bật/tắt qua DRV8833\\
+ & 26 & cho hai DRV8833 thức hay ngủ\\
+ & 13 & nhận báo lỗi quá tải của hai DRV8833\\
 \bottomrule\end{tabular}\end{table}
 
-GPIO 34, 35, 36, 39 của ESP32 chỉ làm được ngõ vào, nên được dùng cho Echo và công tắc.
+\pagebreak[4]
+\textbf{Các điểm chính của mạch:}
+\begin{itemize}
+\item \textbf{Mạch công suất:} chân ESP32 không đủ dòng để kéo động cơ, nên dùng hai module DRV8833, mỗi module lái hai động cơ. Khi ESP32 chưa chạy hoặc đang khởi động lại, driver ngủ và động cơ tắt.
+\item \textbf{Nguồn:} adapter 12 V được hạ thành 9 V cho động cơ và 5 V cho hai board, bằng hai module riêng, để động cơ khởi động không kéo sụt nguồn của ESP32.
+\item \textbf{Dây UART:} Nano phát mức 5 V, qua hai điện trở 1 k$\Omega$ và 2 k$\Omega$ còn 3,3 V trước khi vào ESP32.
+\item \textbf{Dừng khẩn cấp:} máy không có nút. Mất mạng mà cần dừng ngay thì phải cắt điện.
+\end{itemize}
 
-\textbf{Khi làm mạch thật} cần thêm những phần bản mô phỏng không có: mạch công suất cho bơm và động cơ, vì chân ESP32 không đủ dòng để kéo động cơ (dự kiến dùng module DRV8833); nguồn riêng cho động cơ; và cầu phân áp cho chân Echo, vì HC-SR04 trả tín hiệu 5 V còn ESP32 chỉ chịu 3,3 V.
+\begin{figure}[p]\centering\includegraphics[angle=90,height=0.93\textheight,width=\textwidth,keepaspectratio]{hinh/so-do-mach.pdf}
+\caption{Sơ đồ nguyên lý. Hai đầu dây cùng nhãn là nối với nhau. C, M, Y là ba màu xanh lơ, hồng, vàng.}\label{fig:mach}\end{figure}
