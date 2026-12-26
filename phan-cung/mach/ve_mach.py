@@ -1,7 +1,7 @@
 """Vẽ sơ đồ mạch COLMIX: tạo so-do-mach.html (trang đọc) và so-do-mach-a3.svg (một tờ A3).
 
 Chạy: python3 ve_mach.py
-Script dừng nếu số chân khác với firmware, hoặc có tín hiệu chỉ nối một đầu.
+Script dừng nếu trùng chân, hoặc có tín hiệu chỉ nối một đầu.
 """
 import re
 from collections import defaultdict
@@ -11,16 +11,15 @@ from pathlib import Path
 HERE = Path(__file__).parent
 FIRMWARE = HERE / "../../simulation/wokwi/sketch.ino"
 
-# Tín hiệu -> GPIO. Phải khớp với firmware, trừ hai tín hiệu mới của mạch này.
-PINS = {
-    "PWM_C": 25, "PWM_M": 27, "PWM_Y": 32, "STIR": 33,
-    "TRIG_C": 16, "TRIG_M": 17, "TRIG_Y": 18,
-    "ECHO_C": 34, "ECHO_M": 35, "ECHO_Y": 36,
-    "HX_DT": 19, "HX_SCK": 23, "SDA": 21, "SCL": 22,
-    "SELECT": 13, "START": 14, "STOP": 4,
-    "VM_OK": 39, "nFAULT": 26,
+# Nano: cảm biến và động cơ. Chân là số Arduino, A0-A5 cũng dùng được như chân số.
+NANO = {
+    "NANO_RX": "D0", "NANO_TX": "D1", "nFAULT": "D2", "HX_DT": "D4", "HX_SCK": "D5",
+    "PWM_C": "D3", "PWM_M": "D9", "PWM_Y": "D10", "STIR": "D11", "nSLEEP": "D12",
+    "TRIG_C": "D6", "ECHO_C": "D7", "TRIG_M": "D8", "ECHO_M": "A0", "TRIG_Y": "D13", "ECHO_Y": "A1",
+    "STOP": "A2", "ESTOP": "A3",
 }
-NEW = {"VM_OK", "nFAULT"}  # firmware chưa đọc
+# ESP32: mạng, màn hình, hai nút chọn
+ESP = {"ESP_RX": 16, "ESP_TX": 17, "SDA": 21, "SCL": 22, "SELECT": 13, "START": 14}
 
 nets = defaultdict(set)  # tên tín hiệu -> các khối có nối tới
 
@@ -95,150 +94,137 @@ class Block:
 
 
 # ---------- 1. Nguồn ----------
-P = Block("nguon", 1120, 400)
-P.box(20, 55, 70, 70, "J1", "12 V")
-P.wire((90, 80), (110, 80)); P.wire((90, 108), (105, 108), (105, 125)); P.gnd(105, 125)
-P.wire((110, 80), (165, 80)); P.add('<rect class="b" x="118" y="73" width="39" height="14"/><path class="c" d="M118 80h39"/>')
-P.text(137, 64, "F1 T2A", "t", "middle")
-P.wire((165, 80), (190, 80)); P.add('<path class="c f" d="M190 71v18l16 -9z"/><path class="c2" d="M206 71v18"/>')
-P.text(198, 64, "D1 SS54", "t", "middle")
-P.wire((206, 80), (360, 80)); P.dot(250, 80); P.cap(250, 80, "C1 470µ", polar=True)
-P.power(290, 80, "+12V"); P.dot(290, 80); P.dot(335, 80); P.wire((335, 80), (335, 290), (360, 290))
-P.box(360, 50, 140, 70, "U4 XL4016", "chỉnh 9,0 V"); P.gnd(430, 120)
-P.wire((500, 80), (625, 80)); P.dot(545, 80); P.cap(545, 80, "C2 470µ", polar=True)
-P.add('<path class="c2" d="M625 80L686 73M681 80V70M653 76V50M640 50h26"/><circle class="d" cx="625" cy="80" r="3.2"/><circle class="d" cx="681" cy="80" r="3.2"/>')
-P.text(653, 40, "S1 dừng khẩn (NC, tự giữ)", "r", "middle")
-P.wire((681, 80), (1000, 80)); P.dot(730, 80); P.cap(730, 80, "C3 470µ", polar=True)
-P.dot(870, 80); P.res_v(870, 80, "R1 22k"); P.dot(870, 135); P.wire((870, 125), (870, 145))
-P.wire((870, 135), (950, 135)); P.tag(950, 135, "VM_OK"); P.res_v(870, 145, "R2 10k"); P.gnd(870, 190)
-P.power(1000, 80, "VM (9 V)"); P.text(1016, 84, "tới U2, U3")
-P.box(360, 260, 140, 70, "U5 buck", "5,0 V / 2 A"); P.gnd(430, 330)
-P.wire((500, 290), (640, 290)); P.dot(545, 290); P.cap(545, 290, "C4 470µ", polar=True)
-P.dot(610, 290); P.power(610, 290, "+5V")
-P.add('<path class="c2" d="M640 290a24 24 0 0 1 48 0"/><circle class="d" cx="640" cy="290" r="3.2"/><circle class="d" cx="688" cy="290" r="3.2"/>')
-P.text(664, 316, "JP1: tháo khi", "t", "middle"); P.text(664, 332, "cắm USB", "t", "middle")
-P.wire((688, 290), (760, 290)); P.box(760, 255, 180, 70, "ESP32 devkit", "chân 5V → LDO → 3V3"); P.gnd(850, 325)
-P.wire((940, 290), (1000, 290)); P.power(1000, 290, "+3V3"); P.text(1016, 294, "HX711, kéo lên")
-P.text(20, 375, "Mọi GND gặp nhau ở một điểm duy nhất tại cực âm của U4. Dây về của động cơ đi riêng, không chung với dây về của HX711.", "n")
+P = Block("nguon", 1120, 420)
+P.box(20, 55, 70, 70, "J1", "12 V 3 A")
+P.wire((90, 80), (118, 80)); P.wire((90, 108), (105, 108), (105, 125)); P.gnd(105, 125)
+P.add('<rect class="b" x="118" y="73" width="39" height="14"/><path class="c" d="M118 80h39"/>'); P.text(137, 64, "F1 3 A", "t", "middle")
+P.wire((157, 80), (360, 80)); P.power(230, 80, "+12V"); P.dot(230, 80); P.dot(300, 80); P.wire((300, 80), (300, 300), (360, 300))
+P.box(360, 45, 150, 75, "U4 XL4016", "chỉnh 9,0 V"); P.gnd(435, 120)
+P.wire((510, 80), (625, 80))
+P.add('<path class="c2" d="M625 80L686 73M681 80V70M653 76V50M640 50h26"/>'); P.dot(625, 80); P.dot(681, 80)
+P.text(653, 40, "S1 dừng khẩn, tự giữ", "r", "middle")
+P.text(700, 104, "tiếp điểm NC: cắt 9 V")
+P.wire((681, 80), (900, 80)); P.power(900, 80, "VM (9 V)"); P.text(916, 84, "tới U2, U3")
+P.add('<path class="c" stroke-dasharray="4 4" d="M653 76V160"/><path class="c2" d="M625 175L679 158M653 160V166"/>')
+P.dot(625, 175); P.dot(681, 175); P.wire((681, 175), (720, 175)); P.gnd(720, 175); P.wire((560, 175), (625, 175)); P.tag(560, 175, "ESTOP", left=True)
+P.text(740, 180, "tiếp điểm NO: báo cho Nano biết")
+P.box(360, 265, 150, 75, "U5 buck", "5,0 V, từ 2 A"); P.gnd(435, 340)
+P.wire((510, 300), (680, 300)); P.dot(570, 300); P.power(570, 300, "+5V")
+P.dot(640, 300); P.wire((640, 300), (640, 370), (680, 370))
+for y, jp, n in ((300, "JP1", "chân 5V của ESP32"), (370, "JP2", "chân 5V của Nano")):
+    P.add(f'<path class="c2" d="M680 {y}a22 22 0 0 1 44 0"/>'); P.dot(680, y); P.dot(724, y)
+    P.text(702, y + 18, jp, "r", "middle"); P.wire((724, y), (780, y)); P.text(790, y + 5, n)
+P.text(20, 405, "JP1, JP2 là dây cắm rút được: cắm USB vào board nào thì rút dây 5 V của board đó trước.", "n")
 
-# ---------- 2. ESP32 ----------
-E = Block("esp", 700, 440)
-E.box(230, 20, 240, 400)
-E.text(350, 215, "U1", "r", "middle"); E.text(350, 233, "ESP32 devkit", "t", "middle"); E.text(350, 250, "(D0WDQ6, CH340)", "t", "middle")
-left = ["ECHO_C", "ECHO_M", "ECHO_Y", "VM_OK", "nFAULT", "HX_DT", "SELECT", "START", "STOP"]
-right = ["PWM_C", "PWM_M", "PWM_Y", "STIR", "TRIG_C", "TRIG_M", "TRIG_Y", "HX_SCK", "SDA", "SCL"]
-for i, n in enumerate(left):
-    y = 50 + i * 30
-    E.wire((180, y), (230, y)); E.tag(180, y, n, left=True)
-    E.text(238, y + 5, f"IO{PINS[n]}" + (" mới" if n in NEW else ""), "t")
-for i, n in enumerate(right):
-    y = 50 + i * 30
-    E.wire((470, y), (520, y)); E.tag(520, y, n); E.text(462, y + 5, f"IO{PINS[n]}", "t", "end")
-E.wire((230, 365), (150, 365)); E.power(150, 365, "+5V (qua JP1)"); E.text(238, 370, "5V")
-E.wire((230, 395), (150, 395), ); E.gnd(150, 395); E.text(238, 400, "GND")
-E.wire((470, 380), (550, 380)); E.power(550, 380, "+3V3"); E.text(462, 385, "3V3", "t", "end")
+# ---------- 2. Nano ----------
+def board(b, h, ref, l1, l2, left, right, name, jumper):
+    b.box(230, 20, 240, h, ref, l1); b.text(350, 20 + h / 2 + 33, l2, "t", "middle")
+    for i, n in enumerate(left):
+        y = 50 + i * 30
+        b.wire((180, y), (230, y)); b.tag(180, y, n, left=True); b.text(238, y + 5, name(n))
+    for i, n in enumerate(right):
+        y = 50 + i * 30
+        b.wire((470, y), (520, y)); b.tag(520, y, n); b.text(462, y + 5, name(n), "t", "end")
+    y = h - 15
+    b.wire((230, y), (150, y)); b.power(150, y, f"+5V qua {jumper}"); b.text(238, y + 5, "5V")
+    b.wire((470, y), (550, y)); b.gnd(550, y); b.text(462, y + 5, "GND", "t", "end")
+
+N = Block("nano", 700, 395)
+board(N, 360, "U1", "Arduino Nano 5 V", "cảm biến, động cơ",
+      ["NANO_RX", "NANO_TX", "HX_DT", "ECHO_C", "ECHO_M", "ECHO_Y", "nFAULT", "STOP", "ESTOP"],
+      ["PWM_C", "PWM_M", "PWM_Y", "STIR", "nSLEEP", "HX_SCK", "TRIG_C", "TRIG_M", "TRIG_Y"], lambda n: NANO[n], "JP2")
 
 # ---------- 3. Lái động cơ ----------
-D = Block("lai", 1120, 650)
-def driver(y0, ref, a, b, first):
-    D.box(420, y0 + 55, 180, 225, ref, "DRV8833")
-    D.wire((510, y0 + 55), (510, y0 + 25), (40, y0 + 25)); D.dot(510, y0 + 25)
-    D.power(510, y0 + 25, "VM (9 V)"); D.cap(40, y0 + 25, "10µ", 50)
-    D.text(528, y0 + 72, "VM", "t"); D.text(510, y0 + 274, "GND", "t", "middle"); D.gnd(510, y0 + 280)
+D = Block("lai", 1120, 560)
+def driver(y0, ref, a, b):
+    D.box(420, y0 + 45, 180, 215, ref, "DRV8833")
+    D.wire((510, y0 + 45), (510, y0 + 25)); D.power(510, y0 + 25, "VM (9 V)")
+    D.text(510, y0 + 62, "VCC", "t", "middle"); D.text(510, y0 + 254, "GND", "t", "middle"); D.gnd(510, y0 + 260)
     for k, (net, mref, mval) in enumerate((a, b)):
-        ch, y = "AB"[k], y0 + 80 + 80 * k
-        D.tag(190, y, net, left=True); D.wire((190, y), (420, y)); D.dot(250, y)
-        D.res_v(250, y, "10k", 40); D.gnd(250, y + 40)
-        D.wire((420, y + 25), (385, y + 25)); D.gnd(385, y + 25)
-        D.text(428, y + 5, f"{ch}IN1"); D.text(428, y + 30, f"{ch}IN2")
-        D.text(592, y + 5, f"{ch}OUT1", "t", "end"); D.text(592, y + 55, f"{ch}OUT2", "t", "end")
-        D.wire((600, y), (860, y), (860, y + 8)); D.wire((600, y + 50), (860, y + 50), (860, y + 42))
-        D.dot(740, y); D.dot(740, y + 50); D.cap(740, y, "100n", 50, ground=False)
-        D.motor(860, y + 25, mref, mval)
-    y = y0 + 240
-    D.wire((420, y), (380, y)); D.res_h(330, y, "10k"); D.wire((330, y), (315, y)); D.power(315, y, "+3V3"); D.text(428, y + 5, "nSLEEP")
-    y = y0 + 265
-    D.tag(190, y, "nFAULT", left=True); D.wire((190, y), (420, y)); D.text(428, y + 5, "nFAULT")
-    if first:
-        D.dot(230, y); D.res_v(230, y, "10k", 36); D.power(230, y + 36, "+3V3", down=True)
-    y = y0 + 260
-    D.text(592, y + 5, "xISEN", "t", "end"); D.wire((600, y), (640, y)); D.res_h(640, y, "0,2 Ω mỗi kênh"); D.wire((690, y), (720, y)); D.gnd(720, y)
-driver(10, "U2", ("PWM_C", "M1", "bơm C, xanh lơ"), ("PWM_M", "M2", "bơm M, hồng"), True)
-driver(345, "U3", ("PWM_Y", "M3", "bơm Y, vàng"), ("STIR", "M4", "khuấy, chỉ bật và tắt"), False)
+        y = y0 + 75 + 72 * k
+        D.tag(190, y, net, left=True); D.wire((190, y), (420, y))
+        D.wire((420, y + 25), (370, y + 25)); D.gnd(370, y + 25)
+        for d, w in ((0, "IN"), (25, "IN")): D.text(428, y + d + 5, f"{w}{2*k+1+(d>0)}")
+        for d in (0, 44): D.text(592, y + d + 5, f"OUT{2*k+1+(d>0)}", "t", "end")
+        D.wire((600, y), (860, y), (860, y + 5)); D.wire((600, y + 44), (860, y + 44), (860, y + 39))
+        D.motor(860, y + 22, mref, mval)
+    for dy, net, pin in ((216, "nSLEEP", "EEP"), (242, "nFAULT", "ULT")):
+        D.tag(190, y0 + dy, net, left=True); D.wire((190, y0 + dy), (420, y0 + dy)); D.text(428, y0 + dy + 5, pin)
+driver(0, "U2", ("PWM_C", "M1", "bơm C, xanh lơ"), ("PWM_M", "M2", "bơm M, hồng"))
+driver(280, "U3", ("PWM_Y", "M3", "bơm Y, vàng"), ("STIR", "M4", "khuấy, chỉ bật và tắt"))
 
 # ---------- 4. Mức màu ----------
-S = Block("muc", 1120, 215)
+S = Block("muc", 1120, 190)
 for i, c in enumerate("CMY"):
     x = 20 + 375 * i
-    S.box(x, 45, 110, 135); S.text(x + 10, 66, f"U{7+i}", "r"); S.text(x + 10, 172, "HC-SR04")
-    for y, n in ((75, "VCC"), (100, "TRIG"), (130, "ECHO"), (155, "GND")):
-        S.text(x + 102, y + 5, n, "t", "end")
-    S.wire((x + 110, 75), (x + 135, 75), (x + 135, 48)); S.power(x + 135, 48, "+5V")
-    S.wire((x + 110, 100), (x + 245, 100)); S.tag(x + 245, 100, f"TRIG_{c}")
-    S.wire((x + 110, 130), (x + 140, 130)); S.res_h(x + 140, 130, "1k"); S.wire((x + 190, 130), (x + 245, 130)); S.tag(x + 245, 130, f"ECHO_{c}")
-    S.dot(x + 210, 130); S.res_v(x + 210, 130, "2k"); S.gnd(x + 210, 175)
-    S.wire((x + 110, 155), (x + 130, 155), (x + 130, 165)); S.gnd(x + 130, 165)
+    S.box(x, 40, 120, 125); S.text(x + 10, 61, f"U{6+i}", "r"); S.text(x + 10, 157, "HC-SR04")
+    for y, n in ((65, "VCC"), (90, "TRIG"), (117, "ECHO"), (145, "GND")):
+        S.text(x + 112, y + 5, n, "t", "end")
+    S.wire((x + 120, 65), (x + 145, 65), (x + 145, 40)); S.power(x + 145, 40, "+5V")
+    for y, n in ((90, "TRIG"), (117, "ECHO")):
+        S.wire((x + 120, y), (x + 200, y)); S.tag(x + 200, y, f"{n}_{c}")
+    S.wire((x + 120, 145), (x + 145, 145)); S.gnd(x + 145, 145)
 
 # ---------- 5. Cân ----------
-H = Block("can", 740, 290)
+H = Block("can", 740, 285)
 H.add('<path class="w" d="M120 60L190 140L120 220L50 140Z"/>')
 for cx, cy, r in ((155, 100, 49), (155, 180, -49), (85, 180, 49), (85, 100, -49)):
     H.add(f'<rect class="b" x="{cx-17}" y="{cy-6}" width="34" height="12" transform="rotate({r} {cx} {cy})"/>')
 H.text(120, 137, "Load cell", "r", "middle"); H.text(120, 154, "2 kg", "t", "middle")
-H.box(350, 40, 150, 215); H.text(425, 128, "U10", "r", "middle"); H.text(425, 145, "HX711", "t", "middle")
-H.wire((120, 60), (350, 60)); H.wire((190, 140), (300, 140), (300, 105), (350, 105)); H.wire((50, 140), (30, 140), (30, 262), (310, 262), (310, 165), (350, 165)); H.wire((120, 220), (350, 220))
-for y, n in ((60, "E+"), (105, "A+"), (165, "A−"), (220, "E−")): H.text(358, y + 5, n)
-for y, n in ((60, "VCC"), (175, "DT"), (205, "SCK"), (235, "GND")): H.text(492, y + 5, n, "t", "end")
-H.wire((500, 60), (640, 60)); H.dot(525, 60); H.cap(525, 60, "100n"); H.dot(590, 60); H.cap(590, 60, "100µ", polar=True)
-H.res_h(640, 60, "FB1 600 Ω", 50); H.wire((690, 60), (715, 60), (715, 85)); H.power(715, 85, "+3V3", down=True)
-H.wire((500, 175), (560, 175)); H.tag(560, 175, "HX_DT"); H.wire((500, 205), (560, 205)); H.tag(560, 205, "HX_SCK")
-H.wire((500, 235), (525, 235)); H.gnd(525, 235)
-H.text(350, 280, "Chân 15 (RATE) hàn lên DVDD để đo 80 lần/giây", "n")
+H.box(350, 40, 150, 215, "U9", "module HX711")
+H.wire((120, 60), (350, 60)); H.wire((190, 140), (300, 140), (300, 105), (350, 105)); H.wire((50, 140), (30, 140), (30, 262), (310, 262), (310, 185), (350, 185)); H.wire((120, 220), (350, 220))
+for y, n in ((60, "E+"), (105, "A+"), (185, "A−"), (220, "E−")): H.text(358, y + 5, n)
+for y, n in ((60, "VCC"), (105, "DT"), (185, "SCK"), (225, "GND")): H.text(492, y + 5, n, "t", "end")
+H.wire((500, 60), (560, 60)); H.power(560, 60, "+5V")
+for y, n in ((105, "HX_DT"), (185, "HX_SCK")): H.wire((500, y), (560, y)); H.tag(560, y, n)
+H.wire((500, 225), (560, 225)); H.gnd(560, 225)
 
-# ---------- 6. LCD ----------
-L = Block("lcd", 740, 235)
-L.box(240, 40, 150, 165); L.text(315, 108, "U6", "r", "middle"); L.text(315, 125, "BSS138", "t", "middle")
-L.box(520, 40, 190, 165); L.text(625, 108, "LCD 20×4", "r", "middle"); L.text(625, 125, "PCF8574, 0x27", "t", "middle")
-for y, n in ((65, "LV"), (145, "A1"), (170, "A2")): L.text(248, y + 5, n)
-for y, n in ((65, "HV"), (145, "B1"), (170, "B2")): L.text(382, y + 5, n, "t", "end")
-for y, n in ((65, "VCC"), (145, "SDA"), (170, "SCL"), (195, "GND")): L.text(528, y + 5, n)
-L.wire((240, 65), (205, 65), (205, 48)); L.power(205, 48, "+3V3")
-L.wire((390, 65), (520, 65)); L.dot(455, 65); L.wire((455, 65), (455, 48)); L.power(455, 48, "+5V")
-for y, n in ((145, "SDA"), (170, "SCL")):
-    L.tag(150, y, n, left=True); L.wire((150, y), (240, y)); L.wire((390, y), (520, y))
-L.wire((520, 195), (490, 195)); L.gnd(490, 195); L.gnd(315, 205)
+# ---------- 6. ESP32 ----------
+E = Block("esp", 700, 235)
+board(E, 200, "U10", "ESP32 devkit", "mạng, giao diện", ["ESP_RX", "SELECT", "START"], ["ESP_TX", "SDA", "SCL"], lambda n: f"IO{ESP[n]}", "JP1")
 
-# ---------- 7. Nút ----------
-B = Block("nut", 740, 235)
-for i, (n, t) in enumerate((("SELECT", "S2 Chọn màu"), ("START", "S3 Bắt đầu"), ("STOP", "S4 Dừng (mềm)"))):
-    x = 45 + 245 * i
-    B.power(x, 38, "+3V3"); B.res_v(x, 38, "10k"); B.dot(x, 92); B.wire((x, 83), (x, 100))
-    B.wire((x, 92), (x + 100, 92)); B.tag(x + 100, 92, n); B.dot(x + 65, 92); B.cap(x + 65, 92, "100n")
-    B.res_v(x, 100, "1k", 42)
-    B.add(f'<path class="c2" d="M{x} 148L{x-9} 180M{x-5} 164h-14M{x-19} 157v14"/><circle class="d" cx="{x}" cy="146" r="3"/><circle class="d" cx="{x}" cy="184" r="3"/>')
-    B.wire((x, 142), (x, 146)); B.wire((x, 184), (x, 192)); B.gnd(x, 192); B.text(x + 14, 190, t, "r")
+# ---------- 7. Nối hai board, màn hình ----------
+L = Block("noi", 740, 300)
+L.box(230, 40, 160, 225, "U11", "module 4 kênh"); L.text(310, 186, "3,3 V ↔ 5 V", "t", "middle")
+L.box(560, 150, 160, 130, "LCD 20×4", "I2C, 0x27")
+L.text(238, 70, "LV"); L.text(382, 70, "HV", "t", "end")
+L.wire((230, 65), (195, 65), (195, 45)); L.power(195, 45, "3V3 của ESP32")
+L.wire((390, 65), (430, 65), (430, 45)); L.power(430, 45, "+5V"); L.gnd(310, 265)
+for i, (y, l, r) in enumerate(((100, "ESP_RX", "NANO_TX"), (128, "ESP_TX", "NANO_RX"), (175, "SDA", ""), (203, "SCL", ""))):
+    L.tag(150, y, l, left=True); L.wire((150, y), (230, y)); L.text(238, y + 5, f"A{i+1}"); L.text(382, y + 5, f"B{i+1}", "t", "end")
+    if r:
+        L.wire((390, y), (450, y)); L.tag(450, y, r)
+    else:
+        L.wire((390, y), (560, y)); L.text(568, y + 5, l)
+L.wire((560, 240), (500, 240)); L.power(500, 240, "+5V"); L.text(568, 245, "VCC"); L.wire((560, 265), (500, 265)); L.gnd(500, 265); L.text(568, 270, "GND")
 
-BLOCKS = [P, E, D, S, H, L, B]
+# ---------- 8. Nút ----------
+B = Block("nut", 740, 110)
+for i, (n, t) in enumerate((("SELECT", "S2 Chọn màu"), ("START", "S3 Bắt đầu"), ("STOP", "S4 Dừng"))):
+    x = 95 + 245 * i
+    B.tag(x, 60, n, left=True); B.wire((x, 60), (x + 20, 60)); B.dot(x + 20, 60); B.dot(x + 64, 60)
+    B.add(f'<path class="c2" d="M{x+18} 48h48M{x+42} 48V34M{x+33} 34h18"/>')
+    B.wire((x + 64, 60), (x + 85, 60)); B.gnd(x + 85, 60); B.text(x + 42, 24, t, "r", "middle")
+
+BLOCKS = [P, N, D, S, H, E, L, B]
 
 
 # ---------- Kiểm tra ----------
 def check():
     src = FIRMWARE.read_text()
-    arr = lambda n: [int(v) for v in re.search(rf"{n}\[3\] = {{([^}}]+)}}", src)[1].split(",")]
     one = lambda n: int(re.search(rf"int {n} = (\d+)", src)[1])
-    fw = {}
-    for prefix, name in (("PWM", "PUMP_PIN"), ("TRIG", "TRIG_PIN"), ("ECHO", "ECHO_PIN")):
-        fw |= {f"{prefix}_{c}": v for c, v in zip("CMY", arr(name))}
-    fw |= {"STIR": one("STIR_PIN"), "HX_DT": one("HX711_DATA"), "HX_SCK": one("HX711_CLOCK"),
-           "SELECT": one("BUTTON_SELECT"), "START": one("BUTTON_START"), "STOP": one("BUTTON_STOP"), "SDA": 21, "SCL": 22}
-    assert fw == {k: v for k, v in PINS.items() if k not in NEW}, "Số chân khác firmware"
-    assert len(set(PINS.values())) == len(PINS), "Hai tín hiệu trùng chân"
-    outputs = [n for n in PINS if n.startswith(("PWM", "TRIG")) or n in ("STIR", "HX_SCK", "SDA", "SCL")]
-    assert all(PINS[n] < 34 for n in outputs), "GPIO 34-39 chỉ làm ngõ vào"
-    for net in PINS:
-        assert "esp" in nets[net] and len(nets[net]) == 2, f"{net} nối ở {nets[net]}"
-    assert set(nets) == set(PINS), "Có nhãn lạ"
-    print(f"Đạt: {len(PINS)} tín hiệu, {len(fw)} chân khớp firmware, không có đầu dây hở")
+    # Chân của màn hình và hai nút giữ nguyên như firmware hiện tại, phần còn lại chuyển sang Nano
+    assert (ESP["SELECT"], ESP["START"], ESP["SDA"], ESP["SCL"]) == (one("BUTTON_SELECT"), one("BUTTON_START"), 21, 22)
+    for pins in (NANO, ESP):
+        assert len(set(pins.values())) == len(pins), "Hai tín hiệu trùng chân"
+    # Timer 1 (D9, D10) và timer 2 (D3, D11) đổi được tần số PWM mà không làm sai millis()
+    assert {NANO[n] for n in ("PWM_C", "PWM_M", "PWM_Y")} <= {"D3", "D9", "D10", "D11"}
+    assert not {"A6", "A7"} & set(NANO.values()), "A6, A7 chỉ đọc analog"
+    for net in NANO | ESP:
+        where = nets[net] - {"nano", "esp"}
+        assert len(where) == 1 and nets[net] - where == {"nano" if net in NANO else "esp"}, f"{net} nối ở {nets[net]}"
+    assert set(nets) == set(NANO) | set(ESP), "Có nhãn lạ"
+    print(f"Đạt: Nano {len(NANO)} chân, ESP32 {len(ESP)} chân, không trùng, không có đầu dây hở")
 
 
 # ---------- Tờ A3 ----------
@@ -248,15 +234,15 @@ A3_STYLE = """svg{background:#fff}text{font:13px 'DejaVu Sans',Arial,sans-serif;
 .h{font-size:19px;font-weight:700}.fr{fill:none;stroke:#9aa3b5}.big{font-size:24px;font-weight:700}"""
 
 def sheet():
-    W, HH = 1960, 1420
-    place = [(P, 20, 20, "1. Nguồn"), (D, 20, 465, "3. Lái động cơ"), (S, 20, 1155, "4. Mức màu"),
-             (E, 1180, 20, "2. ESP32"), (H, 1180, 505, "5. Cân"), (L, 1180, 835, "6. Màn hình"), (B, 1180, 1110, "7. Nút bấm")]
+    W, HH = 1960, 1470
+    place = [(P, 20, 20, "1. Nguồn"), (D, 20, 480, "3. Lái động cơ"), (S, 20, 1080, "4. Mức màu"),
+             (N, 1180, 20, "2. Nano"), (H, 1180, 455, "5. Cân"), (E, 1180, 780, "6. ESP32"), (L, 1180, 1055, "7. Nối hai board, màn hình"), (B, 20, 1310, "8. Nút bấm")]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {HH}"><style>{A3_STYLE}</style><rect width="{W}" height="{HH}" fill="#fff"/>']
     for b, x, y, title in place:
         w = 1140 if x == 20 else 760
         out.append(f'<rect class="fr" x="{x}" y="{y}" width="{w}" height="{b.h+30}"/><text class="h" x="{x+12}" y="{y+22}">{title}</text>'
                    f'<g transform="translate({x+10} {y+28})">{"".join(b.out)}</g>')
-    out.append('<text class="big" x="1182" y="1398">COLMIX, sơ đồ nguyên lý</text><text x="1590" y="1398">Bản nháp để góp ý, 26/12/2026. Chưa lắp, chưa đo.</text></svg>')
+    out.append('<text class="big" x="1182" y="1440">COLMIX, sơ đồ nguyên lý</text><text x="1535" y="1440">Bản nháp để góp ý, 26/12/2026, bản hai board. Chưa lắp, chưa đo.</text></svg>')
     return "".join(out)
 
 
@@ -266,5 +252,7 @@ if __name__ == "__main__":
     page = (HERE / "trang-mau.html").read_text()
     for b in BLOCKS:
         page = page.replace(f"<!--{b.name}-->", b.svg(f"Sơ đồ nguyên lý khối {b.name}"))
-    rows = "".join(f"<tr><td>IO{g}<td>{n}<td>{'chưa đọc' if n in NEW else 'khớp'}" for n, g in sorted(PINS.items(), key=lambda t: t[1]))
-    (HERE / "so-do-mach.html").write_text(page.replace("<!--chan-->", rows))
+    for key, pins in (("chan-nano", NANO), ("chan-esp", {n: f"IO{g}" for n, g in ESP.items()})):
+        page = page.replace(f"<!--{key}-->", "".join(f"<tr><td>{g}<td>{n}" for n, g in pins.items()))
+    assert "<!--" not in page, "Còn chỗ chưa điền"
+    (HERE / "so-do-mach.html").write_text(page)

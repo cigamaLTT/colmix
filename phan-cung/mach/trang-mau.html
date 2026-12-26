@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mạch COLMIX để góp ý</title>
-<meta name="claude:search" content="Sơ đồ nguyên lý mạch máy pha màu dùng ESP32, kèm danh sách điểm cần người có kinh nghiệm phần cứng góp ý. Có sơ đồ khối đánh số, bảy sơ đồ mạch, bảng chân GPIO, tính nguồn và danh sách linh kiện. Circuit design review, schematic, pinout, BOM.">
+<meta name="claude:search" content="Sơ đồ mạch máy pha màu dùng Arduino Nano và ESP32, ráp từ module, kèm danh sách điểm cần người có kinh nghiệm phần cứng góp ý. Có sơ đồ khối đánh số, tám sơ đồ mạch, bảng chân, cách hai board nói chuyện và tính nguồn. Circuit design review, schematic, pinout, UART.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#141824,#e8ebf5);--mut:light-dark(#4b5366,#a9b2c8);--line:light-dark(#cfd6e6,#2b3350);--zone:light-dark(#eef2ff,#121830);--blue:light-dark(#1240e0,#8ba6ff);--red:light-dark(#c4122f,#ff7088);
@@ -14,7 +14,7 @@ header{background:#1240e0;color:#fff;padding-block:clamp(22px,3vw,36px)}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
 h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:10px}h3{font-size:19px;line-height:1.25}
 p{margin:0 0 12px;max-width:72ch}header p{margin:12px 0 0}
-nav{display:flex;gap:22px;margin-top:18px}nav a{color:#fff;padding:10px 0;white-space:nowrap}
+nav{display:flex;gap:22px;margin-top:18px}nav a{flex:none;color:#fff;padding:10px 0;white-space:nowrap}
 .scroll{overflow-x:auto}.zone{background:var(--zone)}a{color:var(--blue)}
 figure{margin:0 0 30px}figcaption{color:var(--mut);max-width:80ch;margin-top:8px}figure h3{margin-bottom:8px}
 svg{display:block;width:100%;height:auto}svg text{font:13px Inter,system-ui,sans-serif;fill:var(--ink)}
@@ -35,97 +35,64 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mut)}}
 </style></head><body>
 <header><h1>Mạch COLMIX, bản nháp để góp ý</h1>
-<p>Máy pha màu: ESP32 bơm lần lượt ba màu C, M, Y vào một khay đặt trên cân, dừng theo số gam, rồi khuấy. Mẻ từ 30 đến 300 g. Mỗi lúc chỉ một động cơ chạy.</p>
-<p><strong>Mạch này mới có trên giấy, chưa lắp và chưa đo.</strong> Nhóm nhờ anh xem trước khi mua linh kiện, nhất là tám điểm đánh số bên dưới.</p>
-<nav class="scroll" aria-label="Mục lục"><a href="#gop-y">Cần góp ý</a><a href="#so-do">Sơ đồ</a><a href="#chan">Chân và nguồn</a><a href="#firmware">Firmware</a><a href="#linh-kien">Linh kiện</a></nav></header>
+<p>Máy pha màu: bơm lần lượt ba màu C, M, Y vào một khay đặt trên cân, dừng theo số gam, rồi khuấy. Arduino Nano giữ cảm biến và động cơ. ESP32 lo Wi-Fi, server và màn hình. Mạch ráp từ module có sẵn, không cần điện trở hay tụ rời.</p>
+<p><strong>Mạch này mới có trên giấy, chưa lắp và chưa đo.</strong> Nhóm nhờ anh xem giúp, nhất là tám điểm đánh số bên dưới.</p>
+<nav class="scroll" aria-label="Mục lục"><a href="#gop-y">Cần góp ý</a><a href="#giao-tiep">Hai board nói chuyện</a><a href="#so-do">Sơ đồ</a><a href="#chan">Chân và nguồn</a><a href="#thu">Đã thử</a></nav></header>
 
-<section class="zone"><div class="scroll"><svg class="o" viewBox="0 0 1120 430" style="min-width:760px" role="img" aria-label="Sơ đồ khối: adapter 12 V chia hai nhánh, 9 V cho động cơ qua nút dừng khẩn và 5 V cho ESP32. Các số là điểm cần góp ý.">
+<section class="zone"><div class="scroll"><svg class="o" viewBox="0 0 1120 430" style="min-width:760px" role="img" aria-label="Sơ đồ khối: adapter 12 V chia hai nhánh, 9 V cho động cơ qua nút dừng khẩn và 5 V cho Nano và ESP32. Nano nối ESP32 bằng UART. Các số là điểm cần góp ý.">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink);stroke:none"/></marker></defs>
-<path class="m" d="M160 70H230M370 70H440M580 70H650M810 70H900M90 100V230H230M370 230H440"/>
-<path marker-end="url(#a)" d="M680 200V102"/><path marker-end="url(#a)" d="M510 100V198"/><path marker-end="url(#a)" d="M700 245H898"/>
-<path marker-end="url(#a)" d="M310 350V320H480V292"/><path marker-end="url(#a)" d="M570 350V292"/><path marker-end="url(#a)" d="M810 350V320H660V292"/>
-<rect x="20" y="40" width="140" height="60"/><rect x="230" y="40" width="140" height="60"/><rect x="440" y="40" width="140" height="60"/><rect x="650" y="40" width="160" height="60"/><rect x="900" y="40" width="190" height="60"/>
-<rect x="230" y="200" width="140" height="60"/><rect x="440" y="200" width="260" height="90"/><rect x="900" y="215" width="190" height="60"/>
-<rect x="220" y="350" width="180" height="60"/><rect x="480" y="350" width="180" height="60"/><rect x="730" y="350" width="160" height="60"/>
-<g text-anchor="middle"><text class="k" x="90" y="66">Adapter</text><text x="90" y="86">12 V, 3 A</text><text class="k" x="300" y="66">XL4016</text><text x="300" y="86">hạ xuống 9 V</text><text class="k" x="510" y="66">Dừng khẩn</text><text x="510" y="86">cắt 9 V</text>
-<text class="k" x="730" y="66">2 × DRV8833</text><text x="730" y="86">4 kênh</text><text class="k" x="995" y="66">Động cơ</text><text x="995" y="86">3 bơm, 1 khuấy</text><text class="k" x="300" y="226">Buck</text><text x="300" y="246">hạ xuống 5 V</text>
-<text class="k" x="570" y="242">ESP32</text><text x="570" y="262">Wi-Fi, MQTT qua TLS</text><text class="k" x="995" y="241">LCD 20×4</text><text x="995" y="261">I2C, đổi mức 3,3/5 V</text>
-<text class="k" x="310" y="376">3 × HC-SR04</text><text x="310" y="396">mức màu trong chai</text><text class="k" x="570" y="376">Load cell, HX711</text><text x="570" y="396">cân dưới khay</text><text class="k" x="810" y="376">3 nút</text><text x="810" y="396">chọn, bắt đầu, dừng</text></g>
-<text class="s" x="690" y="155">PWM</text><text class="s" x="520" y="155">báo mất 9 V</text>
-<circle cx="1090" cy="40" r="14"/><circle cx="810" cy="40" r="14"/><circle cx="660" cy="350" r="14"/><circle cx="220" cy="350" r="14"/><circle cx="580" cy="40" r="14"/><circle cx="370" cy="40" r="14"/><circle cx="480" cy="350" r="14"/><circle cx="440" cy="200" r="14"/>
-<g text-anchor="middle"><text class="q" x="1090" y="45">1</text><text class="q" x="810" y="45">2</text><text class="q" x="660" y="355">3</text><text class="q" x="220" y="355">4</text><text class="q" x="580" y="45">5</text><text class="q" x="370" y="45">6</text><text class="q" x="480" y="355">7</text><text class="q" x="440" y="205">8</text></g>
-</svg></div></section>
+<path class="m" d="M160 70H230M370 70H440M580 70H650M810 70H900M90 100V230H230M370 230H440"/><path marker-end="url(#a)" d="M680 190V102"/><path marker-end="url(#a)" d="M510 100V188"/><path marker-end="url(#a)" d="M700 215H898"/><path marker-end="url(#a)" d="M900 245H702"/><path marker-end="url(#a)" d="M310 350V320H480V272"/><path marker-end="url(#a)" d="M540 350V272"/><path marker-end="url(#a)" d="M745 350V320H660V272"/><path marker-end="url(#a)" d="M995 350V272"/><rect x="20" y="40" width="140" height="60"/><rect x="230" y="40" width="140" height="60"/><rect x="440" y="40" width="140" height="60"/><rect x="650" y="40" width="160" height="60"/><rect x="900" y="40" width="190" height="60"/><rect x="230" y="200" width="140" height="60"/><rect x="440" y="190" width="260" height="80"/><rect x="900" y="190" width="190" height="80"/><rect x="220" y="350" width="180" height="60"/><rect x="450" y="350" width="180" height="60"/><rect x="680" y="350" width="130" height="60"/><rect x="900" y="350" width="190" height="60"/><g text-anchor="middle"><text class="k" x="90" y="66">Adapter</text><text x="90" y="86">12 V, 3 A</text><text class="k" x="300" y="66">XL4016</text><text x="300" y="86">hạ xuống 9 V</text><text class="k" x="510" y="66">Dừng khẩn</text><text x="510" y="86">cắt 9 V</text><text class="k" x="730" y="66">2 × DRV8833</text><text x="730" y="86">4 kênh</text><text class="k" x="995" y="66">Động cơ</text><text x="995" y="86">3 bơm, 1 khuấy</text><text class="k" x="300" y="226">Buck</text><text x="300" y="246">5 V, cả 2 board</text><text class="k" x="570" y="226">Arduino Nano</text><text x="570" y="246">tự chạy trọn một mẻ</text><text class="k" x="995" y="226">ESP32</text><text x="995" y="246">Wi-Fi, MQTT qua TLS</text><text class="k" x="310" y="376">3 × HC-SR04</text><text x="310" y="396">mức màu trong chai</text><text class="k" x="540" y="376">Load cell, HX711</text><text x="540" y="396">cân dưới khay</text><text class="k" x="745" y="376">Nút Dừng</text><text x="745" y="396">đọc trực tiếp</text><text class="k" x="995" y="376">LCD, 2 nút</text><text x="995" y="396">chọn màu, bắt đầu</text><text class="s" x="800" y="235">UART qua đổi mức</text></g><text class="s" x="690" y="150">PWM</text><text class="s" x="520" y="150">báo đã bấm</text><circle cx="1090" cy="40" r="14"/><circle cx="800" cy="190" r="14"/><circle cx="810" cy="40" r="14"/><circle cx="220" cy="350" r="14"/><circle cx="580" cy="40" r="14"/><circle cx="370" cy="40" r="14"/><circle cx="450" cy="350" r="14"/><circle cx="1090" cy="190" r="14"/><g text-anchor="middle"><text class="q" x="1090" y="45">1</text><text class="q" x="800" y="195">2</text><text class="q" x="810" y="45">3</text><text class="q" x="220" y="355">4</text><text class="q" x="580" y="45">5</text><text class="q" x="370" y="45">6</text><text class="q" x="450" y="355">7</text><text class="q" x="1090" y="195">8</text></g></svg></div></section>
 
 <section id="gop-y"><h2>Tám điểm cần anh xem</h2>
 <p>Xếp theo mức nhóm thấy lo, nặng nhất ở trên. Mỗi điểm gồm cách đang chọn, chỗ chưa chắc và câu hỏi.</p>
 <ol class="ask">
-<li><b class="i">1</b><div><h3>Bơm thật có thể quá yếu so với firmware</h3><p>Chưa chốt mã bơm. Firmware chạy PWM 255, còn 8 g cuối thì hạ xuống 100.</p></div>
-<div><p>Mô phỏng giả định bơm chạy tới 10 g/s. Bơm nhu động 12 V cỡ nhỏ chỉ khoảng 60–90 ml/phút với nước. Ở 9 V và PWM 39%, còn chừng 0,3–0,45 g/s, tức 2,3–3,4 giây mới được 1 g. Firmware lại báo nghẹt nếu 3 giây chưa tăng quá 1 g, nên rất dễ báo nhầm. Phần màu dưới 8 g còn phải khởi động từ đứng yên ở 39%.</p></div>
-<div class="want"><p>Nên chọn bơm loại nào, bao nhiêu ml/phút? Màu đặc như sơn thì trừ hao bao nhiêu?</p></div></li>
-<li><b class="i">2</b><div><h3>DRV8833 ở 9 V, hay MOSFET ở 12 V</h3><p>Hai DRV8833, vì nhóm đã thử tín hiệu với một module. IN2 nối GND nên chỉ quay một chiều.</p></div>
-<div><p>DRV8833 chỉ làm việc tới 10,8 V nên phải thêm tầng 9 V, và bơm 12 V sẽ chạy dưới định mức. Bốn MOSFET kênh N logic-level cộng diode chạy thẳng 12 V thì bỏ được cả U4. Đổi lại mất giới hạn dòng, bảo vệ quá dòng và khả năng đảo chiều để hút ngược chống nhỏ giọt.</p></div>
-<div class="want"><p>Anh sẽ chọn cách nào? Có đáng giữ đảo chiều không?</p></div></li>
-<li><b class="i">3</b><div><h3>Cân: loại 2 kg, cấp 3,3 V, đo 80 lần/giây</h3><p>Khay, màu và motor khuấy ước chừng dưới 1 kg. Cấp 3,3 V để DT không vượt mức ESP32 chịu được.</p></div>
-<div><p>Với loại 1 mV/V, 1 g chỉ là 1,6 µV trên cell 2 kg (0,64 µV trên cell 5 kg). Nhiễu HX711 ở 80 SPS là 90 nV rms, ứng với khoảng 0,06 g và 0,14 g. Ở 10 SPS nhiễu thấp hơn nhưng số đo trễ tới 0,4 giây, dễ bơm lố. Load cell thường ghi cấp 5–10 V, nên 3,3 V là thấp hơn khuyến nghị.</p></div>
-<div class="want"><p>3,3 V có đủ không, hay nên cấp 5 V rồi đổi mức DT và SCK?</p></div></li>
-<li><b class="i">4</b><div><h3>HC-SR04 nhìn vào chai hẹp</h3><p>Cảm biến đặt trên miệng chai rộng 6,5 cm, đo từ 3 đến 20 cm.</p></div>
-<div><p>Các datasheet không thống nhất 15° là cả góc hay nửa góc. Nếu là nửa góc thì ở 20 cm vệt sóng rộng 10,7 cm, dội vào thành chai trước khi tới mặt màu. Trong chai còn có ống hút. Chân Echo 5 V đã qua cầu 1k/2k, còn 3,33 V.</p></div>
-<div class="want"><p>Có nên bỏ cảm biến, tính mức còn lại từ số gam đã bơm? Hay dùng VL53L0X?</p></div></li>
-<li><b class="i">5</b><div><h3>Nút dừng khẩn cắt ở đầu ra 9 V</h3><p>S1 là tiếp điểm thường đóng, tự giữ. ESP32 vẫn có điện để ghi lại mẻ dở.</p></div>
-<div><p>Nút Dừng còn lại (S4) do phần mềm đọc. Nếu ESP32 treo lúc PWM đang bật thì bơm chạy mãi đến khi có người bấm S1. Ngoài ra, firmware chưa đọc VM_OK: nhả S1 trong vòng 3 giây thì bơm chạy tiếp.</p></div>
-<div class="want"><p>Có cần thêm watchdog phần cứng kéo nSLEEP xuống khi ESP32 treo không?</p></div></li>
-<li><b class="i">6</b><div><h3>Biến trở của XL4016 có thể làm cháy driver</h3><p>Chỉnh 9,0 V trước khi nối, rồi cố định biến trở.</p></div>
-<div><p>Module chỉnh được từ 1,25 V tới gần điện áp vào, còn DRV8833 hỏng khi VM quá 11,8 V. Hiện không có gì chặn nếu biến trở bị vặn nhầm hay tiếp xúc kém.</p></div>
-<div class="want"><p>Nên thay bằng buck áp cố định, hay thêm mạch chặn quá áp?</p></div></li>
-<li><b class="i">7</b><div><h3>Nhiễu động cơ vào cân</h3><p>GND nối hình sao, tụ 100 nF ở động cơ, ferrite cho HX711. Khuấy chỉ chạy sau khi cân xong.</p></div>
-<div><p>Cân đọc đúng lúc bơm đang chạy PWM. Trong thiết kế vỏ, HX711 đang nằm cạnh DRV8833, còn dây load cell chạy từ khay lên. Motor khuấy đặt trên khay nên dây của nó cũng có thể kéo lệch số cân.</p></div>
-<div class="want"><p>Có nên dời HX711 xuống sát load cell không? Nối sao đã đủ chưa?</p></div></li>
-<li><b class="i">8</b><div><h3>Board ESP32 đang có bị lạ</h3><p>Firmware tự đặt MAC tạm trong RAM. Không ghi eFuse.</p></div>
-<div><p>eFuse đọc ra toàn số 0, kể cả MAC. Log của ROM ra ở khoảng 177.230 baud thay vì 115.200, khớp tỉ lệ 40/26, nên nhóm đoán ROM nhận nhầm thạch anh 40 MHz thành 26 MHz. Flash, phần RAM được thử, quét Wi-Fi và Bluetooth vẫn chạy.</p></div>
-<div class="want"><p>Anh từng gặp chưa? Có nên thay board trước khi lắp?</p></div></li>
+<li><b class="i">1</b><div><h3>Bơm thật có thể quá yếu so với phần mềm</h3><p>Chưa chốt mã bơm. Chạy PWM 255, còn 8 g cuối thì hạ xuống 100.</p></div><div><p>Bơm nhu động 12 V cỡ nhỏ chỉ khoảng 60–90 ml/phút với nước. Ở 9 V và PWM 39%, còn chừng 0,3–0,45 g/s, tức 2,3–3,4 giây mới được 1 g. Phần mềm lại báo nghẹt nếu 3 giây chưa tăng quá 1 g, nên rất dễ báo nhầm.</p></div><div class="want"><p>Nên chọn bơm bao nhiêu ml/phút? Màu đặc như sơn thì trừ hao bao nhiêu?</p></div></li>
+<li><b class="i">2</b><div><h3>Cách chia việc giữa Nano và ESP32</h3><p>ESP32 gửi cả công thức một lần. Nano tự cân, bơm, khuấy và tự dừng, không chờ ESP32 giữa chừng.</p></div><div><p>ESP32 reset hay mất mạng thì mẻ vẫn chạy xong, Nano giữ kết quả đến khi ESP32 xác nhận. Đổi lại phải nuôi hai firmware, và nút Bắt đầu cùng màn hình không dùng được khi ESP32 chết.</p></div><div class="want"><p>Chia như vậy ổn chưa? UART 38400 qua module BSS138 có đáng lo không?</p></div></li>
+<li><b class="i">3</b><div><h3>Không có tụ và điện trở rời</h3><p>Dựa vào tụ có sẵn trên module. Dùng điện trở kéo lên trong chip Nano và kéo xuống trong DRV8833.</p></div><div><p>Không có tụ 100 nF ở động cơ thì nhiễu chổi than chỉ còn chặn bằng cách đi dây: xoắn đôi dây động cơ, tách khỏi dây cân. Chân EEP của vài module được kéo sẵn lên nguồn động cơ, phải đo trước khi nối vào Nano.</p></div><div class="want"><p>Có cần mua thêm vài tụ 100 nF và một tụ 470 µF cho nhánh 9 V không?</p></div></li>
+<li><b class="i">4</b><div><h3>HC-SR04 nhìn vào chai hẹp</h3><p>Cảm biến đặt trên miệng chai rộng 6,5 cm, đo từ 3 đến 20 cm.</p></div><div><p>Các datasheet không thống nhất 15° là cả góc hay nửa góc. Nếu là nửa góc thì ở 20 cm vệt sóng rộng 10,7 cm, dội vào thành chai trước khi tới mặt màu. Trong chai còn có ống hút.</p></div><div class="want"><p>Có nên bỏ cảm biến, tính mức còn lại từ số gam đã bơm?</p></div></li>
+<li><b class="i">5</b><div><h3>Nút dừng khẩn có hai tiếp điểm</h3><p>Tiếp điểm NC cắt thẳng 9 V. Tiếp điểm NO báo cho Nano để tắt PWM và ghi đúng lỗi.</p></div><div><p>Nano treo thì watchdog của nó tự reset, chân thả nổi và driver ngủ. Bootloader Nano đời cũ có thể kẹt reset liên tục sau watchdog, nên cần nạp Optiboot.</p></div><div class="want"><p>Watchdog của Nano cộng với nút cắt nguồn đã đủ an toàn chưa?</p></div></li>
+<li><b class="i">6</b><div><h3>Biến trở của XL4016 có thể làm cháy driver</h3><p>Chỉnh 9,0 V trước khi nối, rồi cố định biến trở.</p></div><div><p>Module chỉnh được từ 1,25 V tới gần điện áp vào, còn DRV8833 hỏng khi VM quá 11,8 V. Hiện không có gì chặn nếu biến trở bị vặn nhầm.</p></div><div class="want"><p>Nên thay bằng module buck áp cố định không?</p></div></li>
+<li><b class="i">7</b><div><h3>Cân: loại 2 kg, cấp 5 V</h3><p>Nano chạy 5 V nên HX711 và load cell được cấp đúng 5 V.</p></div><div><p>Giả sử module cấp cho load cell khoảng 4,3 V, nhiễu HX711 ở 80 lần/giây ứng với chừng 0,04 g (cell 5 kg: 0,1 g). Nhưng module thường để sẵn 10 lần/giây, trễ tới 0,4 giây, dễ bơm lố. Muốn 80 thì phải sửa chân RATE trên module.</p></div><div class="want"><p>Có đáng sửa chân RATE, hay để 10 lần/giây rồi bơm chậm lại?</p></div></li>
+<li><b class="i">8</b><div><h3>Board ESP32 đang có bị lạ</h3><p>Vẫn dùng. Từ nay nó không giữ bơm nữa nên hỏng cũng không làm tràn màu.</p></div><div><p>eFuse đọc ra toàn số 0, kể cả MAC. Log của ROM ra ở khoảng 177.230 baud thay vì 115.200, khớp tỉ lệ 40/26, nên nhóm đoán ROM nhận nhầm thạch anh 40 MHz thành 26 MHz.</p></div><div class="want"><p>Anh từng gặp chưa? Có nên thay board không?</p></div></li>
 </ol></section>
 
-<section id="so-do" class="zone"><h2>Sơ đồ nguyên lý</h2><p>Hai đầu dây có cùng nhãn xanh là nối với nhau. Trên điện thoại, vuốt ngang để xem hết hình.</p>
-<figure><h3>1. Nguồn</h3><div class="sheet scroll"><!--nguon--></div><figcaption>Chia áp R1/R2 cho 2,81 V khi VM là 9 V, đủ mức cao của ESP32 (2,48 V). Bấm S1 thì về 0.</figcaption></figure>
-<figure><h3>2. ESP32</h3><div class="sheet scroll"><!--esp--></div><figcaption>IO34, 35, 36, 39 chỉ làm ngõ vào và không có kéo lên bên trong. Không dùng các chân quyết định chế độ khởi động (0, 2, 5, 12, 15).</figcaption></figure>
-<figure><h3>3. Lái động cơ</h3><div class="sheet scroll"><!--lai--></div><figcaption>Điện trở kéo xuống giữ động cơ tắt lúc ESP32 đang khởi động. xISEN 0,2 Ω giới hạn khoảng 1 A mỗi kênh. Nhiều module nối thẳng chân này xuống GND, khi đó chỉ còn bảo vệ quá dòng từ 2 A trở lên.</figcaption></figure>
-<figure><h3>4. Mức màu</h3><div class="sheet scroll"><!--muc--></div><figcaption>Firmware đo lần lượt từng cảm biến để sóng không lẫn nhau. Đứt dây Echo thì điện trở 2k kéo về 0 và máy báo lỗi cảm biến.</figcaption></figure>
-<figure><h3>5. Cân</h3><div class="sheet scroll"><!--can--></div><figcaption>Hai dây tín hiệu A+ và A− ngược nhau cũng được, bước hiệu chuẩn chấp nhận hệ số âm.</figcaption></figure>
-<figure><h3>6. Màn hình</h3><div class="sheet scroll"><!--lcd--></div><figcaption>Module I2C của LCD thường kéo SDA, SCL lên 5 V, nên cần đổi mức trước khi vào ESP32.</figcaption></figure>
-<figure><h3>7. Nút bấm</h3><div class="sheet scroll"><!--nut--></div><figcaption>Bấm là mức thấp. Kéo lên ngoài và tụ 100 nF để dây nút không nhận xung nhiễu từ động cơ.</figcaption></figure>
+<section id="giao-tiep" class="zone"><h2>Hai board nói chuyện thế nào</h2>
+<p>UART 38400 baud, mỗi tin một dòng chữ có mã kiểm tra ở cuối. Tin hỏng thì bỏ, bên gửi gửi lại. Giao thức này là đề xuất, chưa viết code.</p>
+<table class="stack"><thead><tr><th>Chiều<th>Tin<th>Khi nào<th>Bên nhận làm gì</thead><tbody>
+<tr><td>ESP32 → Nano<td>Pha: số mẻ, gam C, M, Y<td>Có lệnh từ web hoặc nút Bắt đầu<td>Kiểm tra lại rồi mới bơm. Trùng số mẻ thì không pha lần hai
+<tr><td>ESP32 → Nano<td>Dừng<td>Bấm Dừng trên web<td>Tắt hết động cơ ngay
+<tr><td>ESP32 → Nano<td>Hiệu chuẩn<td>Làm từng bước trên web<td>Đo, lưu hệ số vào EEPROM của Nano
+<tr><td>Nano → ESP32<td>Trạng thái, số cân, gam đã bơm, mức màu, lỗi<td>10 lần/giây khi pha, 1 lần/giây khi rảnh<td>Hiện lên LCD và gửi lên server
+<tr><td>Nano → ESP32<td>Kết quả mẻ<td>Xong mẻ, gửi lại đến khi được xác nhận<td>Lưu flash, gửi server, rồi xác nhận</tbody></table>
+<p style="margin-top:14px">Tin MQTT dự kiến giữ nguyên, nên server và web không phải sửa.</p></section>
+
+<section id="so-do"><h2>Sơ đồ nguyên lý</h2><p>Hai đầu dây có cùng nhãn xanh là nối với nhau. Trên điện thoại, vuốt ngang để xem hết hình.</p>
+<figure><h3>1. Nguồn</h3><div class="sheet scroll"><!--nguon--></div><figcaption>Động cơ và mạch điều khiển dùng hai module hạ áp riêng. Mọi GND nối chung tại một điểm ở cực âm của adapter, dây về của động cơ đi riêng.</figcaption></figure>
+<figure><h3>2. Arduino Nano</h3><div class="sheet scroll"><!--nano--></div><figcaption>D0, D1 dùng chung với cổng USB: rút hai dây UART khi nạp code. Còn trống A4, A5, A6, A7.</figcaption></figure>
+<figure><h3>3. Lái động cơ</h3><div class="sheet scroll"><!--lai--></div><figcaption>Tên chân theo loại module phổ biến: IN1 và IN3 là chân PWM, EEP là nSLEEP, ULT là nFAULT. Nano chưa chạy thì DRV8833 tự kéo các ngõ vào xuống thấp, động cơ tắt.</figcaption></figure>
+<figure><h3>4. Mức màu</h3><div class="sheet scroll"><!--muc--></div><figcaption>Echo 5 V vào thẳng Nano, không cần chia áp. Đo lần lượt từng cảm biến để sóng không lẫn nhau.</figcaption></figure>
+<figure><h3>5. Cân</h3><div class="sheet scroll"><!--can--></div><figcaption>A+ và A− ngược nhau cũng được, bước hiệu chuẩn chấp nhận hệ số âm.</figcaption></figure>
+<figure><h3>6. ESP32</h3><div class="sheet scroll"><!--esp--></div><figcaption>Chân của màn hình và hai nút giữ như firmware hiện tại.</figcaption></figure>
+<figure><h3>7. Nối hai board, màn hình</h3><div class="sheet scroll"><!--noi--></div><figcaption>Một module đổi mức 4 kênh dùng vừa đủ: hai kênh cho UART, hai kênh cho màn hình. Đừng nối thẳng TX của Nano vào ESP32, vì chân đó ra 5 V.</figcaption></figure>
+<figure><h3>8. Nút bấm</h3><div class="sheet scroll"><!--nut--></div><figcaption>Bấm là nối xuống GND, dùng điện trở kéo lên có sẵn trong chip. Nút Dừng về Nano, hai nút kia về ESP32.</figcaption></figure>
 </section>
 
-<section id="chan"><div class="two"><div><h2>Bảng chân</h2><table><thead><tr><th>GPIO<th>Tín hiệu<th>Với firmware</thead><tbody><!--chan--></tbody></table></div>
-<div><h2>Tính nguồn</h2><table class="stack"><thead><tr><th>Tải<th>Lấy để tính<th>Công suất từ 12 V</thead><tbody>
-<tr><td>Một động cơ bị kẹt<td>9 V × 1,2 A, buck 90%<td>12,0 W
+<section id="chan" class="zone"><div class="two"><div><h2>Bảng chân</h2><div class="two" style="gap:0 32px"><table><thead><tr><th>Nano<th>Tín hiệu</thead><tbody><!--chan-nano--></tbody></table>
+<table style="align-self:start"><thead><tr><th>ESP32<th>Tín hiệu</thead><tbody><!--chan-esp--></tbody></table></div></div>
+<div><h2>Tính nguồn</h2><table class="stack"><thead><tr><th>Tải<th>Lấy để tính<th>Từ 12 V</thead><tbody>
+<tr><td>Một động cơ bị kẹt<td>9 V × 2 A, buck 90%<td>20,0 W
 <tr><td>ESP32 lúc phát Wi-Fi<td>5 V × 0,5 A, buck 85%<td>2,9 W
-<tr><td>LCD và 3 cảm biến mức<td>5 V × 0,15 A, buck 85%<td>0,9 W
-<tr><td><strong>Tổng xấu nhất</strong><td>sau diode còn 11,5 V<td><strong>15,8 W, khoảng 1,4 A</strong></tbody></table>
-<p style="margin-top:14px">Vì vậy chọn adapter 12 V 3 A và cầu chì chậm 2 A. Hiệu suất buck và dòng LCD là số ước lượng. Dòng kẹt lấy theo ngưỡng cao nhất của xISEN 0,2 Ω. Nếu module không có điện trở này thì dòng kẹt có thể quá 2 A và phải tính lại.</p>
-<p>Firmware chỉ chạy một động cơ mỗi lúc. Nếu sau này bơm song song thì cả bảng này không còn đúng.</p></div></div></section>
+<tr><td>Nano, LCD, cảm biến<td>5 V × 0,2 A, buck 85%<td>1,2 W
+<tr><td><strong>Tổng xấu nhất</strong><td>&nbsp;<td><strong>24,1 W, khoảng 2 A</strong></tbody></table>
+<p style="margin-top:14px">Vì vậy chọn adapter 12 V 3 A có bảo vệ ngắn mạch. Hiệu suất và dòng 0,2 A là số ước lượng. 2 A là mức thấp nhất mà DRV8833 bắt đầu tự ngắt. Phần mềm chỉ chạy một động cơ mỗi lúc.</p>
+<h2 style="margin-top:28px">Module cần có</h2><ul>
+<li>Arduino Nano 5 V và ESP32 devkit</li><li>2 module DRV8833. Chip vỏ PW chỉ chịu 0,5 A liên tục, vỏ PWP chịu 1,5 A</li><li>XL4016 cho 9 V, một buck 5 V từ 2 A</li><li>1 module đổi mức 4 kênh BSS138</li><li>HX711 và load cell 2 kg, 3 HC-SR04, LCD 20×4 I2C</li>
+<li>Nút dừng khẩn tự giữ, 1 NO và 1 NC, chịu từ 3 A một chiều</li><li>3 nút nhấn, cầu chì 3 A có đế dây</li><li>3 bơm nhu động, 1 motor khuấy: chưa chốt mã</li></ul></div></div></section>
 
-<section id="firmware" class="zone"><div class="two"><div><h2>Firmware phải sửa theo mạch</h2><ul>
-<li>Đọc VM_OK (IO39). Mất 9 V thì tắt PWM ngay và báo đúng lỗi, không chạy tiếp khi có điện lại.</li>
-<li>Đọc nFAULT (IO26) để phân biệt driver quá dòng với nghẹt ống.</li>
-<li>Tăng tần số PWM lên khoảng 20 kHz. <code>analogWrite</code> mặc định 1 kHz, dễ kêu và yếu ở tốc độ thấp.</li>
-<li>Chỉnh ngưỡng báo nghẹt và tốc độ chậm theo bơm thật, thêm một nhịp chạy mạnh lúc khởi động.</li></ul></div>
-<div><h2>Đã thử tới đâu</h2><ul>
-<li><strong>Đã chạy trên board thật:</strong> đọc ghi flash, quét Wi-Fi và Bluetooth, xuất tín hiệu ra DRV8833 đúng thứ tự và thời gian.</li>
-<li><strong>Chưa xác nhận:</strong> bơm có quay hay không, vì lúc thử chưa cấp nguồn động cơ.</li>
-<li><strong>Chỉ chạy trên máy ảo:</strong> toàn bộ logic pha màu, hiệu chuẩn và xử lý sự cố. Bản cho ESP32 thật đã biên dịch được nhưng chưa nạp.</li>
-<li><strong>Chưa rõ:</strong> mã và dòng của bơm, motor khuấy, kiểu module DRV8833.</li></ul></div></div></section>
-
-<section id="linh-kien"><h2>Linh kiện chính</h2><table class="stack"><thead><tr><th>Ký hiệu<th>Linh kiện<th>Ghi chú</thead><tbody>
-<tr><td>U1<td>ESP32 devkit, CH340<td>Đã có, xem điểm 8
-<tr><td>U2, U3<td>Module DRV8833<td>Đã thử tín hiệu với một module. Kiểm tra vỏ chip: loại PW chỉ chịu 0,5 A rms, PWP chịu 1,5 A
-<tr><td>U4<td>Module XL4016<td>Dùng trong bài thử bơm
-<tr><td>U5<td>Buck 5 V, từ 2 A<td>Đề xuất
-<tr><td>U6<td>Đổi mức BSS138<td>Đề xuất
-<tr><td>U7–U9<td>HC-SR04<td>Theo thiết kế hiện tại, xem điểm 4
-<tr><td>U10<td>HX711 và load cell 2 kg<td>Mô phỏng đang dùng loại 5 kg
-<tr><td>S1<td>Nút dừng khẩn NC, tự giữ<td>Đề xuất. Chọn loại chịu từ 3 A một chiều
-<tr><td>F1, D1<td>Cầu chì chậm 2 A, Schottky SS54<td>Đề xuất
-<tr><td>M1–M4<td>3 bơm nhu động, 1 motor khuấy<td>Chưa chốt mã</tbody></table>
+<section id="thu"><h2>Đã thử tới đâu</h2><ul>
+<li><strong>Trên board ESP32 thật:</strong> đọc ghi flash, quét Wi-Fi và Bluetooth, xuất tín hiệu ra một DRV8833 đúng thứ tự và thời gian. Chưa xác nhận bơm quay.</li>
+<li><strong>Trên máy ảo:</strong> toàn bộ logic pha màu, hiệu chuẩn và xử lý sự cố, khi mọi thứ còn nằm trên ESP32.</li>
+<li><strong>Chưa làm:</strong> firmware cho Nano, giao thức UART và phần ESP32 tương ứng.</li></ul>
 <p style="margin-top:20px">Nguồn số liệu: <a href="https://www.ti.com/lit/ds/symlink/drv8833.pdf">DRV8833</a>, <a href="https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf">HX711</a>, <a href="https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf">ESP32</a>, <a href="https://www.makerfabs.com/desfile/files/XL4016-Datasheet.pdf">XL4016</a>, <a href="https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf">HC-SR04</a>, <a href="https://www.tinkered.ai/components/load-cell-tal220">load cell TAL220</a>, <a href="https://manuals.plus/asin/B07GWJ78FN">bơm Kamoer NKP</a> (lấy làm ví dụ, không phải bơm đã chọn).</p></section>
 <script>{for(const t of document.querySelectorAll('.stack')){const h=[...t.rows[0].cells].map(c=>c.textContent);for(const r of [...t.rows].slice(1))[...r.cells].forEach((c,i)=>c.dataset.l=h[i])}}</script>
 </body></html>
