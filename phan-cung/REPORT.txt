@@ -86,3 +86,11 @@ Hash nạp khớp; thứ tự, readback GPIO và thời gian chuyển bước đ
 Chưa xác minh chuyển động cơ khí; chờ người dùng cấp nguồn bơm.
 Firmware hiện tại là bài test bơm tự lặp, không phải firmware ban đầu.
 Log: logs/pump-runtime-clean.txt, logs/pump-verification.json.
+
+CẬP NHẬT 2026-12-26 — NẠP ARDUINO NANO
+Nano (ATmega328P, bootloader Optiboot 115200, USB FT232) ở /dev/ttyUSB0.
+Đã sao lưu flash cũ vào backups/nano-truoc-khi-nap.hex, rồi nạp simulation/nano/nano.ino, đối chiếu khớp.
+Cân: 9,7 dòng/giây, 116 dòng không dòng nào hỏng, dao động lệch chuẩn 37 đơn vị thô. Chưa kiểm tra bằng vật biết trước khối lượng.
+Siêu âm: lúc đầu cả ba ra 0. Dò mức điện thấy Trig và Echo cắm ngược so với sơ đồ, nên đổi chân trong code
+theo dây thật: Echo ở D4, D6, D8 và Trig ở D5, D7, D9. Sau đó cả ba đều có sóng dội về.
+Chưa nối Nano với ESP32, chưa cấp 9 V, chưa chạy bơm.

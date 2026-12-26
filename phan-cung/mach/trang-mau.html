@@ -89,8 +89,9 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 
 <section id="thu"><h2>Đã thử tới đâu</h2><ul>
 <li><strong>Trên board ESP32 thật:</strong> đọc ghi flash, quét Wi-Fi và Bluetooth, xuất tín hiệu ra một DRV8833 đúng thứ tự và thời gian. Chưa xác nhận bơm quay.</li>
+<li><strong>Trên Arduino Nano thật, ngày 26/12:</strong> đọc được cân và cả ba siêu âm, 10 dòng mỗi giây, không dòng nào hỏng. Chưa nối sang ESP32, chưa kiểm tra số gam.</li>
 <li><strong>Trên máy ảo:</strong> toàn bộ firmware ESP32 theo mạch này, gồm cả tuột dây, nhiễu dây UART và driver quá tải. Nano, cân và bơm là giả lập.</li>
-<li><strong>Đã biên dịch được, chưa nạp:</strong> firmware của cả ESP32 và Nano.</li></ul>
+<li><strong>Đã biên dịch được, chưa nạp:</strong> firmware của ESP32.</li></ul>
 <p style="margin-top:20px">Nguồn số liệu: <a href="https://www.ti.com/lit/ds/symlink/drv8833.pdf">DRV8833</a>, <a href="https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf">HX711</a>, <a href="https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf">ESP32</a>, <a href="https://www.makerfabs.com/desfile/files/XL4016-Datasheet.pdf">XL4016</a>, <a href="https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf">HC-SR04</a>, <a href="https://www.tinkered.ai/components/load-cell-tal220">load cell TAL220</a>, <a href="https://manuals.plus/asin/B07GWJ78FN">bơm Kamoer NKP</a> (lấy làm ví dụ, không phải bơm đã chọn).</p></section>
 <script>{for(const t of document.querySelectorAll('.stack')){const h=[...t.rows[0].cells].map(c=>c.textContent);for(const r of [...t.rows].slice(1))[...r.cells].forEach((c,i)=>c.dataset.l=h[i])}}</script>
 </body></html>

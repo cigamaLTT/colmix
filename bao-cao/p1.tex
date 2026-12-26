@@ -137,9 +137,9 @@ Sơ đồ nguyên lý ở Hình \ref{fig:mach}. Mạch này \textbf{chưa lắp}
 \begin{tabular}{@{}L{2.8cm}L{3.0cm}L{9.0cm}@{}}
 \toprule Board & Chân & Nối tới\\ \midrule
 Arduino Nano & D2 / D3 & HX711 DT / SCK\\
- & D4 / D5 & siêu âm chai xanh lơ, Trig / Echo\\
- & D6 / D7 & siêu âm chai hồng, Trig / Echo\\
- & D8 / D9 & siêu âm chai vàng, Trig / Echo\\
+ & D4 / D5 & siêu âm chai xanh lơ, Echo / Trig\\
+ & D6 / D7 & siêu âm chai hồng, Echo / Trig\\
+ & D8 / D9 & siêu âm chai vàng, Echo / Trig\\
  & D1 (TX) & ESP32 GPIO 16, qua cầu chia áp\\ \midrule
 ESP32 & 16 & nhận số đo từ Nano\\
  & 25 / 27 / 32 & bơm xanh lơ / hồng / vàng, ngõ ra PWM qua DRV8833\\

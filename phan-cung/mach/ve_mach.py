@@ -16,7 +16,7 @@ NANO_FIRMWARE = HERE / "../../simulation/nano/nano.ino"
 # Nano chỉ đọc cảm biến. Chân cảm biến theo cách nối của nhóm.
 NANO = {
     "NANO_TX": "D1", "HX_DT": "D2", "HX_SCK": "D3",
-    "TRIG_C": "D4", "ECHO_C": "D5", "TRIG_M": "D6", "ECHO_M": "D7", "TRIG_Y": "D8", "ECHO_Y": "D9",
+    "ECHO_C": "D4", "TRIG_C": "D5", "ECHO_M": "D6", "TRIG_M": "D7", "ECHO_Y": "D8", "TRIG_Y": "D9",
 }
 # ESP32 lái động cơ và lo mạng. Chân bơm, khuấy giữ như firmware hiện tại.
 ESP = {"ESP_RX": 16, "PWM_C": 25, "PWM_M": 27, "PWM_Y": 32, "STIR": 33, "nSLEEP": 26, "nFAULT": 13}
