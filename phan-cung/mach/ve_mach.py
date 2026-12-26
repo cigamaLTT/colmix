@@ -3,23 +3,21 @@
 Chạy: python3 ve_mach.py
 Script dừng nếu trùng chân, hoặc có tín hiệu chỉ nối một đầu.
 """
-import re
 from collections import defaultdict
 from html import escape
 from pathlib import Path
 
 HERE = Path(__file__).parent
-FIRMWARE = HERE / "../../simulation/wokwi/sketch.ino"
 
 # Nano: cảm biến và động cơ. Chân là số Arduino, A0-A5 cũng dùng được như chân số.
 NANO = {
     "NANO_RX": "D0", "NANO_TX": "D1", "nFAULT": "D2", "HX_DT": "D4", "HX_SCK": "D5",
     "PWM_C": "D3", "PWM_M": "D9", "PWM_Y": "D10", "STIR": "D11", "nSLEEP": "D12",
     "TRIG_C": "D6", "ECHO_C": "D7", "TRIG_M": "D8", "ECHO_M": "A0", "TRIG_Y": "D13", "ECHO_Y": "A1",
-    "STOP": "A2", "ESTOP": "A3",
+    "ESTOP": "A3",
 }
-# ESP32: mạng, màn hình, hai nút chọn
-ESP = {"ESP_RX": 16, "ESP_TX": 17, "SDA": 21, "SCL": 22, "SELECT": 13, "START": 14}
+# ESP32: chỉ lo mạng
+ESP = {"ESP_RX": 16, "ESP_TX": 17}
 
 nets = defaultdict(set)  # tên tín hiệu -> các khối có nối tới
 
@@ -131,7 +129,7 @@ def board(b, h, ref, l1, l2, left, right, name, jumper):
 
 N = Block("nano", 700, 395)
 board(N, 360, "U1", "Arduino Nano 5 V", "cảm biến, động cơ",
-      ["NANO_RX", "NANO_TX", "HX_DT", "ECHO_C", "ECHO_M", "ECHO_Y", "nFAULT", "STOP", "ESTOP"],
+      ["NANO_RX", "NANO_TX", "HX_DT", "ECHO_C", "ECHO_M", "ECHO_Y", "nFAULT", "ESTOP"],
       ["PWM_C", "PWM_M", "PWM_Y", "STIR", "nSLEEP", "HX_SCK", "TRIG_C", "TRIG_M", "TRIG_Y"], lambda n: NANO[n], "JP2")
 
 # ---------- 3. Lái động cơ ----------
@@ -180,41 +178,20 @@ for y, n in ((105, "HX_DT"), (185, "HX_SCK")): H.wire((500, y), (560, y)); H.tag
 H.wire((500, 225), (560, 225)); H.gnd(560, 225)
 
 # ---------- 6. ESP32 ----------
-E = Block("esp", 700, 235)
-board(E, 200, "U10", "ESP32 devkit", "mạng, giao diện", ["ESP_RX", "SELECT", "START"], ["ESP_TX", "SDA", "SCL"], lambda n: f"IO{ESP[n]}", "JP1")
+E = Block("esp", 700, 180)
+board(E, 145, "U10", "ESP32 devkit", "Wi-Fi, server", ["ESP_RX"], ["ESP_TX"], lambda n: f"IO{ESP[n]}", "JP1")
 
-# ---------- 7. Nối hai board, màn hình ----------
-L = Block("noi", 740, 300)
-L.box(230, 40, 160, 225, "U11", "module 4 kênh"); L.text(310, 186, "3,3 V ↔ 5 V", "t", "middle")
-L.box(560, 150, 160, 130, "LCD 20×4", "I2C, 0x27")
-L.text(238, 70, "LV"); L.text(382, 70, "HV", "t", "end")
-L.wire((230, 65), (195, 65), (195, 45)); L.power(195, 45, "3V3 của ESP32")
-L.wire((390, 65), (430, 65), (430, 45)); L.power(430, 45, "+5V"); L.gnd(310, 265)
-for i, (y, l, r) in enumerate(((100, "ESP_RX", "NANO_TX"), (128, "ESP_TX", "NANO_RX"), (175, "SDA", ""), (203, "SCL", ""))):
-    L.tag(150, y, l, left=True); L.wire((150, y), (230, y)); L.text(238, y + 5, f"A{i+1}"); L.text(382, y + 5, f"B{i+1}", "t", "end")
-    if r:
-        L.wire((390, y), (450, y)); L.tag(450, y, r)
-    else:
-        L.wire((390, y), (560, y)); L.text(568, y + 5, l)
-L.wire((560, 240), (500, 240)); L.power(500, 240, "+5V"); L.text(568, 245, "VCC"); L.wire((560, 265), (500, 265)); L.gnd(500, 265); L.text(568, 270, "GND")
+# ---------- 7. Nối hai board ----------
+L = Block("noi", 740, 185)
+L.tag(170, 50, "NANO_TX", left=True); L.wire((170, 50), (250, 50)); L.res_h(250, 50, "R1 1k"); L.wire((300, 50), (450, 50)); L.tag(450, 50, "ESP_RX")
+L.dot(360, 50); L.res_v(360, 50, "R2 2k"); L.gnd(360, 95); L.text(560, 55, "5 V còn 3,3 V", "n")
+L.tag(170, 145, "NANO_RX", left=True); L.wire((170, 145), (450, 145)); L.tag(450, 145, "ESP_TX"); L.text(560, 150, "nối thẳng", "n")
 
-# ---------- 8. Nút ----------
-B = Block("nut", 740, 110)
-for i, (n, t) in enumerate((("SELECT", "S2 Chọn màu"), ("START", "S3 Bắt đầu"), ("STOP", "S4 Dừng"))):
-    x = 95 + 245 * i
-    B.tag(x, 60, n, left=True); B.wire((x, 60), (x + 20, 60)); B.dot(x + 20, 60); B.dot(x + 64, 60)
-    B.add(f'<path class="c2" d="M{x+18} 48h48M{x+42} 48V34M{x+33} 34h18"/>')
-    B.wire((x + 64, 60), (x + 85, 60)); B.gnd(x + 85, 60); B.text(x + 42, 24, t, "r", "middle")
-
-BLOCKS = [P, N, D, S, H, E, L, B]
+BLOCKS = [P, N, D, S, H, E, L]
 
 
 # ---------- Kiểm tra ----------
 def check():
-    src = FIRMWARE.read_text()
-    one = lambda n: int(re.search(rf"int {n} = (\d+)", src)[1])
-    # Chân của màn hình và hai nút giữ nguyên như firmware hiện tại, phần còn lại chuyển sang Nano
-    assert (ESP["SELECT"], ESP["START"], ESP["SDA"], ESP["SCL"]) == (one("BUTTON_SELECT"), one("BUTTON_START"), 21, 22)
     for pins in (NANO, ESP):
         assert len(set(pins.values())) == len(pins), "Hai tín hiệu trùng chân"
     # Timer 1 (D9, D10) và timer 2 (D3, D11) đổi được tần số PWM mà không làm sai millis()
@@ -234,15 +211,15 @@ A3_STYLE = """svg{background:#fff}text{font:13px 'DejaVu Sans',Arial,sans-serif;
 .h{font-size:19px;font-weight:700}.fr{fill:none;stroke:#9aa3b5}.big{font-size:24px;font-weight:700}"""
 
 def sheet():
-    W, HH = 1960, 1470
+    W, HH = 1960, 1320
     place = [(P, 20, 20, "1. Nguồn"), (D, 20, 480, "3. Lái động cơ"), (S, 20, 1080, "4. Mức màu"),
-             (N, 1180, 20, "2. Nano"), (H, 1180, 455, "5. Cân"), (E, 1180, 780, "6. ESP32"), (L, 1180, 1055, "7. Nối hai board, màn hình"), (B, 20, 1310, "8. Nút bấm")]
+             (N, 1180, 20, "2. Nano"), (H, 1180, 455, "5. Cân"), (E, 1180, 780, "6. ESP32"), (L, 1180, 1000, "7. Nối hai board")]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {HH}"><style>{A3_STYLE}</style><rect width="{W}" height="{HH}" fill="#fff"/>']
     for b, x, y, title in place:
         w = 1140 if x == 20 else 760
         out.append(f'<rect class="fr" x="{x}" y="{y}" width="{w}" height="{b.h+30}"/><text class="h" x="{x+12}" y="{y+22}">{title}</text>'
                    f'<g transform="translate({x+10} {y+28})">{"".join(b.out)}</g>')
-    out.append('<text class="big" x="1182" y="1440">COLMIX, sơ đồ nguyên lý</text><text x="1535" y="1440">Bản nháp để góp ý, 26/12/2026, bản hai board. Chưa lắp, chưa đo.</text></svg>')
+    out.append('<text class="big" x="1182" y="1270">COLMIX, sơ đồ nguyên lý</text><text x="1535" y="1270">Bản nháp để góp ý, 26/12/2026, bản hai board. Chưa lắp, chưa đo.</text></svg>')
     return "".join(out)
 
 
