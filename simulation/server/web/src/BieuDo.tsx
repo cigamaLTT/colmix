@@ -1,5 +1,5 @@
 // Biểu đồ khối lượng trong khay theo thời gian của một mẻ.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Point } from './may.ts';
 import { css, oneDigit, PAINTS } from './mau.ts';
 
@@ -17,6 +17,14 @@ export function BieuDo({ points, goal }: { points: Point[]; goal: number }) {
     return () => observer.disconnect();
   }, []);
 
+  // Rê chuột hoặc chạm vào thì hiện số gam lúc đó
+  function show(event: PointerEvent<SVGSVGElement>) {
+    if (points.length === 0) return;
+    const x = event.clientX - event.currentTarget.getBoundingClientRect().left;
+    const distance = (p: Point) => Math.abs(toX(p.time) - x);
+    setHover(points.reduce((a, b) => (distance(b) < distance(a) ? b : a)));
+  }
+
   const right = width - 12;
   const maxTime = Math.max(30, points.at(-1)?.time ?? 0);
   const maxGram = Math.max(50, goal, ...points.map((p) => p.gram)) * 1.15;
@@ -31,13 +39,8 @@ export function BieuDo({ points, goal }: { points: Point[]; goal: number }) {
         id="chart"
         role="img"
         aria-label={`Khối lượng trong khay, mục tiêu ${Math.round(goal)} g`}
-        // Rê chuột vào thì hiện số gam lúc đó
-        onPointerMove={(event) => {
-          if (points.length === 0) return;
-          const x = event.clientX - event.currentTarget.getBoundingClientRect().left;
-          const distance = (p: Point) => Math.abs(toX(p.time) - x);
-          setHover(points.reduce((a, b) => (distance(b) < distance(a) ? b : a)));
-        }}
+        onPointerDown={show}
+        onPointerMove={show}
         onPointerLeave={() => setHover(null)}
       >
         {grams.map((gram) => (
