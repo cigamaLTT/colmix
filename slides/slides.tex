@@ -412,7 +412,7 @@
     Sự cố & Dấu hiệu & Phản ứng \\ \midrule
     Thiếu màu & mức màu thấp hơn lượng cần cộng 50 g & không bơm \\
     Hỏng cảm biến mức & ba lần đo liền không có sóng dội về & không bơm màu đó \\
-    Nghẹt ống, hết màu & bơm 3 giây, cân tăng không quá 1 g & tắt bơm, báo lỗi \\
+    Nghẹt ống, hết màu & bơm 6 giây, cân tăng không quá 1 g & tắt bơm, báo lỗi \\
     Khay bị nhấc ra & số cân dưới 100 g & tắt bơm, báo lỗi \\
     Mất số cân & 0,5 giây không có tin đúng từ Nano & tắt bơm, báo lỗi \\
     Động cơ kẹt & DRV8833 báo quá tải suốt 0,3 giây & tắt bơm, báo lỗi \\
@@ -759,7 +759,7 @@
       \begin{tabular}{@{}L{2.5cm}L{4.4cm}@{}}
         \toprule
         Tình huống & Kết quả \\ \midrule
-        Nghẹt ống & báo lỗi sau 5,0 s \\
+        Nghẹt ống & báo lỗi sau 8,0 s \\
         Thiếu màu & báo sau 1,0 s, chưa bơm \\
         Nhấc khay & dừng trong 0,1 s \\
         Bấm Dừng & dừng trong 0,1 s \\
@@ -865,7 +865,7 @@
     Ngưỡng chuyển sang bơm chậm & 8 g & đủ để dòng chảy giảm \\
     Điểm tắt sớm ban đầu & 1,2 g & 3,9 g/s $\times$ 0,3 s \\
     Thời gian chờ cân ổn định & 2 s & gấp gần 7 lần hằng số 0,3 s \\
-    Thời gian xác định nghẹt ống & 3 s & theo bơm giả lập, phải đo lại với bơm thật \\
+    Thời gian xác định nghẹt ống & 6 s & bơm nhỏ chạy chậm có thể mất 3 s mới ra 1 g \\
     Thời gian xác định mất số cân & 0,5 s & Nano gửi 10 lần mỗi giây \\
     Màu ứng với 1\% mức chai & 7,8 g & ô 6,8 $\times$ 6,8 $\times$ 17 cm \\
     Khay rỗng & 300 g & mô phỏng, máy thật đo khi hiệu chuẩn \\

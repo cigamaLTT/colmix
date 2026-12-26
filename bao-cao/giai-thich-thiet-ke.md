@@ -234,9 +234,9 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 **Lượng nhỏ thì tắt sớm 60% số gam cần:** nếu cần 1 g mà tắt sớm 1,2 g thì bơm không chạy lần nào. Lượng nhỏ cũng chưa kịp chảy mạnh nên chảy thêm ít hơn.
 
-**Phát hiện nghẹt:** 3 giây mà cân không tăng quá 1 g. Bơm chậm nhất cũng ra 1 g trong chưa tới 1 giây, nên 3 giây không báo nhầm. **Đó là với bơm giả lập.** Bơm nhu động nhỏ thật có thể mất 2–3 giây mới ra 1 g ở tốc độ chậm, nên phải đo rồi chỉnh `SLOW_SPEED` và `NO_FLOW_MS`.
+**Phát hiện nghẹt:** 6 giây mà cân không tăng quá 1 g. Lúc đầu là 3 giây, đủ cho bơm giả lập. Bơm nhu động nhỏ thật có thể mất 2–3 giây mới ra 1 g ở tốc độ chậm, nên nới gấp đôi để không báo nhầm. Lưu lượng bơm thật chưa đo.
 
-**Bơm chạy quá lâu thì sao?** Không cần giới hạn riêng: cứ 3 giây phải tăng hơn 1 g, nên mẻ nào cũng phải kết thúc.
+**Bơm chạy quá lâu thì sao?** Không cần giới hạn riêng: cứ 6 giây phải tăng hơn 1 g, nên mẻ nào cũng phải kết thúc.
 
 **Vì sao không dùng PID?** Bơm chỉ thêm được, không rút lại được. Quan trọng là không vượt. PID có thể vượt rồi mới sửa, mà ở đây không sửa được.
 
@@ -508,7 +508,7 @@ Firmware pha màu đã **biên dịch được** cho ESP32 thật và Nano nhưn
 | `FAST_SPEED` / `SLOW_SPEED` | 255 / 100 | Hết cỡ / khoảng 40%. Máy thật phải chỉnh. (◦) |
 | `SLOW_WHEN_LEFT` | 8 g | Đủ chỗ cho dòng giảm tốc (mục 6). (◦) |
 | `stopEarly` ban đầu | 1,2 g | 3,9 g/s × 0,3 s, sau đó máy tự chỉnh trong khoảng 0,3–3 g |
-| `NO_FLOW_MS` | 3 giây | Dài hơn nhiều so với lúc bơm bình thường |
+| `NO_FLOW_MS` | 6 giây | Gấp đôi thời gian bơm nhỏ cần để ra 1 g ở tốc độ chậm |
 | `SETTLE_MS` | 2 giây | Gần 7 lần hằng số 0,3 s, dòng còn khoảng 0,1% |
 | `STIR_MS` | 15 giây | Chọn tạm, máy thật phải thử. (◦) |
 | `gramPerPercent` ban đầu | 7,8 | 6,8 × 6,8 × 17 cm chia 100, nhập lại khi hiệu chuẩn |

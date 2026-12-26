@@ -26,7 +26,7 @@ Lời nói và câu hỏi dự kiến nằm ở `kich-ban.md`. File này ghi ý 
 - **Hai lõi:** nối lại mạng có thể mất vài giây, tách sang lõi 0 thì bơm vẫn tắt đúng lúc.
 - **Kubelka–Munk:** màu vẽ hút ánh sáng nên không lấy trung bình RGB được. Đổi sang K/S thì cộng được theo lượng màu. Chỉ dùng để hiển thị.
 
-**Số cần nhớ:** so cân mỗi 20 ms; nghẹt ống sau 3 giây cân tăng không quá 1 g; dự trữ 50 g mỗi chai; điểm tắt trong khoảng 0,3–3 g; khuấy 15 giây.
+**Số cần nhớ:** so cân mỗi 20 ms; nghẹt ống sau 6 giây cân tăng không quá 1 g; dự trữ 50 g mỗi chai; điểm tắt trong khoảng 0,3–3 g; khuấy 15 giây.
 
 ## Trung: slide 21–30
 

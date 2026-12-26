@@ -245,7 +245,7 @@ setPump(color, 0);
 \section{Phát hiện lỗi và dừng}
 \begin{longtable}{@{}L{3.7cm}L{5.8cm}L{5.4cm}@{}}\toprule Tình huống & Cách phát hiện & Phản ứng\\ \midrule\endhead
 Thiếu màu & cảm biến mức, trước khi bơm & báo lỗi, không bật bơm\\
-Nghẹt ống hoặc hết màu & bơm 3 giây mà cân không tăng quá 1 g & tắt bơm, báo lỗi\\
+Nghẹt ống hoặc hết màu & bơm 6 giây mà cân không tăng quá 1 g & tắt bơm, báo lỗi\\
 Nhấc khay khi đang pha & cân dưới 100 g (khay rỗng nặng 300 g) & tắt bơm, báo lỗi\\
 Mất số cân & quá 0,5 giây không có dòng đúng từ Nano & tắt bơm, báo lỗi; lúc rảnh thì không nhận lệnh pha\\
 Động cơ kẹt & DRV8833 báo quá tải suốt 0,3 giây & tắt bơm, báo lỗi\\
