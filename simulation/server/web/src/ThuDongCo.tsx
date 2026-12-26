@@ -1,10 +1,10 @@
 // Quay thử từng động cơ lúc lắp máy hoặc tìm chỗ hỏng. Không cần hiệu chuẩn, khay hay màu.
 import { useState } from 'react';
-import { api } from './api.ts';
+import { api, type Telemetry } from './api.ts';
 import { errorAdvice, errorText } from './chu.ts';
 import { NAMES } from './mau.ts';
 import { isMixing } from './may.ts';
-import { useLive, type Telemetry } from './truc-tiep.ts';
+import { useLive } from './truc-tiep.ts';
 
 const MOTORS = [...NAMES.map((name) => `Bơm ${name.toLowerCase()}`), 'Khuấy'];
 
