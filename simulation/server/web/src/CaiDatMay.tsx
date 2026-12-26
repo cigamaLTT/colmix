@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { api, type Device } from './api.ts';
 import { shortDate } from './chu.ts';
 import { HieuChuan } from './HieuChuan.tsx';
+import { ThoiGianKhuay } from './ThoiGianKhuay.tsx';
 import { ThuDongCo } from './ThuDongCo.tsx';
 import { HoiLai } from './HoiLai.tsx';
 
@@ -95,6 +96,12 @@ export function CaiDatMay({ device, online, reload }: { device: Device; online: 
             </>
           )}
         </section>
+        {!device.revokedAt && (
+          <section className="card wide">
+            <h2>Thời gian khuấy</h2>
+            <ThoiGianKhuay device={device.id} online={online} />
+          </section>
+        )}
         {!device.revokedAt && (
           <section className="card wide">
             <h2>Thử động cơ</h2>

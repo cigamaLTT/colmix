@@ -71,7 +71,8 @@ const float MAX_BATCH_GRAM = 300;
 
 const uint32_t NO_FLOW_MS = 10000;  // bơm chừng này mà cân không tăng quá 1 g -> báo lỗi. Đủ để màu đi hết ống còn rỗng
 const uint32_t SETTLE_MS = 2000;    // chờ cân đứng yên
-const uint32_t STIR_MS = 15000;
+const int DEFAULT_STIR_SECONDS = 45;  // chỉnh được trên web cho từng máy, xem setStirSeconds
+const int MAX_STIR_SECONDS = 1800;
 const float MAX_TEST_SECONDS = 10;  // quay thử một động cơ lâu nhất là chừng này
 // Nano gửi 10 dòng/giây. Im lặng lâu hơn mức này là đứt dây, Nano treo hoặc cân hỏng: không được bơm tiếp.
 // Máy ảo chạy nhanh gấp 5 khi test nên phải nới ra, nếu không thì máy tính bận một chút là báo nhầm.
@@ -184,10 +185,23 @@ void loadSetup() {
   parseSetup(json.c_str(), config);
 }
 
+volatile int stirSeconds = DEFAULT_STIR_SECONDS;
+
+// Để riêng một khóa trong flash, không nhét vào Calibration: struct đó mà đổi cỡ là mất hết hệ số đã hiệu chuẩn.
+const char *setStirSeconds(int seconds) {
+  if (seconds < 0 || seconds > MAX_STIR_SECONDS) return "So giay sai";
+  stirSeconds = seconds;
+  setupFlash.putInt("stir", seconds);
+  configChanged = true;
+  logLine("Thời gian khuấy: %d giây, dùng từ lần khuấy tới", seconds);
+  return "";
+}
+
 // Khóa có số 2 vì bản firmware trước dùng thang cân khác, hệ số cũ không còn đúng.
 void loadCalibration() {
   Calibration saved;
   if (setupFlash.getBytes("calib2", &saved, sizeof(saved)) == sizeof(saved)) calib = saved;
+  stirSeconds = setupFlash.getInt("stir", DEFAULT_STIR_SECONDS);
 }
 
 void saveCalibration() {
@@ -548,9 +562,11 @@ bool runJob() {
   if (job.calibrating) return true;
 
   state = "STIR";  // khuấy sau cùng, vì rung làm cân đọc sai
+  int seconds = stirSeconds;
+  if (seconds == 0) return true;
   setStir(true);
-  logLine("GPIO%d BẬT: khuấy %d giây", STIR_PIN, (int)(STIR_MS / 1000));
-  return waitMs(STIR_MS);
+  logLine("GPIO%d BẬT: khuấy %d giây", STIR_PIN, seconds);
+  return waitMs(seconds * 1000);
 }
 
 // Quay thử một động cơ, ví dụ lúc vừa ráp dây. Không cần cân, khay, mức màu hay hiệu chuẩn, và không ghi vào lịch sử.
@@ -984,6 +1000,7 @@ void handleMotorTest(JsonDocument &doc) {
 
 void handleCalibrate(JsonDocument &doc) {
   const char *id = doc["commandId"] | "";
+  if (doc["step"] == "stir") return replyTo(id, setStirSeconds(doc["seconds"] | -1));  // đang pha cũng đổi được
   replyTo(id, calibrate(id, doc["step"] | "", doc["color"] | 0, doc["gram"] | 0.0f));
 }
 
@@ -1054,6 +1071,7 @@ void sendConfig() {
   doc["scaleZero"] = calib.scaleZero;
   doc["scalePerGram"] = calib.scalePerGram;
   doc["trayGram"] = calib.trayGram;
+  doc["stirSeconds"] = stirSeconds;
   for (int i = 0; i < 3; i++) {
     doc["gramPerPercent"][i] = calib.gramPerPercent[i];
     doc["stopEarly"][i] = calib.stopEarly[i];

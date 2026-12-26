@@ -243,8 +243,12 @@ func (a *API) calibrate(w http.ResponseWriter, r *http.Request, user User) {
 	if !readJSON(w, r, &command) {
 		return
 	}
+	if command.Step == "stir" && (command.Seconds < 0 || command.Seconds > 1800) {
+		http.Error(w, "thời gian khuấy từ 0 đến 1800 giây", http.StatusBadRequest)
+		return
+	}
 	needsGram := command.Step == "weight" || command.Step == "bottle"
-	if !slices.Contains([]string{"zero", "weight", "tray", "bottle", "pump"}, command.Step) ||
+	if !slices.Contains([]string{"zero", "weight", "tray", "bottle", "pump", "stir"}, command.Step) ||
 		command.Color < 0 || command.Color > 2 || needsGram && !(command.Gram >= 10 && command.Gram <= 5000) {
 		http.Error(w, "khối lượng phải từ 10 đến 5000 g", http.StatusBadRequest)
 		return

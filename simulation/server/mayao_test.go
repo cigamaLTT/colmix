@@ -27,6 +27,8 @@ type virtualDevice struct {
 	flash   string // thư mục giữ flash, còn nguyên khi tắt máy
 	process *exec.Cmd
 	stdin   *os.File
+
+	freshStir bool // giữ thời gian khuấy mặc định của firmware
 }
 
 func newVirtualDevice(t *testing.T, f *Fleet, name string) *virtualDevice {
@@ -58,6 +60,9 @@ func newVirtualDevice(t *testing.T, f *Fleet, name string) *virtualDevice {
 func (d *virtualDevice) powerOn(env ...string) {
 	d.t.Helper()
 	d.process = exec.Command("../may-ao/build/may-ao")
+	if _, err := os.Stat(d.flash + "/setup.stir"); err != nil && !d.freshStir {
+		os.WriteFile(d.flash+"/setup.stir", []byte{15, 0, 0, 0}, 0o600) // mặc định 45 giây, test chờ lâu
+	}
 	d.process.Env = append(os.Environ(), "NVS="+d.flash, "TOC_DO=5")
 	if d.setup != "" {
 		d.process.Env = append(d.process.Env, "SETUP="+d.setup)

@@ -17,6 +17,7 @@ export type Telemetry = {
 
 // Máy là máy gì và hệ số hiệu chuẩn đang dùng, máy tự báo lên lúc vừa nối
 export type Config = {
+  stirSeconds?: number; // firmware cũ không gửi
   firmware: string; simulated: boolean; ready: boolean;
   scaleZero: number; scalePerGram: number; trayGram: number; gramPerPercent: Three; stopEarly: Three;
 };

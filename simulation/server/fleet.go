@@ -20,13 +20,15 @@ type MixCommand struct {
 	TotalGram float64 `json:"totalGram"`
 }
 
-// CalibrateCommand là một bước hiệu chuẩn: zero, weight, tray, bottle hoặc pump (xem calibrate() trong sketch.ino).
+// CalibrateCommand là một bước hiệu chuẩn: zero, weight, tray, bottle, pump (xem calibrate() trong sketch.ino),
+// hoặc stir để đổi thời gian khuấy.
 type CalibrateCommand struct {
 	CommandID string  `json:"commandId"`
 	Action    string  `json:"action"`
 	Step      string  `json:"step"`
 	Color     int     `json:"color"` // 0, 1, 2 là C, M, Y; dùng cho bottle và pump
 	Gram      float64 `json:"gram"`  // dùng cho weight và bottle
+	Seconds   int     `json:"seconds"`
 }
 
 // MotorCommand quay thử một động cơ vài giây, để kiểm tra dây lúc lắp máy.

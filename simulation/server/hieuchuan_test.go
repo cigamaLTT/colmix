@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"math"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ type deviceConfig struct {
 	Ready                             bool
 	Simulated                         bool
 	ScaleZero, ScalePerGram, TrayGram float64
+	StirSeconds                       int
 	GramPerPercent, StopEarly         [3]float64
 }
 
@@ -27,7 +29,7 @@ func (d *virtualDevice) config() (c deviceConfig) {
 
 func (d *virtualDevice) calibrate(step string, color int, gram float64) {
 	d.t.Helper()
-	if err := d.fleet.send(d.id, CalibrateCommand{"c-" + step, "calibrate", step, color, gram}); err != nil {
+	if err := d.fleet.send(d.id, CalibrateCommand{CommandID: "c-" + step, Action: "calibrate", Step: step, Color: color, Gram: gram}); err != nil {
 		d.t.Fatal(err)
 	}
 }
@@ -100,6 +102,7 @@ func TestHieuChuanQuaWeb(t *testing.T) {
 	admin.want(400, "POST", path, `{"step":"weight","gram":5}`)
 	admin.want(400, "POST", path, `{"step":"xoa-het"}`)
 	admin.want(400, "POST", path, `{"step":"pump","color":3}`)
+	admin.want(400, "POST", path, `{"step":"stir","seconds":-1}`)
 	admin.want(200, "POST", path, `{"step":"weight","gram":500}`)
 	var got CalibrateCommand
 	json.Unmarshal([]byte(d.next()), &got)
@@ -211,5 +214,40 @@ func TestKhayNhe(t *testing.T) {
 	d.do("khay 1")
 	if got := d.batch("w-2"); got.State != "ERROR" || got.Error != "Khay bi nhac ra" {
 		t.Errorf("nhấc khay nhẹ: %+v", got)
+	}
+}
+
+// Thời gian khuấy: mặc định 45 giây, đổi trên web, còn nguyên sau khi mất điện, và 0 là không khuấy.
+func TestThoiGianKhuay(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.powerOff()
+	eventually(t, "máy rời đi", func() bool { return !d.fleet.broker.connected(d.id) })
+	os.Remove(d.flash + "/setup.stir")
+	d.freshStir = true
+	d.powerOn()
+	d.waitFor("mặc định 45 giây", func() bool { return d.config().StirSeconds == 45 })
+	set := func(seconds int) {
+		d.fleet.send(d.id, CalibrateCommand{CommandID: "k", Action: "calibrate", Step: "stir", Seconds: seconds})
+	}
+	set(5000)
+	d.waitLog("Từ chối lệnh: So giay sai")
+	set(20)
+	d.waitFor("đã đổi", func() bool { return d.config().StirSeconds == 20 })
+	tray := d.config().TrayGram
+	d.powerOff()
+	eventually(t, "máy rời đi", func() bool { return !d.fleet.broker.connected(d.id) })
+	d.powerOn()
+	d.waitFor("còn nguyên sau khi mất điện", func() bool {
+		return strings.Count(d.log(), "MQTT đã nối") == 3 && d.config().StirSeconds == 20 && d.config().TrayGram == tray
+	})
+	d.mix("w-1", 100, 0, 0, 30)
+	d.waitLog("khuấy 20 giây")
+	set(0) // đổi giữa lúc khuấy thì lần sau mới tính
+	if got := d.batch("w-1"); got.State != "DONE" {
+		t.Errorf("mẻ có khuấy: %+v", got)
+	}
+	d.mixRaw("w-2", 100, 0, 0, 30)
+	if got := d.batch("w-2"); got.State != "DONE" || strings.Count(d.log(), "BẬT: khuấy") != 1 {
+		t.Errorf("để 0 giây mà vẫn khuấy: %+v", got)
 	}
 }

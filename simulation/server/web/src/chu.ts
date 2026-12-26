@@ -37,6 +37,7 @@ const ERRORS: Record<string, [string, string]> = {
   'Day bo nho': ['Máy đang giữ 40 mẻ chưa gửi được', 'Chờ gửi xong rồi pha tiếp.'],
   'Cong thuc sai': ['Tỉ lệ ba màu không đúng', ''],
   'Chua hieu chuan': ['Máy chưa hiệu chuẩn', 'Quản trị viên vào Cài đặt máy để hiệu chuẩn.'],
+  'So giay sai': ['Thời gian khuấy từ 0 đến 1800 giây', ''],
   'Lenh la': ['Máy không hiểu lệnh này', 'Firmware của máy có thể cũ hơn web.'],
   'So gam sai': ['Khối lượng phải từ 10 đến 5000 g', ''],
   'Can khong doi so': ['Số trên cân không đổi', 'Kiểm tra vật đã đặt lên chưa và dây của cân.'],
