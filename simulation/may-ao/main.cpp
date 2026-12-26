@@ -51,7 +51,9 @@ float runPumps(float seconds) {
   bool awake = pinv[DRIVER_SLEEP] == HIGH;  // quên đánh thức driver thì bơm không quay
   for (int i = 0; i < 3; i++) {
     bool running = awake && !clogged && cm[i] < 20;
-    float target = running ? pinv[PUMP_PIN[i]] / 255.0 * 10 * pumpPower : 0;
+    int power = pinv[PUMP_PIN[i]];
+    if (power < 128) power = 0;  // bơm thật của nhóm không đủ lực quay ở công suất thấp, chỉ rít
+    float target = running ? power / 255.0 * 10 * pumpPower : 0;
     flow[i] += (target - flow[i]) * min(1.0f, seconds / 0.3f);
     if (!trayAway) paint += flow[i] * seconds;
     if (cm[i] != 0) cm[i] += flow[i] * seconds * CM_PER_GRAM;

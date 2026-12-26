@@ -58,7 +58,10 @@ const int BOOT_BUTTON = 0;    // nút có sẵn trên board: giữ 3 giây để
 
 // Bơm nhanh, gần đủ thì bơm chậm, rồi ngắt sớm một chút vì màu còn chảy thêm
 const int FAST_SPEED = 255;  // PWM từ 0 đến 255
-const int SLOW_SPEED = 100;
+// Bơm chậm là quay hết công suất từng nhịp ngắn rồi nghỉ, không phải hạ PWM:
+// bơm nhu động nhỏ không đủ lực quay ở công suất thấp, nó đứng im và rít.
+const uint32_t PULSE_MS = 500;     // một nhịp
+const uint32_t PULSE_ON_MS = 200;  // phần quay trong mỗi nhịp
 const float SLOW_WHEN_LEFT = 8;     // còn 8 gam thì bơm chậm
 // Ngắt sớm bao nhiêu gam thì mỗi bơm một khác, máy tự học (xem learnStopEarly).
 // Hai giới hạn này để một lần đo sai không làm hỏng các mẻ sau.
@@ -514,13 +517,18 @@ bool pumpColor(int color) {
   logLine("GPIO%d BẬT: bơm %s, cần %.1f g", PUMP_PIN[color], PAINT_NAME[color], target);
   float startWeight = weight;
   float lastWeight = weight;       // để phát hiện cân không tăng
-  uint32_t lastFlowTime = millis();
+  uint32_t startTime = millis();
+  uint32_t lastFlowTime = startTime;
+  setPump(color, FAST_SPEED);  // đánh thức driver, tính giờ khởi động một lần cho cả lượt bơm này
 
   while (pumped[color] < target - stopEarly) {
     if (mustStop()) return false;
 
     float left = target - pumped[color];
-    setPump(color, left > SLOW_WHEN_LEFT ? FAST_SPEED : SLOW_SPEED);
+    // Bơm từng nhịp mà cân mãi không tăng thì quay liền, thà dư chút ít còn hơn đứng im
+    bool stuck = millis() - lastFlowTime > NO_FLOW_MS / 3;
+    bool turning = left > SLOW_WHEN_LEFT || stuck || (millis() - startTime) % PULSE_MS < PULSE_ON_MS;
+    analogWrite(PUMP_PIN[color], turning ? FAST_SPEED : 0);
     vTaskDelay(pdMS_TO_TICKS(20));
     if (trayMissing()) continue;  // vòng sau sẽ dừng
     pumped[color] = weight - startWeight;
