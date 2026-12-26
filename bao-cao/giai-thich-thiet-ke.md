@@ -104,7 +104,7 @@ Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì
 | UART vào ở 16 | Còn trống, không dính cổng USB (1, 3). (◦) |
 | EEP của driver ở 26 | ESP32 chưa chạy hay đang reset thì chân này thấp, driver ngủ, động cơ tắt. |
 | ULT của driver ở 13, `INPUT_PULLUP` | Driver chỉ kéo chân này xuống khi quá tải, nên cần điện trở kéo lên, dùng luôn loại có sẵn trong chip. |
-| Cảm biến ở D2–D9 của Nano, D0 để trống | D0 là chân nhận của cổng USB. Để trống thì nạp code không phải rút dây. |
+| Nano gửi sang ESP32 qua D10 (`SoftwareSerial`), không dùng D1 | D1 chung với cổng USB. Tách ra thì vừa nạp code, xem số trên máy tính, vừa để nguyên dây sang ESP32 được. |
 
 **Dây Nano sang ESP32:** Nano phát 5 V, qua cầu 1k/2k còn 3,3 V. Mức logic thì ESP32 vẫn đọc đúng nếu nối thẳng, nhưng 5 V vượt giới hạn điện áp của chân.
 

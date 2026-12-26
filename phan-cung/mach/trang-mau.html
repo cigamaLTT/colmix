@@ -66,11 +66,11 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 
 <section id="so-do"><h2>Sơ đồ nguyên lý</h2><p>Hai đầu dây có cùng nhãn xanh là nối với nhau. Trên điện thoại, vuốt ngang để xem hết hình.</p>
 <figure><h3>1. Nguồn</h3><div class="sheet scroll"><!--nguon--></div><figcaption>Động cơ và mạch điều khiển dùng hai module hạ áp riêng. Mọi GND nối chung tại một điểm ở cực âm của adapter, dây về của động cơ đi riêng.</figcaption></figure>
-<figure><h3>2. Arduino Nano</h3><div class="sheet scroll"><!--nano--></div><figcaption>D0 để trống nên nạp code qua USB không phải rút dây UART. Còn trống D10 đến D13 và A0 đến A7.</figcaption></figure>
+<figure><h3>2. Arduino Nano</h3><div class="sheet scroll"><!--nano--></div><figcaption>Số gửi sang ESP32 đi ra D10, không dùng D1 vì chân đó chung với cổng USB. D11 thư viện SoftwareSerial giữ chỗ, để trống. Còn trống D0, D1, D12, D13 và A0 đến A7.</figcaption></figure>
 <figure><h3>3. Lái động cơ</h3><div class="sheet scroll"><!--lai--></div><figcaption>Tên chân theo loại module phổ biến: IN1 và IN3 là chân PWM, EEP là nSLEEP, ULT là nFAULT. ESP32 chưa chạy thì DRV8833 tự kéo các ngõ vào xuống thấp, động cơ tắt.</figcaption></figure>
 <figure><h3>4. Mức màu</h3><div class="sheet scroll"><!--muc--></div><figcaption>Echo 5 V vào thẳng Nano, không cần chia áp. Đo lần lượt từng cảm biến để sóng không lẫn nhau.</figcaption></figure>
 <figure><h3>5. Cân</h3><div class="sheet scroll"><!--can--></div><figcaption>A+ và A− ngược nhau cũng được, bước hiệu chuẩn chấp nhận hệ số âm.</figcaption></figure>
-<figure><h3>6. ESP32</h3><div class="sheet scroll"><!--esp--></div><figcaption>Chân bơm và khuấy giữ như firmware hiện tại. Muốn đổi Wi-Fi thì giữ nút BOOT có sẵn trên board khi máy đang chạy, không cần thêm nút.</figcaption></figure>
+<figure><h3>6. ESP32</h3><div class="sheet scroll"><!--esp--></div><figcaption>Muốn đổi Wi-Fi thì giữ nút BOOT có sẵn trên board khi máy đang chạy, không cần thêm nút.</figcaption></figure>
 <figure><h3>7. Nối hai board</h3><div class="sheet scroll"><!--noi--></div><figcaption>Nano ra 5 V, còn chân ESP32 chỉ chịu tới khoảng 3,6 V nên dây về ESP32 phải chia áp. Có sẵn module đổi mức thì dùng thay hai điện trở.</figcaption></figure>
 
 </section>
@@ -89,9 +89,10 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 
 <section id="thu"><h2>Đã thử tới đâu</h2><ul>
 <li><strong>Trên board ESP32 thật:</strong> đọc ghi flash, quét Wi-Fi và Bluetooth, xuất tín hiệu ra một DRV8833 đúng thứ tự và thời gian. Chưa xác nhận bơm quay.</li>
-<li><strong>Trên Arduino Nano thật, ngày 26/12:</strong> đọc được cân và cả ba siêu âm, 10 dòng mỗi giây, không dòng nào hỏng. Chưa nối sang ESP32, chưa kiểm tra số gam.</li>
+<li><strong>Trên Arduino Nano thật, ngày 26/12:</strong> đọc được cân và cả ba siêu âm, 10 dòng mỗi giây, không dòng nào hỏng. Cân lệch không quá 0,8 g với vật chuẩn 41 đến 260 g.</li>
+<li><strong>Trên ESP32 và driver thật, cùng ngày:</strong> ba bơm và motor khuấy quay ở 9 V, driver không báo quá tải, ESP32 không reset. Motor khuấy quay chậm. Chưa thử đường số từ Nano sang ESP32.</li>
 <li><strong>Trên máy ảo:</strong> toàn bộ firmware ESP32 theo mạch này, gồm cả tuột dây, nhiễu dây UART và driver quá tải. Nano, cân và bơm là giả lập.</li>
-<li><strong>Đã biên dịch được, chưa nạp:</strong> firmware của ESP32.</li></ul>
+<li><strong>Đã biên dịch được, chưa nạp:</strong> firmware chính của ESP32.</li></ul>
 <p style="margin-top:20px">Nguồn số liệu: <a href="https://www.ti.com/lit/ds/symlink/drv8833.pdf">DRV8833</a>, <a href="https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf">HX711</a>, <a href="https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf">ESP32</a>, <a href="https://www.makerfabs.com/desfile/files/XL4016-Datasheet.pdf">XL4016</a>, <a href="https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf">HC-SR04</a>, <a href="https://www.tinkered.ai/components/load-cell-tal220">load cell TAL220</a>, <a href="https://manuals.plus/asin/B07GWJ78FN">bơm Kamoer NKP</a> (lấy làm ví dụ, không phải bơm đã chọn).</p></section>
 <script>{for(const t of document.querySelectorAll('.stack')){const h=[...t.rows[0].cells].map(c=>c.textContent);for(const r of [...t.rows].slice(1))[...r.cells].forEach((c,i)=>c.dataset.l=h[i])}}</script>
 </body></html>

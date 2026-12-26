@@ -100,3 +100,11 @@ Thử thêm bốn vật chuẩn, hệ số 1001,89: 41,0 -> 41,00; 77,1 -> 77,00
 Hệ số khớp cả bốn vật là 999,38 đơn vị mỗi gam, khi đó lệch lớn nhất 0,32 g. Chưa thử vật trên 260 g.
 Lỗi gặp thật: rút dây cân đúng lúc đang đọc thì Nano gửi một dòng -1 rồi im. ESP32 đã sửa để bỏ dòng này,
 nếu không thì báo nhầm "Khay bị nhấc ra" thay vì "Mất số cân".
+
+CẬP NHẬT 2026-12-26 — ESP32, DRIVER VÀ ĐỘNG CƠ
+ESP32 (CH340, MAC toàn số 0) đã nạp tests/thu_mach bằng esptool 4.11 ở 460800, đối chiếu khớp.
+Đo trước khi nối: EEP 3,3 V, ULT 0 V. Nối vào ESP32 thì ULT được kéo lên cao, không báo lỗi.
+Ba bơm và motor khuấy đều quay ở 9 V, PWM 255. Driver không báo quá tải, kể cả khuấy liền 30 giây. ESP32 không reset.
+Motor khuấy quay chậm, chưa rõ điện áp và số vòng ghi trên thân.
+Dây thật khác sơ đồ nên đổi chân trong code: khuấy ở 27, bơm ở 25, 32, 33. Nano gửi số ra D10 thay cho D1.
+Chưa rõ bơm nào hút chai nào, tạm đặt 25 = C, 32 = M, 33 = Y.

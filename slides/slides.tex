@@ -214,7 +214,7 @@
     \node[n, minimum width=2.4cm] (wi) at (7.0,-2.9) {Server qua Wi-Fi};
     \draw[darrow] (us) -- node[small, above]{Trig, Echo} node[small, below]{D4--D9} (us -| na.west);
     \draw[darrow] (hx) -- node[small, above]{DT, SCK} node[small, below]{D2, D3} (hx -| na.west);
-    \draw[darrow] (na) -- node[small, above]{UART} node[small, below]{D1, 16} (e);
+    \draw[darrow] (na) -- node[small, above]{UART} node[small, below]{D10, 16} (e);
     \draw[darrow] (e) -- node[small, above]{PWM} node[small, below]{25, 27\\32, 33} (dr);
     \draw[darrow] (dr.east) -- ++(0.35,0) |- (pu); \draw[darrow] (dr.east) -- ++(0.35,0) |- (st);
     \draw[both] (e) -- (wi);
