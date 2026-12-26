@@ -1,31 +1,32 @@
 """Vẽ sơ đồ mạch COLMIX: tạo so-do-mach.html (trang đọc) và so-do-mach-a3.svg (một tờ A3).
 
 Chạy: python3 ve_mach.py
-Script dừng nếu trùng chân, hoặc có tín hiệu chỉ nối một đầu.
+Script dừng nếu trùng chân, chân động cơ khác firmware, hoặc có tín hiệu chỉ nối một đầu.
 """
 from collections import defaultdict
 from html import escape
 from pathlib import Path
+import re
 
 HERE = Path(__file__).parent
+FIRMWARE = HERE / "../../simulation/wokwi/sketch.ino"
 
-# Nano: cảm biến và động cơ. Chân là số Arduino, A0-A5 cũng dùng được như chân số.
+# Nano chỉ đọc cảm biến. Chân cảm biến theo cách nối của nhóm.
 NANO = {
-    "NANO_RX": "D0", "NANO_TX": "D1", "HX_DT": "D2", "HX_SCK": "D3",
+    "NANO_TX": "D1", "HX_DT": "D2", "HX_SCK": "D3",
     "TRIG_C": "D4", "ECHO_C": "D5", "TRIG_M": "D6", "ECHO_M": "D7", "TRIG_Y": "D8", "ECHO_Y": "D9",
-    "PWM_C": "D10", "PWM_M": "D11", "PWM_Y": "D12", "STIR": "A0", "nSLEEP": "A1", "nFAULT": "A2",
 }
+# ESP32 lái động cơ và lo mạng. Chân bơm, khuấy giữ như firmware hiện tại.
+ESP = {"ESP_RX": 16, "PWM_C": 25, "PWM_M": 27, "PWM_Y": 32, "STIR": 33, "nSLEEP": 26, "nFAULT": 13}
 # Đầu kia của mỗi dây, để cắm theo bảng
 TO = {
-    "NANO_RX": "IO17 của ESP32, nối thẳng", "NANO_TX": "IO16 của ESP32, qua 1k và 2k",
-    "HX_DT": "HX711 DT", "HX_SCK": "HX711 SCK",
+    "NANO_TX": "ESP32 IO16, qua 1k và 2k", "HX_DT": "HX711 DT", "HX_SCK": "HX711 SCK",
     "TRIG_C": "Siêu âm 1 (C) TRIG", "ECHO_C": "Siêu âm 1 (C) ECHO", "TRIG_M": "Siêu âm 2 (M) TRIG",
     "ECHO_M": "Siêu âm 2 (M) ECHO", "TRIG_Y": "Siêu âm 3 (Y) TRIG", "ECHO_Y": "Siêu âm 3 (Y) ECHO",
+    "ESP_RX": "Nano D1, qua 1k và 2k",
     "PWM_C": "Driver 1 IN1, bơm C", "PWM_M": "Driver 1 IN3, bơm M", "PWM_Y": "Driver 2 IN1, bơm Y", "STIR": "Driver 2 IN3, khuấy",
     "nSLEEP": "EEP của cả hai driver", "nFAULT": "ULT của cả hai driver",
 }
-# ESP32: chỉ lo mạng
-ESP = {"ESP_RX": 16, "ESP_TX": 17}
 
 nets = defaultdict(set)  # tên tín hiệu -> các khối có nối tới
 
@@ -128,10 +129,9 @@ def board(b, h, ref, l1, l2, left, right, name, jumper):
     b.wire((230, y), (150, y)); b.power(150, y, f"+5V qua {jumper}"); b.text(238, y + 5, "5V")
     b.wire((470, y), (550, y)); b.gnd(550, y); b.text(462, y + 5, "GND", "t", "end")
 
-N = Block("nano", 700, 395)
-board(N, 360, "U1", "Arduino Nano 5 V", "cảm biến, động cơ",
-      ["NANO_RX", "NANO_TX", "HX_DT", "ECHO_C", "ECHO_M", "ECHO_Y", "nFAULT"],
-      ["PWM_C", "PWM_M", "PWM_Y", "STIR", "nSLEEP", "HX_SCK", "TRIG_C", "TRIG_M", "TRIG_Y"], lambda n: NANO[n], "JP2")
+N = Block("nano", 700, 265)
+board(N, 230, "U1", "Arduino Nano 5 V", "chỉ đọc cảm biến", ["HX_DT", "ECHO_C", "ECHO_M", "ECHO_Y"],
+      ["HX_SCK", "TRIG_C", "TRIG_M", "TRIG_Y", "NANO_TX"], lambda n: NANO[n], "JP2")
 
 # ---------- 3. Lái động cơ ----------
 D = Block("lai", 1120, 560)
@@ -179,23 +179,27 @@ for y, n in ((105, "HX_DT"), (185, "HX_SCK")): H.wire((500, y), (560, y)); H.tag
 H.wire((500, 225), (560, 225)); H.gnd(560, 225)
 
 # ---------- 6. ESP32 ----------
-E = Block("esp", 700, 180)
-board(E, 145, "U10", "ESP32 devkit", "Wi-Fi, server", ["ESP_RX"], ["ESP_TX"], lambda n: f"IO{ESP[n]}", "JP1")
+E = Block("esp", 700, 265)
+board(E, 230, "U10", "ESP32 devkit", "động cơ, Wi-Fi, server", ["ESP_RX", "nFAULT"],
+      ["PWM_C", "PWM_M", "PWM_Y", "STIR", "nSLEEP"], lambda n: f"IO{ESP[n]}", "JP1")
 
 # ---------- 7. Nối hai board ----------
-L = Block("noi", 740, 185)
+L = Block("noi", 740, 130)
 L.tag(170, 50, "NANO_TX", left=True); L.wire((170, 50), (250, 50)); L.res_h(250, 50, "R1 1k"); L.wire((300, 50), (450, 50)); L.tag(450, 50, "ESP_RX")
 L.dot(360, 50); L.res_v(360, 50, "R2 2k"); L.gnd(360, 95); L.text(560, 55, "5 V còn 3,3 V", "n")
-L.tag(170, 145, "NANO_RX", left=True); L.wire((170, 145), (450, 145)); L.tag(450, 145, "ESP_TX"); L.text(560, 150, "nối thẳng", "n")
 
 BLOCKS = [P, N, D, S, H, E, L]
 
 
 # ---------- Kiểm tra ----------
 def check():
+    src = FIRMWARE.read_text()
+    pump = [int(v) for v in re.search(r"PUMP_PIN\[3\] = {([^}]+)}", src)[1].split(",")]
+    stir = int(re.search(r"STIR_PIN = (\d+)", src)[1])
+    assert [ESP[n] for n in ("PWM_C", "PWM_M", "PWM_Y", "STIR")] == pump + [stir], "Chân động cơ khác firmware"
     for pins in (NANO, ESP):
         assert len(set(pins.values())) == len(pins), "Hai tín hiệu trùng chân"
-    assert set(TO) == set(NANO)
+    assert set(TO) == set(NANO) | set(ESP)
     assert not {"A6", "A7"} & set(NANO.values()), "A6, A7 chỉ đọc analog"
     for net in NANO | ESP:
         where = nets[net] - {"nano", "esp"}
@@ -213,7 +217,7 @@ A3_STYLE = """svg{background:#fff}text{font:13px 'DejaVu Sans',Arial,sans-serif;
 def sheet():
     W, HH = 1960, 1320
     place = [(P, 20, 20, "1. Nguồn"), (D, 20, 450, "3. Lái động cơ"), (S, 20, 1050, "4. Mức màu"),
-             (N, 1180, 20, "2. Nano"), (H, 1180, 455, "5. Cân"), (E, 1180, 780, "6. ESP32"), (L, 1180, 1000, "7. Nối hai board")]
+             (N, 1180, 20, "2. Nano"), (H, 1180, 325, "5. Cân"), (E, 1180, 650, "6. ESP32"), (L, 1180, 955, "7. Nối hai board")]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {HH}"><style>{A3_STYLE}</style><rect width="{W}" height="{HH}" fill="#fff"/>']
     for b, x, y, title in place:
         w = 1140 if x == 20 else 760
@@ -229,6 +233,7 @@ if __name__ == "__main__":
     page = (HERE / "trang-mau.html").read_text()
     for b in BLOCKS:
         page = page.replace(f"<!--{b.name}-->", b.svg(f"Sơ đồ nguyên lý khối {b.name}"))
-    page = page.replace("<!--chan-nano-->", "".join(f"<tr><td>{g}<td>{TO[n]}<td>{n}" for n, g in NANO.items()))
+    for key, pins in (("chan-nano", NANO), ("chan-esp", {n: f"IO{g}" for n, g in ESP.items()})):
+        page = page.replace(f"<!--{key}-->", "".join(f"<tr><td>{g}<td>{TO[n]}<td>{n}" for n, g in pins.items()))
     assert "<!--" not in page, "Còn chỗ chưa điền"
     (HERE / "so-do-mach.html").write_text(page)
