@@ -7,17 +7,28 @@
 
 #include "Client.h"
 #define WIFI_STA 1
-#define WIFI_AP 2
+#define WIFI_AP_STA 3
+#define WL_NO_SSID_AVAIL 1
 #define WL_CONNECTED 3
+#define WL_DISCONNECTED 6
 extern bool wifiUp;
 extern bool wifiHang;  // mạng treo đúng lúc gửi một dòng nhật ký: vẫn nối, nhưng đứng chờ mãi
 struct WiFiT {
   void mode(int) {}
-  void begin(const char*, const char*) {}
+  // Wi-Fi giả để thử trang cài đặt: tên "khong-co" là không thấy mạng, mật khẩu "sai-mat-khau" là sai
+  std::string name, pass;
+  void begin(const char* n, const char* p) { name = n, pass = p; }
+  void disconnect() { name = pass = ""; }
+  int scanNetworks() { return 3; }
+  String SSID(int i) { return String(std::string(i == 0 ? "Nhà & vườn" : "<b>Quán</b>")); }
   void softAP(const char*, const char*) {}
   void setAutoReconnect(bool) {}
   void setSleep(bool) {}
-  int status() { return wifiUp ? 3 : 0; }
+  int status() {
+    if (name == "khong-co") return WL_NO_SSID_AVAIL;
+    if (pass == "sai-mat-khau") return WL_DISCONNECTED;
+    return wifiUp ? WL_CONNECTED : 0;
+  }
 };
 extern WiFiT WiFi;
 struct WiFiClient : Client {
