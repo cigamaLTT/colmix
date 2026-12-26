@@ -366,8 +366,8 @@ func TestTuChinhTatSom(t *testing.T) {
 		time.Sleep(200 * time.Millisecond)
 	}
 	t.Logf("sai số từng mẻ trên mô phỏng (g): %.2f", errors)
-	// Bơm chậm ở mức này ra 6 g/giây, cân 0,1 giây mới có một số, nên có học đúng thì vẫn lệch tới khoảng 0,6 g
-	if errors[0] < 1 {
+	// Bơm này ra 4,8 g/giây, cân 0,1 giây mới có một số, nên có học đúng thì vẫn lệch tới khoảng 0,5 g
+	if errors[0] < 0.1 {
 		t.Errorf("mẻ đầu phải dư rõ rệt thì test mới có nghĩa: %.2f", errors[0])
 	}
 	if last := (errors[3] + errors[4] + errors[5]) / 3; !near(last, 0, 0.8) {

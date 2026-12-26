@@ -43,7 +43,7 @@ void moveSimTray(const char* step) {
 #include "../esp32/sketch.ino"
 
 // Bơm, chai màu và khay giả, chạy thêm "seconds" giây. Trả về số gam đang nằm trên cân.
-// Dòng chảy tăng giảm từ từ, nên tắt bơm rồi màu vẫn chảy thêm một chút như thật. PWM 255 là 10 gam/giây.
+// Dòng chảy tăng giảm từ từ, nên tắt bơm rồi màu vẫn chảy thêm một chút như thật. PWM 255 là 3 gam/giây, gần với bơm nhu động nhỏ.
 // Màu chảy ra bao nhiêu thì mặt màu trong chai tụt bấy nhiêu: từ 3 cm (đầy) xuống 20 cm là 100%.
 float runPumps(float seconds) {
   const float CM_PER_GRAM = 17 / (100 * DEFAULT_CALIBRATION.gramPerPercent[0]);
@@ -53,7 +53,7 @@ float runPumps(float seconds) {
     bool running = awake && !clogged && cm[i] < 20;
     int power = pinv[PUMP_PIN[i]];
     if (power < 128) power = 0;  // bơm thật của nhóm không đủ lực quay ở công suất thấp, chỉ rít
-    float target = running ? power / 255.0 * 10 * pumpPower : 0;
+    float target = running ? power / 255.0 * 3 * pumpPower : 0;
     flow[i] += (target - flow[i]) * min(1.0f, seconds / 0.3f);
     if (!trayAway) paint += flow[i] * seconds;
     if (cm[i] != 0) cm[i] += flow[i] * seconds * CM_PER_GRAM;

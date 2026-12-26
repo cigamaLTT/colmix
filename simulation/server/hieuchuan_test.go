@@ -65,14 +65,13 @@ func TestHieuChuanCan(t *testing.T) {
 	d.calibrate("tray", 0, 0)
 	d.waitFor("khối lượng khay", func() bool { return math.Abs(d.config().TrayGram-300) < 0.5 })
 
-	// Bơm giả lập ra tới 2 g mỗi nhịp. Cân mà chỉnh sai thì lệch hàng chục gam, nên ngưỡng này vẫn bắt được
 	d.mix("w-1", 0, 100, 0, 60)
-	if got := d.batch("w-1"); got.State != "DONE" || !near(got.Gram[1], 60, 2) {
+	if got := d.batch("w-1"); got.State != "DONE" || !near(got.Gram[1], 60, 1) {
 		t.Errorf("sau khi hiệu chuẩn: %+v", got)
 	}
 }
 
-// Bơm chảy mạnh khác thường: chỉ một lần bơm thử là số tắt sớm đã đúng, trong khoảng một nhịp bơm (3 g với bơm giả lập mạnh gấp 1,6).
+// Bơm chảy mạnh khác thường: chỉ một lần bơm thử là số tắt sớm đã đúng, trong khoảng một nhịp cân.
 func TestHieuChuanBom(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.do("bom 1.6")
@@ -87,7 +86,7 @@ func TestHieuChuanBom(t *testing.T) {
 	d.do("khay 0")
 	time.Sleep(300 * time.Millisecond)
 	d.mix("w-1", 0, 0, 100, 60)
-	if got := d.batch("w-1"); !near(got.Gram[2], 60, 3.5) {
+	if got := d.batch("w-1"); !near(got.Gram[2], 60, 1) {
 		t.Errorf("mẻ sau khi chỉnh bơm: %.2f g", got.Gram[2])
 	}
 	d.calibrate("bottle", 1, 500)
@@ -134,7 +133,7 @@ func TestThuDongCo(t *testing.T) {
 	test(1, 3) // đang quay thì không nhận thêm
 	d.waitLog("Từ chối lệnh: Dang pha me khac")
 	d.waitFor("tự tắt", func() bool { return state() == "IDLE" })
-	d.waitFor("bơm có chạy thật", func() bool { return trayGram() > 15 })
+	d.waitFor("bơm có chạy thật", func() bool { return trayGram() > 5 })
 	d.pumpsOff()
 
 	d.do("khay 1") // nhấc khay ra vẫn thử được
@@ -205,7 +204,7 @@ func TestKhayNhe(t *testing.T) {
 	d.waitFor("khối lượng khay", func() bool { return near(d.config().TrayGram, 55.8, 0.2) })
 	d.waitLog("khay trống")
 	d.mixRaw("w-1", 0, 100, 0, 30)
-	if got := d.batch("w-1"); got.State != "DONE" || !near(got.Gram[1], 30, 2.5) {
+	if got := d.batch("w-1"); got.State != "DONE" || !near(got.Gram[1], 30, 1) {
 		t.Errorf("pha với khay nhẹ: %+v", got)
 	}
 	d.do("khay 0")

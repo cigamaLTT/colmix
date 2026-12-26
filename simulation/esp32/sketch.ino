@@ -56,13 +56,9 @@ const int NANO_RX = 16;       // nhận số đo từ chân D10 của Nano, qua 
 const int NANO_BAUD = 38400;
 const int BOOT_BUTTON = 0;    // nút có sẵn trên board: giữ 3 giây để mở lại trang cài đặt
 
-// Bơm nhanh, gần đủ thì bơm chậm, rồi ngắt sớm một chút vì màu còn chảy thêm
-const int FAST_SPEED = 255;  // PWM từ 0 đến 255
-// Bơm chậm là quay hết công suất từng nhịp ngắn rồi nghỉ, không phải hạ PWM:
-// bơm nhu động nhỏ không đủ lực quay ở công suất thấp, nó đứng im và rít.
-const uint32_t PULSE_MS = 500;     // một nhịp
-const uint32_t PULSE_ON_MS = 200;  // phần quay trong mỗi nhịp
-const float SLOW_WHEN_LEFT = 8;     // còn 8 gam thì bơm chậm
+// Bơm hết công suất từ đầu tới cuối, rồi ngắt sớm một chút vì màu còn chảy thêm.
+// Không hạ PWM ở đoạn cuối: bơm nhu động nhỏ không đủ lực quay ở công suất thấp, nó đứng im và rít.
+const int FULL_SPEED = 255;  // PWM từ 0 đến 255
 // Ngắt sớm bao nhiêu gam thì mỗi bơm một khác, máy tự học (xem learnStopEarly).
 // Hai giới hạn này để một lần đo sai không làm hỏng các mẻ sau.
 const float STOP_EARLY_MIN = 0.3;
@@ -517,18 +513,12 @@ bool pumpColor(int color) {
   logLine("GPIO%d BẬT: bơm %s, cần %.1f g", PUMP_PIN[color], PAINT_NAME[color], target);
   float startWeight = weight;
   float lastWeight = weight;       // để phát hiện cân không tăng
-  uint32_t startTime = millis();
-  uint32_t lastFlowTime = startTime;
-  setPump(color, FAST_SPEED);  // đánh thức driver, tính giờ khởi động một lần cho cả lượt bơm này
+  uint32_t lastFlowTime = millis();
+  setPump(color, FULL_SPEED);
 
   while (pumped[color] < target - stopEarly) {
     if (mustStop()) return false;
 
-    float left = target - pumped[color];
-    // Bơm từng nhịp mà cân mãi không tăng thì quay liền, thà dư chút ít còn hơn đứng im
-    bool stuck = millis() - lastFlowTime > NO_FLOW_MS / 3;
-    bool turning = left > SLOW_WHEN_LEFT || stuck || (millis() - startTime) % PULSE_MS < PULSE_ON_MS;
-    analogWrite(PUMP_PIN[color], turning ? FAST_SPEED : 0);
     vTaskDelay(pdMS_TO_TICKS(20));
     if (trayMissing()) continue;  // vòng sau sẽ dừng
     pumped[color] = weight - startWeight;
@@ -582,7 +572,7 @@ void runMotorTest() {
   int motor = job.testMotor - 1;
   logLine("Thử động cơ: %s, %.0f giây", motor < 3 ? PAINT_NAME[motor] : "khuấy", job.testSeconds);
   state = "TEST";
-  if (motor < 3) setPump(motor, FAST_SPEED);
+  if (motor < 3) setPump(motor, FULL_SPEED);
   else setStir(true);
   uint32_t start = millis();
   while (millis() - start < job.testSeconds * 1000 && !stopRequested) {
