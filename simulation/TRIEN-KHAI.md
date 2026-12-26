@@ -76,7 +76,7 @@ Không vào được Wi-Fi của máy thì cắm USB, mở Serial Monitor (11520
 | Bỏ hẳn một máy | Cài đặt máy → **Thu hồi máy** |
 | Quên mật khẩu admin | `docker compose exec server colmix mat-khau admin` |
 | Đổi địa chỉ server | Sửa `MQTT_HOST` trong `.env`, chạy lại `docker compose up -d server`, rồi cấp mã mới cho từng máy |
-| Web báo mất số cân | Kiểm tra dây từ D1 của Nano sang IO16, nguồn của Nano, dây của cân. Cắm USB vào Nano xem còn ra số không |
+| Web báo mất số cân | Kiểm tra dây từ D10 của Nano sang IO16, nguồn của Nano, dây của cân. Cắm USB vào Nano xem còn ra số không |
 | Web báo driver quá tải | Bơm hoặc motor khuấy bị kẹt, dây động cơ chạm nhau |
 | Máy không lên Trực tuyến | Xem Serial Monitor của ESP32. Mã lỗi `-2`: không tới được server hoặc chứng chỉ không đúng. `5`: sai khóa hoặc máy đã bị thu hồi |
 

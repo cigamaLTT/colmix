@@ -9,13 +9,18 @@
   Mã kiểm tra là XOR mọi ký tự trước dấu *, viết bằng hai chữ số hex.
 
   Cân hỏng hay đứt dây thì không có số mới, nên không gửi gì. ESP32 thấy im lặng thì tắt bơm.
-  Cắm USB, mở Serial Monitor ở 38400 baud là thấy các dòng này.
+  Cùng một dòng được gửi ra hai chỗ: chân D10 sang ESP32, và cổng USB để xem bằng Serial Monitor (38400).
 */
+#include <SoftwareSerial.h>
+
 const int HX711_DATA = 2;
 const int HX711_CLOCK = 3;
 const int TRIG_PIN[3] = {5, 7, 9};
 const int ECHO_PIN[3] = {4, 6, 8};
 const long BAUD = 38400;
+// D10 gửi sang IO16 của ESP32, qua cầu chia áp. D11 là chân nhận mà thư viện bắt buộc phải có, để trống.
+// Không dùng D1 vì nó chung với cổng USB: nạp code là ESP32 nhận phải rác.
+SoftwareSerial toEsp32(11, 10);
 
 // HX711 gửi số đo 24 bit qua 2 dây: mỗi xung clock lấy ra 1 bit, bit cao trước.
 // Xung clock cao quá 60 micro giây thì HX711 đi ngủ, nên không để bị ngắt trong lúc đó.
@@ -45,6 +50,8 @@ unsigned int readEcho(int sensor) {
 
 void setup() {
   Serial.begin(BAUD);
+  toEsp32.begin(BAUD);
+  toEsp32.stopListening();  // chỉ gửi
   pinMode(HX711_DATA, INPUT_PULLUP);  // đứt dây thì chân này ở mức cao, tức là "chưa có số mới"
   pinMode(HX711_CLOCK, OUTPUT);
   for (int i = 0; i < 3; i++) {
@@ -59,13 +66,12 @@ void loop() {
   unsigned int echo = readEcho(sensor);
   while (digitalRead(HX711_DATA) == HIGH) {}
 
-  char line[32];
-  snprintf(line, sizeof(line), "%ld %d %u", readHx711(), sensor, echo);
+  char line[40];
+  snprintf(line, sizeof(line) - 6, "%ld %d %u", readHx711(), sensor, echo);
   byte check = 0;
   for (const char *c = line; *c; c++) check ^= *c;
-  char tail[6];
-  snprintf(tail, sizeof(tail), "*%02X\n", check);
+  snprintf(line + strlen(line), 6, "*%02X\n", check);
   Serial.print(line);
-  Serial.print(tail);
+  toEsp32.print(line);
   sensor = (sensor + 1) % 3;
 }

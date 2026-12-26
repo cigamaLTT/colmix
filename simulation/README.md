@@ -123,11 +123,11 @@ Sơ đồ đầy đủ, nguồn và các điểm phải đo trước khi cắm: 
 
 | Nano | Nối tới | | ESP32 | Nối tới |
 |---|---|---|---|---|
-| D2 / D3 | HX711 DT / SCK | | IO16 | Nano D1, qua cầu chia áp 1k/2k |
-| D4 / D5 | Siêu âm C, Echo / Trig | | IO25 / 27 / 32 | bơm C / M / Y, qua DRV8833 |
-| D6 / D7 | Siêu âm M, Echo / Trig | | IO33 | motor khuấy, qua DRV8833 |
+| D2 / D3 | HX711 DT / SCK | | IO16 | Nano D10, qua cầu chia áp 1k/2k |
+| D4 / D5 | Siêu âm C, Echo / Trig | | IO25 / 32 / 33 | bơm C / M / Y, qua DRV8833 |
+| D6 / D7 | Siêu âm M, Echo / Trig | | IO27 | motor khuấy, qua DRV8833 |
 | D8 / D9 | Siêu âm Y, Echo / Trig | | IO26 | EEP của hai DRV8833, cho driver thức hay ngủ |
-| D1 | ESP32 IO16 | | IO13 | ULT của hai DRV8833, báo quá tải |
+| D10 | ESP32 IO16 | | IO13 | ULT của hai DRV8833, báo quá tải |
 
 ## Khác với máy thật
 

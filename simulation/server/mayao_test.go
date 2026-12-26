@@ -264,7 +264,7 @@ func TestDutDayCamBien(t *testing.T) {
 func TestMangTreoVanPhaXong(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.mix("w-1", 0, 100, 0, 30)
-	d.waitLog("GPIO27 BẬT")
+	d.waitLog("GPIO32 BẬT")
 	d.do("treo 1")
 	d.waitLog("Tắt hết động cơ. w-1 DONE")
 	d.do("treo 0")
@@ -293,7 +293,7 @@ func TestMatMangMatDienKhongMatKetQua(t *testing.T) {
 		time.Sleep(200 * time.Millisecond) // chờ cân thấy khay trống
 	}
 	d.mix("w-3", 40, 30, 30, 60)
-	d.waitFor("mẻ thứ ba đang bơm", func() bool { return strings.Count(d.log(), "GPIO32 BẬT") == 3 })
+	d.waitFor("mẻ thứ ba đang bơm", func() bool { return strings.Count(d.log(), "GPIO33 BẬT") == 3 })
 	d.powerOff()
 	repair()
 	if list, _ := d.fleet.store.deviceBatches(d.id); len(list) != 0 {

@@ -15,18 +15,18 @@ NANO_FIRMWARE = HERE / "../../simulation/nano/nano.ino"
 
 # Nano chỉ đọc cảm biến. Chân cảm biến theo cách nối của nhóm.
 NANO = {
-    "NANO_TX": "D1", "HX_DT": "D2", "HX_SCK": "D3",
+    "NANO_TX": "D10", "HX_DT": "D2", "HX_SCK": "D3",
     "ECHO_C": "D4", "TRIG_C": "D5", "ECHO_M": "D6", "TRIG_M": "D7", "ECHO_Y": "D8", "TRIG_Y": "D9",
 }
 # ESP32 lái động cơ và lo mạng. Chân bơm, khuấy giữ như firmware hiện tại.
-ESP = {"ESP_RX": 16, "PWM_C": 25, "PWM_M": 27, "PWM_Y": 32, "STIR": 33, "nSLEEP": 26, "nFAULT": 13}
+ESP = {"ESP_RX": 16, "PWM_C": 25, "PWM_M": 32, "PWM_Y": 33, "STIR": 27, "nSLEEP": 26, "nFAULT": 13}
 # Đầu kia của mỗi dây, để cắm theo bảng
 TO = {
     "NANO_TX": "ESP32 IO16, qua 1k và 2k", "HX_DT": "HX711 DT", "HX_SCK": "HX711 SCK",
     "TRIG_C": "Siêu âm 1 (C) TRIG", "ECHO_C": "Siêu âm 1 (C) ECHO", "TRIG_M": "Siêu âm 2 (M) TRIG",
     "ECHO_M": "Siêu âm 2 (M) ECHO", "TRIG_Y": "Siêu âm 3 (Y) TRIG", "ECHO_Y": "Siêu âm 3 (Y) ECHO",
-    "ESP_RX": "Nano D1, qua 1k và 2k",
-    "PWM_C": "Driver 1 IN1, bơm C", "PWM_M": "Driver 1 IN3, bơm M", "PWM_Y": "Driver 2 IN1, bơm Y", "STIR": "Driver 2 IN3, khuấy",
+    "ESP_RX": "Nano D10, qua 1k và 2k",
+    "PWM_C": "Driver 1 IN1, bơm C", "STIR": "Driver 1 IN3, khuấy", "PWM_M": "Driver 2 IN1, bơm M", "PWM_Y": "Driver 2 IN3, bơm Y",
     "nSLEEP": "EEP của cả hai driver", "nFAULT": "ULT của cả hai driver",
 }
 
@@ -151,8 +151,8 @@ def driver(y0, ref, a, b):
         D.motor(860, y + 22, mref, mval)
     for dy, net, pin in ((216, "nSLEEP", "EEP"), (242, "nFAULT", "ULT")):
         D.tag(190, y0 + dy, net, left=True); D.wire((190, y0 + dy), (420, y0 + dy)); D.text(428, y0 + dy + 5, pin)
-driver(0, "U2", ("PWM_C", "M1", "bơm C, xanh lơ"), ("PWM_M", "M2", "bơm M, hồng"))
-driver(280, "U3", ("PWM_Y", "M3", "bơm Y, vàng"), ("STIR", "M4", "khuấy, chỉ bật và tắt"))
+driver(0, "U2", ("PWM_C", "M1", "bơm C, xanh lơ"), ("STIR", "M4", "khuấy, chỉ bật và tắt"))
+driver(280, "U3", ("PWM_M", "M2", "bơm M, hồng"), ("PWM_Y", "M3", "bơm Y, vàng"))
 
 # ---------- 4. Mức màu ----------
 S = Block("muc", 1120, 190)
@@ -203,7 +203,7 @@ def check():
         esp = dict(zip(("PWM_C", "PWM_M", "PWM_Y"), three(text, "PUMP_PIN")))
         esp |= {"STIR": one(text, "STIR_PIN"), "nSLEEP": one(text, "DRIVER_SLEEP"), "nFAULT": one(text, "DRIVER_FAULT"), "ESP_RX": one(text, "NANO_RX")}
         assert esp == ESP, f"Số chân khác {name}"
-    pins = {"NANO_TX": 1, "HX_DT": one(nano, "HX711_DATA"), "HX_SCK": one(nano, "HX711_CLOCK")}
+    pins = {"NANO_TX": int(re.search(r"toEsp32\(\d+, (\d+)\)", nano)[1]), "HX_DT": one(nano, "HX711_DATA"), "HX_SCK": one(nano, "HX711_CLOCK")}
     for kind in ("TRIG", "ECHO"):
         pins |= {f"{kind}_{c}": v for c, v in zip("CMY", three(nano, f"{kind}_PIN"))}
     assert {n: f"D{v}" for n, v in pins.items()} == NANO, "Số chân khác firmware Nano"

@@ -19,8 +19,8 @@
 #include <esp_mac.h>
 #include <esp_system.h>
 
-const int PUMP_PIN[3] = {25, 27, 32};
-const int STIR_PIN = 33;
+const int PUMP_PIN[3] = {25, 32, 33};
+const int STIR_PIN = 27;
 const int DRIVER_SLEEP = 26;
 const int DRIVER_FAULT = 13;
 const int NANO_RX = 16;
@@ -129,7 +129,7 @@ bool averageRaw(float &average) {
     delay(5);
   }
   if (count < 3) {
-    Serial.println("Không có số từ Nano. Xem dây D1 -> 1k -> IO16, con 2k xuống GND, và GND chung.");
+    Serial.println("Không có số từ Nano. Xem dây D10 -> 1k -> IO16, con 2k xuống GND, và GND chung.");
     return false;
   }
   average = total / count;

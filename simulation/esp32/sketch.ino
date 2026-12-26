@@ -48,11 +48,11 @@ const char *const FIRMWARE = "3.0";
 // Wi-Fi, địa chỉ server, mã và khóa của máy không nằm trong code mà nằm trong flash, xem mục 3.
 
 // Mảng 3 phần tử luôn theo thứ tự: C (xanh lơ), M (hồng), Y (vàng)
-const int PUMP_PIN[3] = {25, 27, 32};
-const int STIR_PIN = 33;
+const int PUMP_PIN[3] = {25, 32, 33};
+const int STIR_PIN = 27;
 const int DRIVER_SLEEP = 26;  // EEP của hai DRV8833: mức thấp thì driver ngủ, động cơ chắc chắn tắt
 const int DRIVER_FAULT = 13;  // ULT của hai DRV8833: mức thấp là quá dòng hoặc quá nóng
-const int NANO_RX = 16;       // nhận số đo từ chân D1 của Nano, qua cầu chia áp
+const int NANO_RX = 16;       // nhận số đo từ chân D10 của Nano, qua cầu chia áp
 const int NANO_BAUD = 38400;
 const int BOOT_BUTTON = 0;    // nút có sẵn trên board: giữ 3 giây để mở lại trang cài đặt
 

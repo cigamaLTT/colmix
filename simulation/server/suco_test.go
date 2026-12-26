@@ -43,7 +43,7 @@ func TestNghetOng(t *testing.T) {
 func TestNhacKhayGiuaMe(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.mix("w-1", 0, 100, 0, 200)
-	d.waitLog("GPIO27 BẬT")
+	d.waitLog("GPIO32 BẬT")
 	time.Sleep(time.Second)
 	d.do("khay 1")
 	got := d.batch("w-1")
