@@ -114,7 +114,7 @@
     \node[n=hustyellow, minimum width=2.1cm] (br) at (7.05,0) {\textbf{Broker}\\MQTT};
     \node[n=hustred, minimum width=2.1cm] (esp) at (10.9,0) {\textbf{ESP32}\\C++, FreeRTOS};
     \node[n, minimum width=2.1cm] (db) at (4.0,-1.9) {SQLite};
-    \node[n, minimum width=3.0cm] (io) at (10.9,-1.9) {bơm, động cơ khuấy,\\cân, cảm biến mức};
+    \node[n, minimum width=3.0cm] (io) at (10.9,-1.9) {bơm, động cơ khuấy,\\Nano đọc cảm biến};
     \draw[both] (web) -- node[small, above]{HTTP\\WebSocket} (go);
     \draw[both] (go) -- node[small, above]{MQTT} (br);
     \draw[both] (br) -- node[small, above]{MQTT\\qua Wi-Fi} (esp);
@@ -178,9 +178,8 @@
     \toprule
      & Đang pha & Rảnh \\ \midrule
     Xung nhịp CPU & 240 MHz & \textbf{80 MHz} \\
-    Chu kỳ đọc cân & 50 ms & \textbf{200 ms} \\
     Chu kỳ gửi trạng thái & 0,5 giây & \textbf{5 giây} \\
-    Đèn nền LCD & bật & \textbf{tắt sau 1 phút} \\
+    Mạch lái động cơ & thức & \textbf{ngủ} \\
     \bottomrule
   \end{tabular}
 
@@ -195,7 +194,7 @@
       \begin{tikzpicture}
         \node[inner sep=0, anchor=south west] (m) at (0,0) {\includegraphics[height=5.5cm]{may.png}};
         \begin{scope}[x={(m.south east)}, y={(m.north west)}]
-          \foreach \k/\x/\y in {1/0.63/0.985, 2/0.80/0.56, 3/0.72/0.40, 4/0.30/0.17, 5/0.30/0.49, 6/0.30/0.70, 7/0.645/0.655, 8/0.92/0.66}
+          \foreach \k/\x/\y in {1/0.63/0.985, 2/0.80/0.56, 3/0.72/0.40, 4/0.30/0.17, 5/0.30/0.49, 6/0.92/0.66}
             \node[circle, fill=hustred, draw=white, text=white, inner sep=1.5pt, font=\dfont\scriptsize\bfseries] at (\x,\y) {\k};
         \end{scope}
       \end{tikzpicture}
@@ -210,9 +209,8 @@
         3 & 3 bơm nhu động & hút màu xuống khay \\
         4 & Khay, load cell, HX711 & cân màu, nhận biết khay \\
         5 & Động cơ khuấy & trộn đều màu \\
-        6 & LCD 20$\times$4 & hiện trạng thái tại chỗ \\
-        7 & 3 nút bấm & chọn màu, bắt đầu, dừng \\
-        8 & ESP32 & điều khiển, nối Wi-Fi \\
+        6 & ESP32 & lái động cơ, nối Wi-Fi \\
+          & Arduino Nano & đọc cân và cảm biến \\
         \bottomrule
       \end{tabular}
     \end{column}
@@ -266,11 +264,10 @@
     \node[dlabel, anchor=west] at (0,1.0) {\textbf{Lõi 1}: điều khiển máy};
     \node[dlabel, anchor=west] at (9.1,1.0) {\textbf{Lõi 0}: mạng};
     \node[n=hustred, minimum width=3.7cm] (ct) at (2.0,0) {\textbf{controlTask}\\quy trình, bật/tắt bơm};
-    \node[n, minimum width=2.9cm] (st) at (6.8,0) {\textbf{sensorTask}\\cân, 3 cảm biến};
-    \node[n, minimum width=2.6cm] (lp) at (1.45,-1.95) {\textbf{loop()}\\nút bấm, LCD};
+    \node[n, minimum width=2.9cm] (st) at (6.8,0) {\textbf{sensorTask}\\nhận số từ Nano};
+    \node[n, minimum width=2.6cm] (lp) at (1.45,-1.95) {\textbf{loop()}\\vào cài đặt Wi-Fi};
     \node[n, minimum width=3.7cm] (mq) at (11.1,-1.2) {\textbf{mqttTask}\\Wi-Fi, nhận lệnh,\\gửi trạng thái};
     \draw[darrow] (st) -- node[small, above]{số gam} (ct);
-    \draw[darrow] (lp.north) -- node[small, right]{lệnh pha} (lp.north |- ct.south);
     \draw[darrow] (mq.west) -| node[small, pos=0.27, below]{lệnh pha} (3.3,-0.55);
   \end{tikzpicture}
 

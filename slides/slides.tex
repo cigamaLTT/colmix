@@ -37,8 +37,6 @@
 
 \definecolor{kmxanh}{RGB}{104,174,84}   % 60% xanh lơ + 40% vàng, theo pha-mau.js
 \definecolor{tbxanh}{RGB}{102,173,127}  % cùng hỗn hợp, lấy trung bình RGB
-\definecolor{lcd}{HTML}{A4C639}
-\definecolor{lcdvien}{HTML}{1F7247}
 
 \tikzset{
   n/.style={draw=#1, line width=1.2pt, fill=white, rounded corners=5pt, text=dtext,
@@ -124,7 +122,7 @@
     \begin{column}{0.47\textwidth}
       {\color{hustred}\textbf{Người dùng}}
       \begin{itemize}\setlength{\itemsep}{0.2cm}\small
-        \item Chọn màu trên web hoặc bằng nút tại máy
+        \item Chọn màu trên web, từ máy tính hoặc điện thoại
         \item Pha mỗi mẻ từ 30 đến 300 g
         \item Theo dõi mẻ đang pha, xem lại lịch sử
         \item Quản lý nhiều máy, phân quyền theo từng máy
@@ -157,7 +155,7 @@
     \node[n, minimum width=1.8cm, minimum height=0.8cm] (db) at (5.7,-1.4) {SQLite};
     \foreach \d in {0.24,0.12} \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] at (11.8+\d,0+\d) {};
     \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] (esp) at (11.8,0) {\textbf{ESP32}\\FreeRTOS};
-    \node[n, minimum width=3.1cm] (io) at (11.8,-1.75) {bơm, động cơ khuấy,\\cân, cảm biến mức};
+    \node[n, minimum width=3.1cm] (io) at (11.8,-1.75) {bơm, động cơ khuấy,\\Nano đọc cảm biến};
     \draw[both] (web) -- node[small, above]{HTTP} node[small, below]{WebSocket} (api);
     \draw[both, draw=dline] (api) -- (br);
     \draw[both] (br) -- node[small, above]{MQTT} node[small, below]{TLS, Wi-Fi} (esp);
@@ -182,7 +180,7 @@
       \begin{tikzpicture}
         \node[inner sep=0, anchor=south west] (m) at (0,0) {\includegraphics[height=6.0cm]{may.png}};
         \begin{scope}[x={(m.south east)}, y={(m.north west)}]
-          \foreach \k/\x/\y in {1/0.63/0.985, 2/0.80/0.56, 3/0.72/0.40, 4/0.30/0.17, 5/0.30/0.49, 6/0.30/0.70, 7/0.645/0.655, 8/0.92/0.66}
+          \foreach \k/\x/\y in {1/0.63/0.985, 2/0.80/0.56, 3/0.72/0.40, 4/0.30/0.17, 5/0.30/0.49, 6/0.92/0.66}
             \node[circle, fill=hustred, draw=white, text=white, inner sep=1.5pt, font=\dfont\scriptsize\bfseries] at (\x,\y) {\k};
         \end{scope}
       \end{tikzpicture}
@@ -196,9 +194,7 @@
         3 & Ba bơm nhu động \\
         4 & Khay pha đặt trên cân \\
         5 & Động cơ khuấy \\
-        6 & Màn hình LCD 20$\times$4 \\
-        7 & Nút chọn màu, bắt đầu, dừng \\
-        8 & ESP32 và mạch điện \\
+        6 & ESP32, Arduino Nano và mạch lái động cơ \\
       \end{tabular}
     \end{column}
   \end{columns}
@@ -208,36 +204,41 @@
 \begin{frame}{Kết nối phần cứng}
   \centering
   \begin{tikzpicture}
-    \node[n=hustred, minimum width=2.5cm, minimum height=5.2cm] (e) at (6.3,0) {\textbf{ESP32}};
-    \node[n, minimum width=3.0cm] (us) at (0.7,1.85) {3 HC-SR04\\mức màu};
-    \node[n, minimum width=3.0cm] (hx) at (0.7,0) {Load cell, HX711\\khối lượng};
-    \node[n, minimum width=3.0cm] (bt) at (0.7,-1.85) {3 nút bấm};
-    \node[n=hustyellow, minimum width=1.9cm] (dr) at (10.0,1.1) {2 mạch\\DRV8833};
-    \node[n, minimum width=1.8cm] (pu) at (13.0,1.85) {3 bơm};
-    \node[n, minimum width=1.8cm] (st) at (13.0,0.35) {Khuấy};
-    \node[n, minimum width=3.0cm] (lc) at (12.4,-1.85) {LCD 20$\times$4};
-    \draw[darrow] (us) -- node[small, above]{Trig 16, 17, 18} node[small, below]{Echo 34, 35, 36} (us -| e.west);
-    \draw[darrow] (hx) -- node[small, above]{DT 19} node[small, below]{SCK 23} (hx -| e.west);
-    \draw[darrow] (bt) -- node[small, above]{13, 14, 4} (bt -| e.west);
-    \draw[darrow] (dr -| e.east) -- node[small, above]{PWM} node[small, below]{25, 27\\32, 33} (dr);
+    \node[n, minimum width=2.4cm] (us) at (0,1.2) {3 HC-SR04\\mức màu};
+    \node[n, minimum width=2.4cm] (hx) at (0,-1.2) {Load cell,\\HX711};
+    \node[n=hustyellow, minimum width=2.1cm, minimum height=3.6cm] (na) at (3.7,0) {\textbf{Arduino}\\\textbf{Nano}\\5\,V};
+    \node[n=hustred, minimum width=2.1cm, minimum height=3.6cm] (e) at (7.0,0) {\textbf{ESP32}\\3,3\,V};
+    \node[n=hustyellow, minimum width=1.7cm] (dr) at (10.0,0) {2 mạch\\DRV8833};
+    \node[n, minimum width=1.5cm] (pu) at (12.4,1.0) {3 bơm};
+    \node[n, minimum width=1.5cm] (st) at (12.4,-1.0) {Khuấy};
+    \node[n, minimum width=2.4cm] (wi) at (7.0,-2.9) {Server qua Wi-Fi};
+    \draw[darrow] (us) -- node[small, above]{Trig, Echo} node[small, below]{D4--D9} (us -| na.west);
+    \draw[darrow] (hx) -- node[small, above]{DT, SCK} node[small, below]{D2, D3} (hx -| na.west);
+    \draw[darrow] (na) -- node[small, above]{UART} node[small, below]{D1, 16} (e);
+    \draw[darrow] (e) -- node[small, above]{PWM} node[small, below]{25, 27\\32, 33} (dr);
     \draw[darrow] (dr.east) -- ++(0.35,0) |- (pu); \draw[darrow] (dr.east) -- ++(0.35,0) |- (st);
-    \draw[darrow] (lc -| e.east) -- node[small, above]{I\textsuperscript{2}C 21, 22} (lc);
+    \draw[both] (e) -- (wi);
   \end{tikzpicture}
 
-  \vspace{0.25cm}
-  {\small Máy thật cần thêm cầu phân áp cho chân Echo (5\,V xuống 3,3\,V) và nguồn riêng cho động cơ.}
-  \nguon{Số bên dây là chân GPIO. Trên mô phỏng Wokwi, đèn LED thay cho mạch DRV8833 và động cơ.}
+  \vspace{0.2cm}
+  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
+    \item Nano đọc cảm biến 5\,V và gửi số đo 10 lần mỗi giây. ESP32 điều khiển động cơ và mạng.
+    \item Động cơ dùng nguồn 9\,V riêng. Dây từ Nano sang ESP32 qua cầu chia áp, 5\,V còn 3,3\,V.
+  \end{itemize}
+  \nguon{Số bên dây là số chân. Mạch đã vẽ xong, chưa lắp.}
 \end{frame}
 
 \begin{frame}{Đo khối lượng và hiệu chuẩn cân}
   \centering
   \begin{tikzpicture}
-    \node[n, minimum width=2.2cm] (a) at (0,0) {Load cell};
-    \node[n=hustyellow, minimum width=2.2cm] (b) at (4.2,0) {HX711};
-    \node[n=hustred, minimum width=2.2cm] (c) at (8.4,0) {ESP32};
-    \node[n, minimum width=1.6cm] (d) at (12.0,0) {gam};
+    \node[n, minimum width=1.9cm] (a) at (0,0) {Load cell};
+    \node[n=hustyellow, minimum width=1.9cm] (b) at (3.7,0) {HX711};
+    \node[n=hustyellow, minimum width=1.9cm] (m) at (7.0,0) {Nano};
+    \node[n=hustred, minimum width=1.9cm] (c) at (10.0,0) {ESP32};
+    \node[n, minimum width=1.4cm] (d) at (12.9,0) {gam};
     \draw[darrow] (a) -- node[small, above]{điện áp nhỏ} (b);
-    \draw[darrow] (b) -- node[small, above]{số 24 bit} (c);
+    \draw[darrow] (b) -- node[small, above]{số 24 bit} (m);
+    \draw[darrow] (m) -- node[small, above]{UART} (c);
     \draw[darrow] (c) -- (d);
   \end{tikzpicture}
 
@@ -301,7 +302,7 @@
     \node[n=hustred, fill=hustred0, minimum width=5cm] (x) at (6.9,-2.2) {Tắt hết động cơ, lưu kết quả};
     \draw[hustblack4, dashed, rounded corners=6pt] (3.55,-0.75) rectangle (10.25,0.75);
     \draw[darrow=dline, dashed] (a.south) |- node[small, pos=0.25, right]{thiếu màu} (x.west);
-    \draw[darrow=dline, dashed] (6.9,-0.75) -- node[small, right]{nghẹt ống, nhấc khay, bấm Dừng} (x.north);
+    \draw[darrow=dline, dashed] (6.9,-0.75) -- node[small, right]{nghẹt ống, nhấc khay,\\mất số cân, bấm Dừng} (x.north);
     \draw[darrow] (f.south) |- node[small, pos=0.25, right]{xong} (x.east);
   \end{tikzpicture}
 
@@ -355,14 +356,14 @@
       \centering
       \begin{tikzpicture}
         \begin{axis}[width=8.2cm, height=5.5cm, ybar, bar width=0.5cm, xlabel={mẻ thứ}, ylabel={sai lệch (g)},
-          xmin=0.4, xmax=8.6, ymin=-0.25, ymax=0.75, xtick={1,...,8}, ytick={-0.2,0,0.2,0.4,0.6}, yticklabels={{-0,2},0,{0,2},{0,4},{0,6}},
+          xmin=0.4, xmax=8.6, ymin=-0.4, ymax=1.6, xtick={1,...,8}, ytick={0,0.5,1,1.5}, yticklabels={0,{0,5},1,{1,5}},
           axis x line*=bottom, axis y line*=left, ymajorgrids, grid style={hustblack0}, tick style={draw=none},
           tick label style={font=\scriptsize}, label style={font=\scriptsize},
           extra y ticks={0}, extra y tick labels={}, extra y tick style={grid style={hustblack5}}]
-          \addplot[fill=hustred, draw=none] coordinates {(1,0.57)(2,0.55)(3,0.23)(4,0.24)(5,-0.05)(6,-0.10)(7,-0.05)(8,-0.07)};
-          \node[font=\scriptsize, anchor=south] at (axis cs:1,0.57) {0,57};
-          \node[font=\scriptsize, anchor=south] at (axis cs:3,0.23) {0,23};
-          \node[font=\scriptsize, anchor=north] at (axis cs:8,-0.07) {$-$0,07};
+          \addplot[fill=hustred, draw=none] coordinates {(1,1.34)(2,1.24)(3,0.61)(4,0.30)(5,0.35)(6,-0.22)(7,0.18)(8,-0.02)};
+          \node[font=\scriptsize, anchor=south] at (axis cs:1,1.34) {1,34};
+          \node[font=\scriptsize, anchor=south] at (axis cs:3,0.61) {0,61};
+          \node[font=\scriptsize, anchor=north] at (axis cs:8,-0.02) {$-$0,02};
         \end{axis}
       \end{tikzpicture}
       \nguon{Mô phỏng, mỗi mẻ 60 g, bơm mạnh gấp 1,6 lần mức ban đầu}
@@ -389,11 +390,10 @@
     \node[dlabel, anchor=west] at (0,1.05) {\textbf{Lõi 1}: điều khiển máy};
     \node[dlabel, anchor=west] at (9.1,1.05) {\textbf{Lõi 0}: mạng};
     \node[n=hustred, minimum width=3.7cm] (ct) at (2.0,0) {\textbf{controlTask}\\quy trình pha, bơm};
-    \node[n, minimum width=2.9cm] (st) at (6.8,0) {\textbf{sensorTask}\\cân, mức màu};
-    \node[n, minimum width=2.6cm] (lp) at (1.45,-2.0) {\textbf{loop()}\\nút bấm, LCD};
+    \node[n, minimum width=2.9cm] (st) at (6.8,0) {\textbf{sensorTask}\\nhận số từ Nano};
+    \node[n, minimum width=2.6cm] (lp) at (1.45,-2.0) {\textbf{loop()}\\vào cài đặt Wi-Fi};
     \node[n, minimum width=3.6cm] (mq) at (11.1,-1.15) {\textbf{mqttTask}\\Wi-Fi, nhận lệnh,\\gửi trạng thái};
     \draw[darrow] (st) -- node[small, above]{số gam} (ct);
-    \draw[darrow] (lp.north) -- node[small, right]{hàng đợi} (lp.north |- ct.south);
     \draw[darrow] (mq.west) -| node[small, pos=0.25, below]{hàng đợi lệnh pha, cờ dừng} (3.3,-0.55);
   \end{tikzpicture}
 
@@ -414,6 +414,8 @@
     Hỏng cảm biến mức & ba lần đo liền không có sóng dội về & không bơm màu đó \\
     Nghẹt ống, hết màu & bơm 3 giây, cân tăng không quá 1 g & tắt bơm, báo lỗi \\
     Khay bị nhấc ra & số cân dưới 100 g & tắt bơm, báo lỗi \\
+    Mất số cân & 0,5 giây không có tin đúng từ Nano & tắt bơm, báo lỗi \\
+    Động cơ kẹt & DRV8833 báo quá tải suốt 0,3 giây & tắt bơm, báo lỗi \\
     Khay còn màu cũ & nặng hơn khay rỗng quá 3 g & từ chối lệnh \\
     \bottomrule
   \end{tabular}
@@ -514,7 +516,7 @@
 
   \vspace{0.2cm}
   \begin{itemize}\setlength{\itemsep}{0.12cm}\small
-    \item Mẻ đang pha vẫn chạy đến hết. Người dùng vẫn pha được bằng nút trên máy.
+    \item Mẻ đang pha vẫn chạy đến hết. Có mạng lại mới bắt đầu được mẻ mới.
     \item Lệnh không được giữ lại chờ mạng, nên máy không tự bơm khi vắng người.
   \end{itemize}
 \end{frame}
@@ -548,7 +550,7 @@
   \begin{tikzpicture}
     \foreach \x/\k/\t/\g in {
       0/1/{Thêm máy}/{Web cấp mã cài đặt,\\chỉ hiện một lần},
-      3.6/2/{Vào Wi-Fi máy}/{Tên và mật khẩu\\hiện trên LCD},
+      3.6/2/{Vào Wi-Fi máy}/{Tên và mật khẩu\\trên nhãn dán},
       7.2/3/{Dán mã cài đặt}/{Tại 192.168.4.1, kèm\\Wi-Fi nơi đặt máy},
       10.8/4/{Hiệu chuẩn}/{Cân, khay, bơm,\\rồi giao người pha}}{
       \node[n, minimum width=2.8cm, minimum height=2.1cm, inner sep=2pt] (b\k) at (\x,0) {\textbf{\t}\\[3pt]{\scriptsize\color{dmuted}\renewcommand{\arraystretch}{1.1}\begin{tabular}{@{}c@{}}\g\end{tabular}}};
@@ -561,10 +563,10 @@
     \begin{column}{0.4\textwidth}
       \centering
       \begin{tikzpicture}
-        \node[fill=lcd, draw=lcdvien, line width=5pt, rounded corners=2pt, inner sep=7pt, align=left, font=\ttfamily\footnotesize, text=hustblack]
-          {CAI DAT: VAO WI-FI\\COLMIX-7F3A\\Mat khau 48210573\\http://192.168.4.1};
+        \node[fill=white, draw=hustblack4, line width=1pt, rounded corners=2pt, inner sep=7pt, align=left, font=\ttfamily\footnotesize, text=hustblack]
+          {\textbf{COLMIX} \ Wi-Fi cài đặt\\Tên: \ \ \ \ \ COLMIX-7F3A\\Mật khẩu: 48210573\\http://192.168.4.1};
       \end{tikzpicture}
-      \nguon{Màn hình của máy chưa cài đặt (ví dụ)}
+      \nguon{Nhãn dán trên máy (ví dụ)}
     \end{column}
     \begin{column}{0.54\textwidth}
       \small
@@ -583,9 +585,8 @@
     \toprule
      & Đang pha & Đang chờ \\ \midrule
     Xung nhịp CPU & 240 MHz & 80 MHz \\
-    Chu kỳ đọc cân & 50 ms & 200 ms \\
     Chu kỳ gửi trạng thái & 0,5 giây & 5 giây \\
-    Đèn nền LCD & bật & tắt sau 1 phút \\
+    Mạch lái động cơ & thức & ngủ \\
     \bottomrule
   \end{tabular}
 
@@ -712,9 +713,9 @@
 \begin{frame}{Phương pháp kiểm thử}
   \centering
   \begin{tikzpicture}
-    \node[n=hustred, minimum width=2.7cm] (s) at (0,0) {\textbf{Firmware}\\\texttt{sketch.ino}};
-    \node[n, minimum width=4.6cm] (v) at (6.0,0.95) {\textbf{Máy ảo trên Linux}\\cân, cảm biến, bơm giả lập};
-    \node[n, minimum width=4.6cm] (r) at (6.0,-0.95) {\textbf{ESP32}\\biên dịch được, chưa nạp};
+    \node[n=hustred, minimum width=2.7cm] (s) at (0,0) {\textbf{Firmware}\\ESP32};
+    \node[n, minimum width=4.6cm] (v) at (6.0,0.95) {\textbf{Máy ảo trên Linux}\\Nano, cân, bơm giả lập};
+    \node[n, minimum width=4.6cm] (r) at (6.0,-0.95) {\textbf{ESP32 và Nano thật}\\biên dịch được, chưa nạp};
     \node[n, minimum width=2.6cm] (k) at (11.8,0.95) {\textbf{Server thật}\\MQTT qua TLS};
     \draw[darrow] (s.east) -- ++(0.6,0) |- (v.west);
     \draw[darrow=dline] (s.east) -- ++(0.6,0) |- (r.west);
@@ -723,8 +724,8 @@
 
   \vspace{0.5cm}
   \begin{itemize}\setlength{\itemsep}{0.16cm}
-    \item 46 bài test tự động cho server và máy ảo, chạy lại sau mỗi lần đẩy mã nguồn lên GitHub.
-    \item Các tình huống được tạo chủ động: mất mạng, mạng treo, mất điện giữa mẻ, nghẹt ống, nhấc khay, đứt dây cảm biến, server giả mạo.
+    \item 50 bài test tự động cho server và máy ảo, chạy lại sau mỗi lần đẩy mã nguồn lên GitHub.
+    \item Các tình huống được tạo chủ động: mất mạng, mạng treo, mất điện giữa mẻ, nghẹt ống, nhấc khay, tuột dây Nano, server giả mạo.
     \item Thử tải: 20 máy ảo pha liên tục trong 8 phút, 274 lệnh cho đúng 274 mẻ trong lịch sử.
   \end{itemize}
 \end{frame}
@@ -740,12 +741,12 @@
       \begin{tabular}{@{}lrr@{}}
         \toprule
         Mẻ & Lệch lớn nhất & Thời gian \\ \midrule
-        Rêu 30 g & 0,24 g & 28,0 s \\
-        Cam 30 g & 0,20 g & 25,8 s \\
-        Cam 100 g & 0,13 g & 32,7 s \\
-        Nâu 100 g & 0,12 g & 35,6 s \\
-        Đỏ 150 g & 0,11 g & 37,7 s \\
-        Cam 300 g & 0,11 g & 52,6 s \\
+        Rêu 30 g & 0,31 g & 28,0 s \\
+        Cam 30 g & 0,35 g & 25,8 s \\
+        Cam 100 g & 0,39 g & 32,6 s \\
+        Nâu 100 g & 0,36 g & 35,3 s \\
+        Đỏ 150 g & 0,44 g & 37,6 s \\
+        Cam 300 g & 0,35 g & 52,6 s \\
         \bottomrule
       \end{tabular}
     \end{column}
@@ -762,7 +763,8 @@
         Thiếu màu & báo sau 1,0 s, chưa bơm \\
         Nhấc khay & dừng trong 0,1 s \\
         Bấm Dừng & dừng trong 0,1 s \\
-        Mất mạng 35 s & pha đủ 59,9/60 g, gửi bù \\
+        Tuột dây Nano & dừng trong 1,5 s (máy thật: 0,5 s) \\
+        Mất mạng 35 s & pha đủ 60,7/60 g, gửi bù \\
         Mất điện & có bản ghi, không bơm lại \\
         \bottomrule
       \end{tabular}
@@ -771,7 +773,7 @@
 
   \vspace{0.3cm}
   \nguon{Mỗi loại mẻ chạy 3 lần, ngày 26/12/2026. Lệch lớn nhất tính theo từng màu, thời gian là trung bình.}
-  \cau{Máy thật có rung, bọt khí và nhiễu cân nên sai số sẽ lớn hơn.}
+  \cau{Cân có số mới mỗi 0,1 giây. Máy thật còn có rung, bọt khí và nhiễu cân nên sai số sẽ lớn hơn.}
 \end{frame}
 
 \begin{frame}{Hạn chế và hướng phát triển}
@@ -780,9 +782,10 @@
   \begin{tabular}{@{}L{6.3cm}L{6.5cm}@{}}
     \toprule
     Hạn chế & Hướng phát triển \\ \midrule
-    Chưa lắp máy hoàn chỉnh, firmware chính chưa nạp vào ESP32 & lắp máy, hiệu chuẩn, đo lại sai số \\
+    Mạch mới có trên giấy, firmware chưa nạp vào hai board & lắp máy, hiệu chuẩn, đo lại sai số \\
+    Tốc độ bơm trong mô phỏng là giả định & đo bơm thật, chỉnh lại ngưỡng báo nghẹt \\
     Số liệu ba lọ màu là ước lượng & đo mẫu màu thật, chỉnh lại mô hình \\
-    Nút Dừng do phần mềm đọc & thêm nút cắt nguồn động cơ \\
+    Chỉ dừng được qua web, mất mạng thì phải cắt điện & thêm nút cắt nguồn động cơ \\
     Khóa của máy lưu trong flash chưa mã hóa & mã hóa flash trên board dùng chính thức \\
     Chưa đo điện năng tiêu thụ & đo dòng khi pha và khi chờ \\
     \bottomrule
@@ -862,7 +865,8 @@
     Ngưỡng chuyển sang bơm chậm & 8 g & đủ để dòng chảy giảm \\
     Điểm tắt sớm ban đầu & 1,2 g & 3,9 g/s $\times$ 0,3 s \\
     Thời gian chờ cân ổn định & 2 s & gấp gần 7 lần hằng số 0,3 s \\
-    Thời gian xác định nghẹt ống & 3 s & bơm chậm ra 1 g trong dưới 1 s \\
+    Thời gian xác định nghẹt ống & 3 s & theo bơm giả lập, phải đo lại với bơm thật \\
+    Thời gian xác định mất số cân & 0,5 s & Nano gửi 10 lần mỗi giây \\
     Màu ứng với 1\% mức chai & 7,8 g & ô 6,8 $\times$ 6,8 $\times$ 17 cm \\
     Khay rỗng & 300 g & mô phỏng, máy thật đo khi hiệu chuẩn \\
     Thời gian khuấy & 15 s & chọn tạm, cần thử trên máy thật \\
@@ -900,7 +904,8 @@
     Wi-Fi, Bluetooth & quét được 26--27 mạng Wi-Fi và 49 thiết bị BLE \\
     Tín hiệu điều khiển DRV8833 & đúng thứ tự và thời gian ở hai chân GPIO; chưa xác nhận bơm quay \\
     Địa chỉ MAC gốc & đọc ra toàn số 0, firmware dùng địa chỉ tạm lưu trong flash \\
-    Cân, cảm biến, LCD & chưa thử \\
+    Mạch hai board & đã vẽ sơ đồ và tính nguồn, chưa lắp \\
+    Nano, cân, cảm biến & chưa thử \\
     \bottomrule
   \end{tabular}
 \end{frame}

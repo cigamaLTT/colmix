@@ -22,28 +22,28 @@ Tổng khoảng 8–10 phút, tính cả demo. **[→]** là bấm sang slide sa
 
 **Slide 2, Bài toán (Long nói tiếp).** Pha màu bằng tay thì khó ra đúng một màu hai lần. Máy này pha theo số gam. Ví dụ 150 gam cam gồm 45 gam hồng và 105 gam vàng. Người dùng chọn màu trên web, máy tự bơm rồi khuấy. **[→]**
 
-**Slide 3, Kiến trúc.** Hệ thống có bốn tầng. Perception là ESP32 cùng cảm biến và bơm. Network là Wi-Fi và MQTT. Middleware là server và cơ sở dữ liệu. Application là trang web. **[→]**
+**Slide 3, Kiến trúc.** Hệ thống có bốn tầng. Perception là ESP32, Arduino Nano cùng cảm biến và bơm. Network là Wi-Fi và MQTT. Middleware là server và cơ sở dữ liệu. Application là trang web. **[→]**
 
 **Slide 4, MQTT.** ESP32 và server trao đổi qua năm topic. Lệnh đi xuống qua cmd. Bốn topic còn lại là ESP32 gửi lên: trạng thái, kết quả, online hay offline, và nhật ký. Nếu ESP32 mất kết nối đột ngột thì broker tự báo offline thay nó, gọi là Last Will. **[→]**
 
 **Slide 5, Mất mạng, mất điện.** Vừa bắt đầu mẻ, ESP32 ghi sẵn vào flash là "mất điện". Pha xong thì ghi đè bằng kết quả thật, rồi gửi lên đến khi server xác nhận mới xóa. Vì vậy mất mạng hay mất điện thì lịch sử vẫn còn. **[→]**
 
-**Slide 6, Tiết kiệm điện.** Lúc rảnh, ESP32 chạy chậm lại, đo và gửi thưa hơn, và tắt đèn màn hình.
+**Slide 6, Tiết kiệm điện.** Lúc rảnh, ESP32 chạy chậm lại, gửi tin thưa hơn, và cho mạch lái động cơ ngủ.
 Tiếp theo bạn Tuấn Anh trình bày phần máy và firmware. **[→]**
 
 ---
 
 ## Lượt 2: TUẤN ANH (khoảng 2–3 phút)
 
-**Slide 7, Mô hình máy.** Máy có hai loại cảm biến. Ba cảm biến siêu âm trên nắp đo mức màu trong chai, còn cân ở dưới khay đo số gam đã bơm. Ba bơm hút màu xuống khay, động cơ khuấy trộn đều. Trên máy có màn hình và ba nút bấm. **[→]**
+**Slide 7, Mô hình máy.** Máy có hai loại cảm biến. Ba cảm biến siêu âm trên nắp đo mức màu trong chai, còn cân ở dưới khay đo số gam đã bơm. Ba bơm hút màu xuống khay, động cơ khuấy trộn đều. Mạch điện có hai board: Arduino Nano đọc cân và cảm biến, ESP32 lái động cơ và nối mạng. Máy không có màn hình hay nút, mọi thứ điều khiển trên web. **[→]**
 
 **Slide 8, Từ màu ra số gam.** Mỗi điểm trên đĩa màu là một tỉ lệ ba màu. Màu cam này là 30 phần hồng, 70 phần vàng. Nhân với cỡ mẻ thì ra số gam. Còn màu hiện trên web được tính bằng công thức Kubelka-Munk, là công thức tính màu khi trộn. **[→]**
 
 **Slide 9, Quy trình.** Máy kiểm tra còn đủ màu không, trừ khối lượng khay, bơm lần lượt từng màu, rồi khuấy 15 giây. Nếu nghẹt ống hoặc người dùng bấm Dừng thì tắt hết động cơ. **[→]**
 
-**Slide 10, Phần mềm ESP32.** ESP32 có hai lõi. Lõi 1 điều khiển máy: đọc cảm biến, bật tắt bơm. Lõi 0 lo mạng. Tách như vậy nên mạng chậm thì bơm vẫn tắt đúng lúc. **[→]**
+**Slide 10, Phần mềm ESP32.** ESP32 có hai lõi. Lõi 1 điều khiển máy: nhận số đo từ Nano, bật tắt bơm. Lõi 0 lo mạng. Tách như vậy nên mạng chậm thì bơm vẫn tắt đúng lúc. **[→]**
 
-**Slide 11, Điều khiển bơm.** ESP32 vừa bơm vừa đọc cân. Gần đủ thì tắt sớm một chút, vì màu trong ống còn chảy thêm. Chờ 2 giây cho cân đứng yên rồi đọc số cuối.
+**Slide 11, Điều khiển bơm.** ESP32 vừa bơm vừa xem số cân do Nano gửi sang. Gần đủ thì tắt sớm một chút, vì màu trong ống còn chảy thêm. Chờ 2 giây cho cân đứng yên rồi đọc số cuối.
 Tiếp theo bạn Trung trình bày server và demo. **[→]**
 
 ---
