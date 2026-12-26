@@ -28,6 +28,8 @@ struct Command {
   char id[24];
   char name[17];
   float target[3];  // số gam cần bơm
+  uint8_t testMotor;    // quay thử một động cơ: 1, 2, 3 là bơm C, M, Y; 4 là khuấy. 0 là pha như thường
+  float testSeconds;
   bool calibrating; // mẻ thử một bơm khi hiệu chuẩn: không khuấy, lấy luôn số vừa đo
 };
 

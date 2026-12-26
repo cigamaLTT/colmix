@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { api, type Device } from './api.ts';
 import { shortDate } from './chu.ts';
 import { HieuChuan } from './HieuChuan.tsx';
+import { ThuDongCo } from './ThuDongCo.tsx';
 import { HoiLai } from './HoiLai.tsx';
 
 // Mã cài đặt có khóa của máy trong đó. Server chỉ giữ mã băm nên không xem lại được.
@@ -94,6 +95,12 @@ export function CaiDatMay({ device, online, reload }: { device: Device; online: 
             </>
           )}
         </section>
+        {!device.revokedAt && (
+          <section className="card wide">
+            <h2>Thử động cơ</h2>
+            <ThuDongCo device={device.id} online={online} />
+          </section>
+        )}
         {!device.revokedAt && (
           <section className="card wide">
             <h2>Hiệu chuẩn</h2>

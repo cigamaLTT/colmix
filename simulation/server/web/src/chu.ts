@@ -8,13 +8,14 @@ export const STATES: Record<string, string> = {
   PUMP_Y: 'Đang bơm vàng',
   SETTLE: 'Chờ cân ổn định',
   STIR: 'Đang khuấy',
+  TEST: 'Đang thử động cơ',
   DONE: 'Hoàn thành',
   STOPPED: 'Đã dừng',
   ERROR: 'Có lỗi',
   POWER_LOSS: 'Mất điện giữa mẻ',
 };
 export const PUMP_STATES = ['PUMP_C', 'PUMP_M', 'PUMP_Y'];
-export const REST_STATES = ['IDLE', 'DONE', 'STOPPED', 'ERROR'];
+export const REST_STATES = ['IDLE', 'DONE', 'STOPPED', 'ERROR', 'TEST']; // TEST: quay thử động cơ, không phải đang pha
 
 // Máy gửi mã lỗi ngắn, không dấu. Vế sau là việc cần làm.
 const ERRORS: Record<string, [string, string]> = {
@@ -36,6 +37,7 @@ const ERRORS: Record<string, [string, string]> = {
   'Day bo nho': ['Máy đang giữ 40 mẻ chưa gửi được', 'Chờ gửi xong rồi pha tiếp.'],
   'Cong thuc sai': ['Tỉ lệ ba màu không đúng', ''],
   'Chua hieu chuan': ['Máy chưa hiệu chuẩn', 'Quản trị viên vào Cài đặt máy để hiệu chuẩn.'],
+  'Lenh la': ['Máy không hiểu lệnh này', 'Firmware của máy có thể cũ hơn web.'],
   'So gam sai': ['Khối lượng phải từ 100 đến 5000 g', ''],
   'Can khong doi so': ['Số trên cân không đổi', 'Kiểm tra vật đã đặt lên chưa và dây của cân.'],
   'Can dang rung': ['Cân đang rung', 'Chờ yên rồi làm lại.'],

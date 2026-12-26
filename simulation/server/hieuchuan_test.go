@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -103,6 +104,71 @@ func TestHieuChuanQuaWeb(t *testing.T) {
 	var got CalibrateCommand
 	json.Unmarshal([]byte(d.next()), &got)
 	if got.Action != "calibrate" || got.Step != "weight" || got.Gram != 500 {
+		t.Errorf("máy nhận %+v", got)
+	}
+}
+
+// Quay thử động cơ lúc vừa ráp: không có khay vẫn chạy được, tự tắt đúng giờ, dừng được, và không vào lịch sử.
+func TestThuDongCo(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.waitLog("khay trống")
+	state := func() string {
+		var s struct{ State string }
+		d.fleet.hub.latest(d.id, "telemetry", &s)
+		return s.State
+	}
+	trayGram := func() float64 {
+		var s struct{ TrayGram float64 }
+		d.fleet.hub.latest(d.id, "telemetry", &s)
+		return s.TrayGram
+	}
+	test := func(motor int, seconds float64) {
+		d.fleet.send(d.id, MotorCommand{"m", "motor", motor, seconds})
+	}
+	test(3, 3)
+	d.waitFor("đang thử", func() bool { return state() == "TEST" })
+	test(1, 3) // đang quay thì không nhận thêm
+	d.waitLog("Từ chối lệnh: Dang pha me khac")
+	d.waitFor("tự tắt", func() bool { return state() == "IDLE" })
+	d.waitFor("bơm có chạy thật", func() bool { return trayGram() > 15 })
+	d.pumpsOff()
+
+	d.do("khay 1") // nhấc khay ra vẫn thử được
+	d.waitLog("chưa có khay")
+	test(4, 10)
+	d.waitLog("Thử động cơ: khuấy")
+	start := time.Now()
+	d.fleet.send(d.id, map[string]string{"action": "stop"})
+	d.waitFor("dừng", func() bool { return strings.Count(d.log(), "Tắt động cơ thử") == 2 })
+	if time.Since(start) > time.Second {
+		t.Error("bấm Dừng mà động cơ vẫn quay")
+	}
+
+	d.do("driver 1")
+	test(1, 5)
+	d.waitFor("báo quá tải", func() bool { return state() == "ERROR" })
+	d.do("driver 0")
+	for _, bad := range []MotorCommand{{"x", "motor", 5, 3}, {"x", "motor", 0, 3}, {"x", "motor", 1, 60}} {
+		d.fleet.send(d.id, bad)
+	}
+	d.waitFor("từ chối lệnh lạ", func() bool { return strings.Count(d.log(), "Từ chối lệnh: Lenh la") == 3 })
+	if list, _ := d.fleet.store.deviceBatches(d.id); len(list) != 0 {
+		t.Errorf("thử động cơ mà có %d mẻ trong lịch sử", len(list))
+	}
+}
+
+func TestThuDongCoQuaWeb(t *testing.T) {
+	s := testSite(t)
+	d := newFakeDevice(t, s.fleet, "A")
+	admin, lan := s.user("sep", "admin"), s.user("lan", "operator", d.id)
+	path := "/api/devices/" + d.id + "/motor"
+	lan.want(403, "POST", path, `{"motor":1,"seconds":3}`)
+	admin.want(400, "POST", path, `{"motor":5,"seconds":3}`)
+	admin.want(400, "POST", path, `{"motor":1,"seconds":60}`)
+	admin.want(200, "POST", path, `{"motor":4,"seconds":3}`)
+	var got MotorCommand
+	json.Unmarshal([]byte(d.next()), &got)
+	if got.Action != "motor" || got.Motor != 4 || got.Seconds != 3 {
 		t.Errorf("máy nhận %+v", got)
 	}
 }

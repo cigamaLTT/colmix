@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { api, type Config, type Telemetry } from './api.ts';
 import { errorAdvice, errorText } from './chu.ts';
 import { NAMES, oneDigit } from './mau.ts';
+import { isMixing } from './may.ts';
 import { useLive } from './truc-tiep.ts';
 
 const number = (value: number, digits: number) => value.toFixed(digits).replace('.', ',');
@@ -42,7 +43,7 @@ export function HieuChuan({ device, online }: { device: string; online: boolean 
 
   if (!online || !config) return <p>Máy phải đang trực tuyến thì mới hiệu chuẩn được.</p>;
   const off = busy || status === null;
-  const pumping = status !== null && !['IDLE', 'DONE', 'STOPPED', 'ERROR'].includes(status.state);
+  const pumping = status !== null && isMixing(status);
   return (
     <>
       {!config.ready && <p className="bad">Máy này chưa hiệu chuẩn xong nên chưa cho bơm. Làm lần lượt từ bước 1 đến bước 3.</p>}

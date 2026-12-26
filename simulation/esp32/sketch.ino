@@ -71,6 +71,7 @@ const float MAX_BATCH_GRAM = 300;    // khay chứa vừa
 const uint32_t NO_FLOW_MS = 6000;   // bơm 6 giây mà cân không tăng quá 1 g -> báo lỗi. Bơm nhỏ chạy chậm có thể mất 3 giây mới ra 1 g
 const uint32_t SETTLE_MS = 2000;    // chờ cân đứng yên
 const uint32_t STIR_MS = 15000;
+const float MAX_TEST_SECONDS = 10;  // quay thử một động cơ lâu nhất là chừng này
 // Nano gửi 10 dòng/giây. Im lặng lâu hơn mức này là đứt dây, Nano treo hoặc cân hỏng: không được bơm tiếp.
 // Máy ảo chạy nhanh gấp 5 khi test nên phải nới ra, nếu không thì máy tính bận một chút là báo nhầm.
 const uint32_t SCALE_LOST_MS = MO_PHONG ? 1500 : 500;
@@ -541,6 +542,27 @@ bool runJob() {
   return waitMs(STIR_MS);
 }
 
+// Quay thử một động cơ, ví dụ lúc vừa ráp dây. Không cần cân, khay, mức màu hay hiệu chuẩn, và không ghi vào lịch sử.
+void runMotorTest() {
+  int motor = job.testMotor - 1;
+  logLine("Thử động cơ: %s, %.0f giây", motor < 3 ? PAINT_NAME[motor] : "khuấy", job.testSeconds);
+  state = "TEST";
+  if (motor < 3) setPump(motor, FAST_SPEED);
+  else setStir(true);
+  uint32_t start = millis();
+  while (millis() - start < job.testSeconds * 1000 && !stopRequested) {
+    esp_task_wdt_reset();
+    if (driverFailing()) {
+      errorText = "Driver qua tai";
+      break;
+    }
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+  allMotorsOff();
+  logLine("Tắt động cơ thử. %s", errorText);
+  state = errorText[0] == '\0' ? "IDLE" : "ERROR";
+}
+
 void controlTask(void *) {
   esp_task_wdt_add(NULL);  // task này treo thì ESP32 khởi động lại, driver ngủ, bơm tắt
   for (;;) {
@@ -548,6 +570,14 @@ void controlTask(void *) {
     if (!xQueueReceive(commandQueue, &job, pdMS_TO_TICKS(HANG_MS / 3))) continue;  // chưa có lệnh
 
     setCpuFrequencyMhz(CPU_BUSY_MHZ);
+    if (job.testMotor > 0) {
+      for (int i = 0; i < 3; i++) pumped[i] = 0;
+      errorText = "";
+      runMotorTest();
+      busy = false;
+      setCpuFrequencyMhz(CPU_IDLE_MHZ);
+      continue;
+    }
     logLine("Nhận lệnh pha %s: xanh lơ %.1f, hồng %.1f, vàng %.1f g", job.name, job.target[0], job.target[1], job.target[2]);
     for (int i = 0; i < 3; i++) pumped[i] = 0;
     errorText = "";
@@ -568,6 +598,20 @@ void controlTask(void *) {
   }
 }
 
+// Đưa lệnh vào hàng đợi nếu máy đang rảnh. Xem "busy" và đặt "busy" trong cùng một khóa,
+// để hai lệnh đến cùng lúc không cùng thấy máy rảnh.
+const char *enqueue(const Command &command) {
+  xSemaphoreTake(jobLock, portMAX_DELAY);
+  bool accepted = !busy;
+  if (accepted) {
+    busy = true;
+    stopRequested = false;  // xóa ở đây chứ không phải lúc controlTask bắt đầu: lệnh Dừng tới ngay sau vẫn còn
+    xQueueSend(commandQueue, &command, 0);
+  }
+  xSemaphoreGive(jobLock);
+  return accepted ? "" : "Dang pha me khac";
+}
+
 // Gửi lệnh cho controlTask. Trả về lý do từ chối, hoặc chuỗi rỗng nếu nhận.
 // Web kiểm tra rồi, server kiểm tra rồi, ở đây vẫn kiểm tra lại: máy là nơi cuối cùng trước khi bơm.
 const char *startJob(const Command &command) {
@@ -582,17 +626,8 @@ const char *startJob(const Command &command) {
   if (trayMissing()) return "Chua dat khay";
   if (trayDirty()) return "Khay con mau";
 
-  // Xem "busy" và đặt "busy" trong cùng một khóa, để hai lệnh đến cùng lúc không cùng thấy máy rảnh.
   if (freeSlot() < 0) return "Day bo nho";  // 40 mẻ chưa gửi được: pha nữa thì mất kết quả
-  xSemaphoreTake(jobLock, portMAX_DELAY);
-  bool accepted = !busy;
-  if (accepted) {
-    busy = true;
-    stopRequested = false;  // xóa ở đây chứ không phải lúc controlTask bắt đầu: lệnh Dừng tới ngay sau vẫn còn
-    xQueueSend(commandQueue, &command, 0);
-  }
-  xSemaphoreGive(jobLock);
-  return accepted ? "" : "Dang pha me khac";
+  return enqueue(command);
 }
 
 // ==================== 6. HIỆU CHUẨN ====================
@@ -923,6 +958,17 @@ void handleMix(JsonDocument &doc) {
   replyTo(command.id, error);
 }
 
+void handleMotorTest(JsonDocument &doc) {
+  Command command = {};
+  strlcpy(command.id, doc["commandId"] | "", sizeof(command.id));
+  strlcpy(command.name, "Thu dong co", sizeof(command.name));
+  int motor = doc["motor"] | 0;
+  command.testMotor = motor;
+  command.testSeconds = doc["seconds"] | 0.0f;
+  bool valid = motor >= 1 && motor <= 4 && command.testSeconds > 0 && command.testSeconds <= MAX_TEST_SECONDS;
+  replyTo(command.id, valid ? enqueue(command) : "Lenh la");
+}
+
 void handleCalibrate(JsonDocument &doc) {
   const char *id = doc["commandId"] | "";
   replyTo(id, calibrate(id, doc["step"] | "", doc["color"] | 0, doc["gram"] | 0.0f));
@@ -952,6 +998,7 @@ void onMessage(char *, byte *payload, unsigned int length) {
   }
   if (doc["action"] == "ack") handleAck(doc);
   if (doc["action"] == "calibrate") handleCalibrate(doc);
+  if (doc["action"] == "motor") handleMotorTest(doc);
 #if MO_PHONG
   if (doc["action"] == "tray") moveSimTray(doc["step"] | "");
 #endif

@@ -29,6 +29,14 @@ type CalibrateCommand struct {
 	Gram      float64 `json:"gram"`  // dùng cho weight và bottle
 }
 
+// MotorCommand quay thử một động cơ vài giây, để kiểm tra dây lúc lắp máy.
+type MotorCommand struct {
+	CommandID string  `json:"commandId"`
+	Action    string  `json:"action"`
+	Motor     int     `json:"motor"` // 1, 2, 3 là bơm C, M, Y; 4 là khuấy
+	Seconds   float64 `json:"seconds"`
+}
+
 var errOffline = errors.New("máy đang ngoại tuyến")
 
 // Fleet là toàn bộ các máy pha màu: ai được nối vào, nhận tin gì thì làm gì, gửi lệnh cho máy nào.

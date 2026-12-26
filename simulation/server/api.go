@@ -43,6 +43,7 @@ func newAPI(store *Store, hub *Hub, fleet *Fleet) http.Handler {
 	mux.HandleFunc("POST /api/devices/{id}/key", a.adminOnly(a.renewKey))
 	mux.HandleFunc("DELETE /api/devices/{id}", a.adminOnly(a.revokeDevice))
 	mux.HandleFunc("POST /api/devices/{id}/calibrate", a.adminOnly(a.calibrate))
+	mux.HandleFunc("POST /api/devices/{id}/motor", a.adminOnly(a.testMotor))
 	mux.HandleFunc("POST /api/devices/{id}/mix", a.deviceUser(a.mix))
 	mux.HandleFunc("POST /api/devices/{id}/stop", a.deviceUser(a.stop))
 	mux.HandleFunc("POST /api/devices/{id}/tray", a.deviceUser(a.moveTray))
@@ -259,6 +260,26 @@ func (a *API) calibrate(w http.ResponseWriter, r *http.Request, user User) {
 	err := a.fleet.send(id, command)
 	if err == nil {
 		a.store.addAudit(user.Name, "hiệu chuẩn máy", id+", bước "+command.Step)
+	}
+	reply(w, command, err)
+}
+
+// testMotor quay thử một động cơ. Máy không cần hiệu chuẩn hay có khay, nên chỉ quản trị viên được dùng.
+func (a *API) testMotor(w http.ResponseWriter, r *http.Request, user User) {
+	id := r.PathValue("id")
+	var command MotorCommand
+	if !readJSON(w, r, &command) {
+		return
+	}
+	if command.Motor < 1 || command.Motor > 4 || !(command.Seconds > 0 && command.Seconds <= 10) {
+		http.Error(w, "chỉ có động cơ 1 đến 4, mỗi lần quay tối đa 10 giây", http.StatusBadRequest)
+		return
+	}
+	command.Action = "motor"
+	command.CommandID = "w-" + newSecret()[:16]
+	err := a.fleet.send(id, command)
+	if err == nil {
+		a.store.addAudit(user.Name, "thử động cơ", fmt.Sprintf("%s, động cơ %d", id, command.Motor))
 	}
 	reply(w, command, err)
 }
