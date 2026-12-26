@@ -39,12 +39,18 @@ inline void delayMicroseconds(int) {}
 inline void yield() {}
 extern volatile int pinv[64];
 inline void pinMode(int, int) {}
-inline void digitalWrite(int p, int v) { pinv[p] = v; }
+inline void (*faultHandler)() = nullptr;
+// Chân 26 là EEP của DRV8833. Driver vừa thức dậy thì ULT nháy một cái, như trên máy thật.
+inline void digitalWrite(int p, int v) {
+  bool waking = p == 26 && v == HIGH && pinv[p] == LOW;
+  pinv[p] = v;
+  if (waking && faultHandler) faultHandler();
+}
 inline int digitalRead(int p) { return pinv[p]; }
 #define FALLING 2
 #define IRAM_ATTR
 #define digitalPinToInterrupt(p) (p)
-inline void attachInterrupt(int, void (*)(), int) {}
+inline void attachInterrupt(int, void (*handler)(), int) { faultHandler = handler; }
 inline void analogWrite(int p, int v) { pinv[p] = v; }
 inline uint32_t esp_random() {
   static std::random_device r;

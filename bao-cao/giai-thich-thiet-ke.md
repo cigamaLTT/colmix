@@ -517,7 +517,8 @@ Firmware pha màu đã **biên dịch được** cho ESP32 thật và Nano nhưn
 | `TRAY_MIN_GRAM` / `TRAY_DIRTY_GRAM` | 100 / 3 g | Mục 5, Nhận biết khay |
 | `scalePerGram` ban đầu | 1000 | Cỡ của load cell 2 kg với HX711, máy thật đo khi hiệu chuẩn |
 | `SCALE_LOST_MS` | 0,5 giây | Bằng 5 lần đo liền của Nano |
-| `DRIVER_FAULT_MS` | 0,3 giây | Dài hơn lúc động cơ khởi động. Máy thật phải thử. (◦) |
+| `DRIVER_START_MS` | 1 giây | Động cơ vừa quay thì dòng vọt lên cao, không tính là quá tải |
+| `DRIVER_FAULT_MS` | 0,3 giây | Sau giây đầu mà driver báo lỗi liền chừng này thì dừng. Từng dính trên máy thật khi chưa bỏ giây đầu. |
 | `HANG_MS` | 3 giây | Hạn của watchdog. (◦) |
 | `MAX_RESULTS` | 40 | Khoảng 4 KB flash |
 | Chu kỳ vòng điều khiển | 20 ms | Nhanh hơn chu kỳ đọc cân, lệnh Dừng có tác dụng ngay |

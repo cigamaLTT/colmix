@@ -75,7 +75,8 @@ const float MAX_TEST_SECONDS = 10;  // quay thử một động cơ lâu nhất 
 // Nano gửi 10 dòng/giây. Im lặng lâu hơn mức này là đứt dây, Nano treo hoặc cân hỏng: không được bơm tiếp.
 // Máy ảo chạy nhanh gấp 5 khi test nên phải nới ra, nếu không thì máy tính bận một chút là báo nhầm.
 const uint32_t SCALE_LOST_MS = MO_PHONG ? 1500 : 500;
-const uint32_t DRIVER_FAULT_MS = 300;  // lúc động cơ khởi động có thể báo quá dòng thoáng qua, kéo dài mới là lỗi
+const uint32_t DRIVER_START_MS = 1000;  // động cơ vừa quay thì dòng vọt lên cao là bình thường, không xét quá tải
+const uint32_t DRIVER_FAULT_MS = 300;   // sau đó mà driver báo lỗi liền chừng này thì dừng
 const uint32_t HANG_MS = 3000;         // controlTask đứng im lâu hơn mức này thì khởi động lại ESP32
 
 const float RESERVE_GRAM = 50;         // luôn chừa lại để ống không hút phải không khí
@@ -401,22 +402,39 @@ void IRAM_ATTR onDriverFault() { faultPulses = faultPulses + 1; }
 
 // Driver quá dòng thì tự ngắt rồi thử lại sau hơn 1 ms, nên ULT chỉ là các xung ngắn, phải đếm bằng ngắt.
 // Hàm này được gọi 20 ms một lần khi đang pha: lần nào cũng thấy lỗi suốt DRIVER_FAULT_MS thì mới dừng.
+uint32_t faultSeen = 0, faultSince = 0;
+uint32_t motorStartedAt = 0;
+bool motorOn[4] = {};  // ba bơm và khuấy
+
 bool driverFailing() {
-  static uint32_t seen = 0, badSince = 0;
-  bool bad = faultPulses != seen || digitalRead(DRIVER_FAULT) == LOW;
-  seen = faultPulses;
-  if (!bad) badSince = 0;
-  else if (badSince == 0) badSince = millis();
-  return badSince != 0 && millis() - badSince > DRIVER_FAULT_MS;
+  bool bad = faultPulses != faultSeen || digitalRead(DRIVER_FAULT) == LOW;
+  faultSeen = faultPulses;
+  if (!bad || millis() - motorStartedAt < DRIVER_START_MS) faultSince = 0;
+  else if (faultSince == 0) faultSince = millis();
+  return faultSince != 0 && millis() - faultSince > DRIVER_FAULT_MS;
+}
+
+// Gọi trước mỗi lần chạy. Không quên lỗi của lần trước thì driver vừa thức dậy, ULT nháy một cái,
+// là bị coi như vẫn quá tải và tắt ngay, lần nào cũng vậy cho tới khi khởi động lại.
+void forgetDriverFault() {
+  faultSeen = faultPulses;
+  faultSince = 0;
+}
+
+// Đánh thức driver, và ghi lại lúc động cơ bắt đầu quay.
+void noteMotor(int motor, bool on) {
+  if (on) digitalWrite(DRIVER_SLEEP, HIGH);
+  if (on && !motorOn[motor]) motorStartedAt = millis();
+  motorOn[motor] = on;
 }
 
 void setPump(int color, int speed) {
-  if (speed > 0) digitalWrite(DRIVER_SLEEP, HIGH);
+  noteMotor(color, speed > 0);
   analogWrite(PUMP_PIN[color], speed);
 }
 
 void setStir(bool on) {
-  if (on) digitalWrite(DRIVER_SLEEP, HIGH);
+  noteMotor(3, on);
   digitalWrite(STIR_PIN, on);
 }
 
@@ -570,6 +588,7 @@ void controlTask(void *) {
     if (!xQueueReceive(commandQueue, &job, pdMS_TO_TICKS(HANG_MS / 3))) continue;  // chưa có lệnh
 
     setCpuFrequencyMhz(CPU_BUSY_MHZ);
+    forgetDriverFault();
     if (job.testMotor > 0) {
       for (int i = 0; i < 3; i++) pumped[i] = 0;
       errorText = "";

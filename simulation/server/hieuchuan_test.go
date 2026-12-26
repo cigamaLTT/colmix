@@ -148,6 +148,22 @@ func TestThuDongCo(t *testing.T) {
 	test(1, 5)
 	d.waitFor("báo quá tải", func() bool { return state() == "ERROR" })
 	d.do("driver 0")
+	time.Sleep(200 * time.Millisecond)
+	test(2, 3) // hết quá tải thì phải chạy lại được, không cần khởi động lại máy
+	d.waitFor("chạy lại sau quá tải", func() bool { return state() == "TEST" })
+	d.waitFor("chạy đủ giờ", func() bool { return state() == "IDLE" })
+
+	d.do("driver 1") // dòng vọt lên lúc vừa khởi động rồi hết: không phải quá tải
+	time.Sleep(100 * time.Millisecond)
+	test(3, 5)
+	d.waitLog("Thử động cơ: vàng, 5 giây")
+	time.Sleep(80 * time.Millisecond) // bằng 0,4 giây của máy
+	d.do("driver 0")
+	time.Sleep(400 * time.Millisecond)
+	if state() != "TEST" {
+		t.Errorf("dòng khởi động làm máy dừng: %s", state())
+	}
+	d.waitFor("chạy hết giờ", func() bool { return state() == "IDLE" })
 	for _, bad := range []MotorCommand{{"x", "motor", 5, 3}, {"x", "motor", 0, 3}, {"x", "motor", 1, 60}} {
 		d.fleet.send(d.id, bad)
 	}

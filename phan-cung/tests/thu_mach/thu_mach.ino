@@ -153,7 +153,8 @@ bool runMotor(int pin, int speed, float seconds) {
   while (ok && millis() - start < seconds * 1000) {
     delay(10);
     readNano();
-    if (faultPulses == seen && digitalRead(DRIVER_FAULT) == HIGH) lastGood = millis();
+    // Giây đầu dòng vọt lên cao là bình thường, không tính là quá tải
+    if (millis() - start < 1000 || (faultPulses == seen && digitalRead(DRIVER_FAULT) == HIGH)) lastGood = millis();
     seen = faultPulses;
     if (millis() - lastGood > 300) {
       Serial.println("DRIVER BÁO QUÁ TẢI, đã tắt. Động cơ kẹt, dây chạm nhau, hoặc chân ULT nối sai.");
