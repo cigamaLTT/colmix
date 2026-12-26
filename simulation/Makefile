@@ -5,7 +5,7 @@
 may-ao: may-ao/build/may-ao
 .PHONY: may-ao esp32 esp32-cai
 
-may-ao/build/may-ao: may-ao/main.cpp $(wildcard may-ao/phan-cung-gia/* wokwi/*.ino wokwi/*.h) Makefile
+may-ao/build/may-ao: may-ao/main.cpp $(wildcard may-ao/phan-cung-gia/* esp32/*.ino esp32/*.h) Makefile
 	mkdir -p may-ao/build
 	g++ -std=c++20 -O1 -w -pthread -DESP32 -DARDUINO=10819 \
 	  -DARDUINOJSON_ENABLE_ARDUINO_STRING=0 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=0 \
@@ -34,8 +34,8 @@ esp32-cai: $(KHO)/arduino-cli.yaml
 	$(CLI) lib install ArduinoJson@7.4.3 PubSubClient@2.8.0 "LiquidCrystal I2C"
 	rm -rf $(KHO)/downloads
 
-# Arduino bắt thư mục phải trùng tên với file .ino, còn thư mục của ta tên là wokwi
+# Arduino bắt thư mục phải trùng tên với file .ino, còn thư mục của ta tên là esp32
 esp32: $(KHO)/arduino-cli.yaml
-	rm -rf $(KHO)/sketch && mkdir $(KHO)/sketch && cp wokwi/*.ino wokwi/*.h $(KHO)/sketch/
+	rm -rf $(KHO)/sketch && mkdir $(KHO)/sketch && cp esp32/*.ino esp32/*.h $(KHO)/sketch/
 	$(CLI) compile --fqbn esp32:esp32:esp32 --warnings default \
 	  --build-property compiler.cpp.extra_flags=-DMO_PHONG=0 --build-path $(KHO)/build $(KHO)/sketch

@@ -24,7 +24,7 @@ FROM debian:trixie-slim AS build-may-ao
 RUN apt-get update && apt-get install -y --no-install-recommends g++ make libssl-dev
 WORKDIR /src
 COPY Makefile .
-COPY wokwi wokwi
+COPY esp32 esp32
 COPY may-ao may-ao
 RUN make may-ao
 

@@ -32,7 +32,7 @@ Mở http://localhost:8080. Lần chạy đầu, mật khẩu của `admin` hi�
 
 | Thư mục | Nội dung |
 |---|---|
-| [simulation/](simulation/) | Mã nguồn chính: firmware ESP32 (`wokwi/`), server Go và giao diện React (`server/`), máy ảo (`may-ao/`) |
+| [simulation/](simulation/) | Mã nguồn chính: firmware ESP32 (`esp32/`), server Go và giao diện React (`server/`), máy ảo (`may-ao/`) |
 | [bao-cao/](bao-cao/) | Báo cáo (LaTeX và PDF) |
 | [slides/](slides/) | Slide và kịch bản thuyết trình; `ban-ngan/` là bản ngắn |
 | [vo-may/](vo-may/) | Vỏ máy bằng bìa carton: bản vẽ FreeCAD, mẫu cắt A4, hướng dẫn ghép, mô hình 3D |

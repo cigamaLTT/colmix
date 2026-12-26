@@ -1,4 +1,4 @@
-// ESP32 ảo: chạy đúng file wokwi/sketch.ino trên máy tính. Mỗi tiến trình là một máy.
+// ESP32 ảo: chạy đúng file esp32/sketch.ino trên máy tính. Mỗi tiến trình là một máy.
 //   NVS=thư mục    nơi giữ "flash" của máy này. Có sẵn file cai-dat.json trong đó thì lấy làm mã cài đặt
 //   SETUP=...      hoặc đưa thẳng mã cài đặt. Chỉ cần một lần, sau đó đã nằm trong flash
 //   TRANG_CAI_DAT=8104   chưa có mã thì mở trang cài đặt của máy ở cổng này
@@ -23,7 +23,7 @@ std::string screen[4];       // bốn dòng LCD
 SerialT Serial;
 WiFiT WiFi;
 
-#include "../wokwi/sketch.ino"
+#include "../esp32/sketch.ino"
 
 // Bơm hút màu ra thì mặt màu tụt xuống, xa cảm biến hơn. Cùng tốc độ bơm như simulatedTray():
 // PWM 255 là 10 gam/giây. Cạn từ 3 cm xuống 20 cm là 100%.
