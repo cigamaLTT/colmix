@@ -311,6 +311,7 @@ bool parseFrame(const char *line, long &raw, int &color, long &echo) {
   if (sscanf(star + 1, "%2x%c", &given, &extra) != 1 || given != check) return false;
   if (sscanf(line, "%ld %d %ld%c", &raw, &color, &echo, &extra) != 4 || extra != '*') return false;
   if (raw <= -0x800000 || raw >= 0x7FFFFF) return false;  // kịch trần: đứt dây load cell
+  if (raw == -1) return false;  // HX711 bị ngắt giữa lúc đang đọc thì cả 24 bit đều là 1
   return color >= 0 && color < 3 && echo >= 0;
 }
 

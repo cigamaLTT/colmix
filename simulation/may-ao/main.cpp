@@ -79,7 +79,10 @@ void runNano() {
     char tail[8];
     snprintf(tail, sizeof(tail), "*%02X\n", check);
     if (noisy && ++count % 3 == 0) line[0] = '9';  // số cân vọt lên, chỉ mã kiểm tra mới phát hiện được
+    static bool wasUp = true;
     if (nanoUp) Serial1.feed(std::string(line) + tail);
+    else if (wasUp) Serial1.feed("-1 0 99*2C\n");  // Nano thật gửi đúng dòng này lúc cân bị ngắt giữa chừng
+    wasUp = nanoUp;
   }
 }
 

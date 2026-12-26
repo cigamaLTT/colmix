@@ -49,7 +49,7 @@ bool readFrame(const char *line) {
   long newRaw, newEcho;
   int sensor;
   if (sscanf(star + 1, "%2x", &given) != 1 || given != check) return false;
-  if (sscanf(line, "%ld %d %ld", &newRaw, &sensor, &newEcho) != 3 || sensor < 0 || sensor > 2) return false;
+  if (sscanf(line, "%ld %d %ld", &newRaw, &sensor, &newEcho) != 3 || sensor < 0 || sensor > 2 || newRaw == -1) return false;
   raw = newRaw;
   echo[sensor] = newEcho;
   return true;

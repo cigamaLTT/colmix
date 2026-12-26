@@ -94,3 +94,8 @@ Cân: 9,7 dòng/giây, 116 dòng không dòng nào hỏng, dao động lệch ch
 Siêu âm: lúc đầu cả ba ra 0. Dò mức điện thấy Trig và Echo cắm ngược so với sơ đồ, nên đổi chân trong code
 theo dây thật: Echo ở D4, D6, D8 và Trig ở D5, D7, D9. Sau đó cả ba đều có sóng dội về.
 Chưa nối Nano với ESP32, chưa cấp 9 V, chưa chạy bơm.
+Kiểm tra cân cùng ngày: app HX711_calibration cho mốc 0 = 161518 và 1001,89 đơn vị mỗi gam (đo với vật 77 g).
+Cân lại vật 77,1 g bằng nano.ino, trừ mốc cân trống: 77,0 g, dao động khoảng 0,2 g. Nhấc ra về lại trong 0,2 g.
+Chưa kiểm tra với vật nặng hơn 100 g đã biết khối lượng.
+Lỗi gặp thật: rút dây cân đúng lúc đang đọc thì Nano gửi một dòng -1 rồi im. ESP32 đã sửa để bỏ dòng này,
+nếu không thì báo nhầm "Khay bị nhấc ra" thay vì "Mất số cân".
