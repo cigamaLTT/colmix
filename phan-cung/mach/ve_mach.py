@@ -10,6 +10,7 @@ import re
 
 HERE = Path(__file__).parent
 FIRMWARE = HERE / "../../simulation/esp32/sketch.ino"
+TEST = HERE / "../tests/thu_mach/thu_mach.ino"
 NANO_FIRMWARE = HERE / "../../simulation/nano/nano.ino"
 
 # Nano chỉ đọc cảm biến. Chân cảm biến theo cách nối của nhóm.
@@ -198,9 +199,10 @@ def check():
     nano = NANO_FIRMWARE.read_text()
     one = lambda text, name: int(re.search(rf"\b{name} = (\d+)", text)[1])
     three = lambda text, name: [int(v) for v in re.search(rf"\b{name}\[3\] = {{([^}}]+)}}", text)[1].split(",")]
-    esp = dict(zip(("PWM_C", "PWM_M", "PWM_Y"), three(src, "PUMP_PIN")))
-    esp |= {"STIR": one(src, "STIR_PIN"), "nSLEEP": one(src, "DRIVER_SLEEP"), "nFAULT": one(src, "DRIVER_FAULT"), "ESP_RX": one(src, "NANO_RX")}
-    assert esp == ESP, "Số chân khác firmware ESP32"
+    for name, text in (("firmware ESP32", src), ("bài thử mạch", TEST.read_text())):
+        esp = dict(zip(("PWM_C", "PWM_M", "PWM_Y"), three(text, "PUMP_PIN")))
+        esp |= {"STIR": one(text, "STIR_PIN"), "nSLEEP": one(text, "DRIVER_SLEEP"), "nFAULT": one(text, "DRIVER_FAULT"), "ESP_RX": one(text, "NANO_RX")}
+        assert esp == ESP, f"Số chân khác {name}"
     pins = {"NANO_TX": 1, "HX_DT": one(nano, "HX711_DATA"), "HX_SCK": one(nano, "HX711_CLOCK")}
     for kind in ("TRIG", "ECHO"):
         pins |= {f"{kind}_{c}": v for c, v in zip("CMY", three(nano, f"{kind}_PIN"))}
