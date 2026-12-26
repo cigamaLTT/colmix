@@ -55,7 +55,7 @@
 
 **12. Phần mềm trên ESP32.** Chương trình chia thành ba task và vòng lặp chính. Task điều khiển và task nhận số đo từ Nano chạy trên lõi 1, task mạng chạy riêng trên lõi 0. Khi mất kết nối, việc nối lại có thể mất vài giây. Nhờ tách riêng, trong vài giây đó task điều khiển vẫn tắt bơm đúng lúc. Lệnh pha đi qua hàng đợi, còn lệnh dừng dùng cờ riêng, được xem mỗi 20 mili giây. **[→]**
 
-**13. Xử lý sự cố.** Máy nhận ra sự cố bằng chính cân và cảm biến mức. Ví dụ bơm chạy 6 giây mà cân tăng chưa tới 1 gam thì ống bị nghẹt hoặc hết màu. Cân tụt xuống dưới 100 gam nghĩa là khay đã bị nhấc ra. Nếu nửa giây không nhận được số từ Nano, ví dụ tuột dây, thì ESP32 không còn biết đã bơm bao nhiêu nên tắt bơm ngay. Tất cả đều được xử lý trên ESP32, không cần hỏi server. **[→]**
+**13. Xử lý sự cố.** Máy nhận ra sự cố bằng chính cân và cảm biến mức. Ví dụ bơm chạy 6 giây mà cân tăng chưa tới 1 gam thì ống bị nghẹt hoặc hết màu. Cân tụt xuống nhẹ hơn nửa khay rỗng nghĩa là khay đã bị nhấc ra. Nếu nửa giây không nhận được số từ Nano, ví dụ tuột dây, thì ESP32 không còn biết đã bơm bao nhiêu nên tắt bơm ngay. Tất cả đều được xử lý trên ESP32, không cần hỏi server. **[→]**
 
 **14. Tính màu hiển thị.** Trên web, người dùng thấy trước màu sẽ pha ra. Nếu lấy trung bình mã RGB thì kết quả nhạt hơn thực tế, vì màu vẽ hút ánh sáng chứ không phát sáng. Nhóm dùng mô hình Kubelka–Munk, tính ở 16 bước sóng. Đường cam trên hình là hỗn hợp 30 hồng, 70 vàng: vùng xanh bị hút, vùng đỏ dội lại hơn 80%. Số liệu của ba lọ màu đang là ước lượng. Phần này chỉ để hiển thị, số gam bơm không phụ thuộc vào nó. Em xin mời Long trình bày phần mạng. **[→]**
 

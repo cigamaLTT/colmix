@@ -25,6 +25,7 @@ bool noisy = false;           // dây đó bị nhiễu: cứ ba dòng thì hỏ
 float pumpPower = 1;          // bơm chảy mạnh gấp mấy lần bình thường
 bool trayAway = false;        // khay đang được nhấc ra
 bool trayPoured = false;      // vừa đổ màu trong khay đi
+float trayGram = getenv("KHAY") ? atof(getenv("KHAY")) : 300;  // khay rỗng nặng bao nhiêu
 float extraGram = 0;          // quả cân mẫu đang đặt trên bàn cân
 SerialT Serial;
 UartT Serial1;
@@ -57,7 +58,7 @@ float runPumps(float seconds) {
   }
   if (trayPoured) paint = 0;
   trayPoured = false;
-  return extraGram + (trayAway ? 0 : DEFAULT_CALIBRATION.trayGram + paint);
+  return extraGram + (trayAway ? 0 : trayGram + paint);
 }
 
 // Nano giả: cùng định dạng với nano/nano.ino, 10 dòng/giây như HX711 thật.

@@ -200,7 +200,7 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 | Trạng thái | Điều kiện | Vì sao |
 |---|---|---|
-| `MISSING` | cân < 100 g | Khay rỗng nặng 300 g, nên 100 g cách xa cả hai phía. |
+| `MISSING` | cân nhẹ hơn nửa khay rỗng | Cách xa cả hai phía, và đúng với mọi khay. Khay thật của nhóm chỉ nặng 55,8 g. |
 | `DIRTY` | cân > 303 g | Chừa 3 g cho nhiễu và màu dính. |
 | `CLEAN` | còn lại | Chỉ lúc này mới nhận lệnh. |
 

@@ -80,7 +80,7 @@ const uint32_t DRIVER_FAULT_MS = 300;   // sau đó mà driver báo lỗi liền
 const uint32_t HANG_MS = 3000;         // controlTask đứng im lâu hơn mức này thì khởi động lại ESP32
 
 const float RESERVE_GRAM = 50;         // luôn chừa lại để ống không hút phải không khí
-const float TRAY_MIN_GRAM = 100;       // cân nhẹ hơn mức này là không có khay
+const float TRAY_MIN_GRAM = 30;        // khay rỗng nhẹ hơn mức này thì không phân biệt chắc được với bàn cân trống
 const float TRAY_DIRTY_GRAM = 3;       // nặng hơn khay rỗng quá mức này là còn màu
 
 // Hệ số ban đầu, dùng khi máy chưa được hiệu chuẩn
@@ -333,7 +333,7 @@ int readLevel(int color, long echo) {
 }
 
 bool trayMissing() {
-  return weight < TRAY_MIN_GRAM;
+  return weight < calib.trayGram / 2;  // nhẹ hơn nửa khay rỗng là không có khay
 }
 
 bool trayDirty() {
@@ -693,7 +693,7 @@ const char *calibrate(const char *id, const char *step, int color, float gram) {
   } else if (tray) {  // 3. đặt khay rỗng và thanh khuấy
     float trayGram = (raw - calib.scaleZero) / calib.scalePerGram;
     if (spread > fabs(calib.scalePerGram) * 3) return "Can dang rung";
-    if (trayGram < TRAY_MIN_GRAM + 20) return "Khay qua nhe";
+    if (trayGram < TRAY_MIN_GRAM) return "Khay qua nhe";
     calib.trayGram = trayGram;
     calib.ready = true;
 

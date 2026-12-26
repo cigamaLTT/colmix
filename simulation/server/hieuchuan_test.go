@@ -188,3 +188,28 @@ func TestThuDongCoQuaWeb(t *testing.T) {
 		t.Errorf("máy nhận %+v", got)
 	}
 }
+
+// Khay nhẹ 56 g như khay thật của nhóm: hiệu chuẩn, pha, và nhận ra lúc bị nhấc đi đều phải đúng.
+func TestKhayNhe(t *testing.T) {
+	d := newVirtualDevice(t, testFleet(t), "A")
+	d.powerOff()
+	eventually(t, "máy rời đi", func() bool { return !d.fleet.broker.connected(d.id) })
+	d.powerOn("KHAY=55.8")
+	d.waitFor("nối lại", func() bool { return strings.Count(d.log(), "MQTT đã nối") == 2 })
+	time.Sleep(300 * time.Millisecond)
+	d.calibrate("tray", 0, 0)
+	d.waitFor("khối lượng khay", func() bool { return near(d.config().TrayGram, 55.8, 0.2) })
+	d.waitLog("khay trống")
+	d.mixRaw("w-1", 0, 100, 0, 30)
+	if got := d.batch("w-1"); got.State != "DONE" || !near(got.Gram[1], 30, 1) {
+		t.Errorf("pha với khay nhẹ: %+v", got)
+	}
+	d.do("khay 0")
+	time.Sleep(300 * time.Millisecond)
+	d.mixRaw("w-2", 0, 100, 0, 200)
+	d.waitFor("đang bơm", func() bool { return strings.Count(d.log(), "GPIO32 BẬT") == 2 })
+	d.do("khay 1")
+	if got := d.batch("w-2"); got.State != "ERROR" || got.Error != "Khay bi nhac ra" {
+		t.Errorf("nhấc khay nhẹ: %+v", got)
+	}
+}
