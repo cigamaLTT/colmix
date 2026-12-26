@@ -64,7 +64,7 @@ docker compose logs -f may-1                 # nhật ký của máy 1
 
 1. Mở máy 1, chọn **Cam**, cỡ **30** g, bấm **Pha 30 g Cam**: kiểm tra mức → trừ bì → bơm hồng 9 g → bơm vàng 21 g → khuấy → xong. Cùng lúc pha ở máy 2.
 2. Dưới hình máy, bấm **Nhấc khay**, **Đổ màu đi**, **Đặt khay lại** (thay cho tay người). Pha mẻ nữa rồi bấm **Dừng**: mọi động cơ tắt.
-3. Cho máy 1 nghẹt ống (`docker compose exec may-1 may-ao nghet 1`) rồi pha: sau khoảng 3 giây báo lỗi, tắt bơm, và có cảnh báo trên menu. Xong thì `nghet 0`.
+3. Cho máy 1 nghẹt ống (`docker compose exec may-1 may-ao nghet 1`) rồi pha: sau khoảng 8 giây báo lỗi, tắt bơm, và có cảnh báo trên menu. Xong thì `nghet 0`.
 4. Máy 2: đang pha thì `wifi 0`. Máy pha nốt mẻ dù web báo ngoại tuyến. Cho `wifi 1`: mẻ đó tự lên lịch sử.
 5. Máy 3: đang pha thì `nano 0`. Bơm tắt, web báo mất số cân. Xong thì `nano 1`.
 6. Thêm một người pha, chỉ giao máy 1. Đăng nhập bằng cửa sổ ẩn danh: chỉ thấy máy 1.

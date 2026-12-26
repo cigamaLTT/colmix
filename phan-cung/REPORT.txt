@@ -108,3 +108,8 @@ Ba bơm và motor khuấy đều quay ở 9 V, PWM 255. Driver không báo quá 
 Motor khuấy quay chậm, chưa rõ điện áp và số vòng ghi trên thân.
 Dây thật khác sơ đồ nên đổi chân trong code: khuấy ở 27, bơm ở 25, 32, 33. Nano gửi số ra D10 thay cho D1.
 Chưa rõ bơm nào hút chai nào, tạm đặt 25 = C, 32 = M, 33 = Y.
+
+CẬP NHẬT 2026-12-26 — NỐI HAI BOARD VÀ NẠP FIRMWARE CHÍNH
+Nano D10 sang ESP32 IO16: nhận đủ số cân và ba siêu âm, 0 dòng hỏng, lúc động cơ tắt. Chưa thử lúc động cơ chạy.
+Đã nạp simulation/esp32 (bản 3.0) vào ESP32, đối chiếu khớp. Khởi động được, tự đặt MAC tạm trong RAM (không ghi eFuse),
+phát Wi-Fi cài đặt, máy tính cạnh đó bắt được sóng ở kênh 1. Chưa cài Wi-Fi, chưa hiệu chuẩn, chưa pha mẻ nào.

@@ -68,7 +68,7 @@ const float STOP_EARLY_MAX = 3;
 const float MIN_BATCH_GRAM = 30;     // nhỏ hơn thì sai số 0,2 gam là đáng kể
 const float MAX_BATCH_GRAM = 300;    // khay chứa vừa
 
-const uint32_t NO_FLOW_MS = 3000;   // bơm 3 giây mà cân không tăng -> báo lỗi
+const uint32_t NO_FLOW_MS = 6000;   // bơm 6 giây mà cân không tăng quá 1 g -> báo lỗi. Bơm nhỏ chạy chậm có thể mất 3 giây mới ra 1 g
 const uint32_t SETTLE_MS = 2000;    // chờ cân đứng yên
 const uint32_t STIR_MS = 15000;
 // Nano gửi 10 dòng/giây. Im lặng lâu hơn mức này là đứt dây, Nano treo hoặc cân hỏng: không được bơm tiếp.

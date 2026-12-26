@@ -27,7 +27,7 @@ const int NANO_RX = 16;
 const int NANO_BAUD = 38400;
 const int FAST_SPEED = 255;
 const int SLOW_SPEED = 100;
-const float NO_FLOW_SECONDS = 3;  // firmware báo nghẹt khi ngần này giây mà cân không tăng quá 1 g
+const float NO_FLOW_SECONDS = 6;  // firmware báo nghẹt khi ngần này giây mà cân không tăng quá 1 g
 
 long raw = 0;                  // số thô của cân
 long echo[3] = {-1, -1, -1};   // µs dội về của ba siêu âm, -1 là chưa nhận được
