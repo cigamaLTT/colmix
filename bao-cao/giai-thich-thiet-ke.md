@@ -414,6 +414,9 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 | Máy tự phát Wi-Fi, mở trang ở `192.168.4.1` | Không cần cáp, không cần sửa code. Điện thoại nào cũng làm được. |
 | Mật khẩu Wi-Fi đó sinh ngẫu nhiên một lần, in trên nhãn dán ở máy | Phải đứng cạnh máy mới cài được. Mật khẩu chỉ in ra cáp USB, không gửi lên nhật ký web. |
 | Dán một **mã cài đặt** thay vì gõ từng ô | Có mã máy, khóa, địa chỉ và chứng chỉ CA, gõ tay thì chắc chắn sai. |
+| Thử nối Wi-Fi ngay, nối được mới lưu | Máy không có màn hình. Lưu bừa mà sai mật khẩu thì máy chỉ im lặng, không ai biết vì sao. |
+| Trang tự hỏi lại kết quả mỗi 2 giây | Thử nối thì sóng của ESP32 đổi kênh, điện thoại có thể rớt mạng vài giây, chờ một câu trả lời là mất. (◦) |
+| Server tắt vẫn lưu Wi-Fi, chỉ nhắc | Server tắt không phải lỗi của Wi-Fi, máy sẽ tự thử lại. |
 | Vào lại bằng cách giữ nút BOOT có sẵn trên board | Đổi Wi-Fi mà không cần máy tính. Chờ thả tay mới khởi động lại, vì bật lên mà BOOT bị giữ thì ESP32 có thể vào chế độ nạp code. |
 
 ### Cảnh báo (`alerts.go`)

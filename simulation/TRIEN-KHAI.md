@@ -61,7 +61,7 @@ Tường lửa chỉ cần mở 443 (web) và 8883 (máy pha màu).
    Nạp xong Nano, mở Serial Monitor ở 38400: mỗi giây khoảng 10 dòng số, đặt vật lên cân thì số đầu dòng đổi.
    Nạp xong ESP32, mở Serial Monitor ở 115200: chép dòng `Ghi lên nhãn: Wi-Fi COLMIX-…, mật khẩu …` lên nhãn dán ở máy. Hai thứ này cố định, chỉ đổi khi xóa flash.
 2. Trên web bấm **Thêm máy**, chép mã cài đặt. Mã chỉ hiện một lần.
-3. Cắm điện cho máy. Dùng điện thoại vào Wi-Fi ghi trên nhãn, mở http://192.168.4.1, nhập Wi-Fi của nơi đặt máy (loại 2,4 GHz) và dán mã. Máy khởi động lại, khoảng một phút sau web hiện **Trực tuyến**.
+3. Cắm điện cho máy. Dùng điện thoại vào Wi-Fi ghi trên nhãn, mở http://192.168.4.1, chọn Wi-Fi của nơi đặt máy (loại 2,4 GHz), nhập mật khẩu và dán mã. Bấm Lưu thì máy thử nối ngay, sai thì báo để nhập lại. Lúc đó điện thoại có thể rớt khỏi Wi-Fi của máy vài giây, cứ nối lại. Xong thì máy khởi động lại, khoảng một phút sau web hiện **Trực tuyến**. Cài sẵn ở nhà rồi mới mang đi thì đánh dấu **Lưu luôn, không thử nối**.
 4. Trên web vào máy đó, **Cài đặt**, làm lần lượt các bước **Hiệu chuẩn**. Cần một vật biết trước khối lượng, tốt nhất từ 500 g trở lên. Chưa xong bước 3 thì máy không cho bơm.
 5. Vào **Người dùng**, giao máy cho người pha.
 
