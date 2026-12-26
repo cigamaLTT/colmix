@@ -5,7 +5,7 @@ import type { Live } from './App.tsx';
 import { MaCaiDat } from './CaiDatMay.tsx';
 import { MucMau } from './ChiTietMay.tsx';
 import { alertText, errorText, shortDate, STATES } from './chu.ts';
-import { css, mixColor, oneDigit, sum } from './mau.ts';
+import { css, mixColor, oneDigit, shownTotal, sum } from './mau.ts';
 import { isMixing } from './may.ts';
 import { useRecipes } from './ten-mau.ts';
 
@@ -52,7 +52,7 @@ function TheMay({ device, live, fullName, alerts }: CardProps) {
   if (online) text = !status ? 'Chờ dữ liệu' : status.error ? errorText(status.error) : STATES[status.state];
   if (online && status?.state === 'IDLE' && status.tray === 'MISSING') text = 'Chờ đặt khay';
   const total = sum(status?.target ?? [0]);
-  const pumped = sum(status?.gram ?? [0]);
+  const pumped = status ? shownTotal(status) : 0;
   return (
     <a className="card device" href={`#/may/${device.id}`}>
       <div className="line">

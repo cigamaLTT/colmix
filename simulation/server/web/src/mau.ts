@@ -14,6 +14,15 @@ export const css = (rgb: readonly number[]) => `rgb(${rgb.map(Math.round).join('
 export const oneDigit = (gram: number) => gram.toFixed(1).replace('.', ',');
 export const map3 = (list: Three, change: (value: number, i: number) => number) => list.map(change) as Three;
 
+// Bơm xong mà lệch không quá 2 g thì hiện tròn theo công thức, để khỏi phải bơm bù.
+// Lượng nhỏ thì chỉ cho lệch 10%: cần 2 g mà ra 0,5 g là sai màu, không được hiện thành 2 g.
+// Số cân thật vẫn nằm trong database, file CSV và hiện khi rê chuột vào.
+const near = (gram: number, target: number) => (Math.abs(gram - target) <= Math.min(2, target * 0.1) ? target : gram);
+const pumped = (state: string) => state === 'STIR' || state === 'DONE';
+type Amounts = { state: string; gram: Three; target: Three };
+export const shownTotal = ({ state, gram, target }: Amounts) => (pumped(state) ? near(sum(gram), sum(target)) : sum(gram));
+export const shownGram = ({ state, gram, target }: Amounts) => (pumped(state) ? map3(gram, (value, i) => near(value, target[i])) : gram);
+
 // Chữ đen hay trắng thì dễ đọc hơn trên nền này
 export function textColor(rgb: Three) {
   const [r, g, b] = rgb.map((v) => (v / 255) ** 2.2);

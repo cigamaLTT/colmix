@@ -2,20 +2,21 @@
 import { useEffect, useState } from 'react';
 import { api, type Batch, type Device, type User } from './api.ts';
 import { errorText, madeBy, shortTime, STATES } from './chu.ts';
-import { css, mixColor, NAMES, oneDigit, sum } from './mau.ts';
+import { css, mixColor, NAMES, oneDigit, shownGram, sum } from './mau.ts';
 import { useRecipes } from './ten-mau.ts';
 
 // Một mẻ: chấm màu, tên, kết quả, số gam. Dùng ở đây và ở trang của từng máy.
 export function DongLichSu({ batch, name, device }: { batch: Batch; name: string; device?: string }) {
   const good = batch.state === 'DONE';
   // Chỉ ghi những màu mẻ này có dùng. Mất điện thì không biết đã bơm bao nhiêu.
-  const amounts = NAMES.map((paint, i) => `${paint} ${batch.state === 'POWER_LOSS' ? '?' : oneDigit(batch.gram[i])}/${oneDigit(batch.target[i])}`);
+  const amounts = NAMES.map((paint, i) => `${paint} ${batch.state === 'POWER_LOSS' ? '?' : oneDigit(shownGram(batch)[i])}/${oneDigit(batch.target[i])}`);
+  const weighed = `Cân được ${batch.gram.map((gram) => gram.toFixed(2).replace('.', ',')).join(' / ')} g`;
   return (
     <>
       <i style={{ background: css(mixColor(batch.target)) }} />
       <b>{name}, {Math.round(sum(batch.target))} g</b>
       <span className={good ? 'result' : 'result bad'}>{good ? '✓ ' : '✕ '}{batch.error ? errorText(batch.error) : STATES[batch.state]}</span>
-      <span className="amounts">{amounts.filter((_, i) => batch.target[i] > 0).join(', ')} g</span>
+      <span className="amounts" title={batch.state === 'DONE' ? weighed : undefined}>{amounts.filter((_, i) => batch.target[i] > 0).join(', ')} g</span>
       <time>{shortTime(batch.finishedAt)}</time>
       <span className="who">{device && `${device} · `}{madeBy(batch)}</span>
     </>

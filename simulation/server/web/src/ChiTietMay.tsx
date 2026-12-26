@@ -8,7 +8,7 @@ import { HoiLai } from './HoiLai.tsx';
 import { DongLichSu } from './LichSu.tsx';
 import {
   css, fromRatio, mixColor, NAMES, oneDigit, PAINTS, paintStyle, percentOf, recipeOf, removeAccents, rgbOf,
-  sameColor, sameName, sum, type Color, type Three,
+  sameColor, sameName, shownGram, shownTotal, sum, type Color, type Three,
 } from './mau.ts';
 import { isMixing, next, noMachine, type LogLine, type Machine } from './may.ts';
 import { levelText, MayHinh } from './MayHinh.tsx';
@@ -249,7 +249,7 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
                 {NAMES.map((name, i) => (
                   <div key={name}>
                     <span>{name}</span>
-                    <b>{oneDigit(status.gram[i])} / {oneDigit(status.target[i])} g</b>
+                    <b title={`cân được ${status.gram[i].toFixed(2).replace('.', ',')} g`}>{oneDigit(shownGram(status)[i])} / {oneDigit(status.target[i])} g</b>
                     <i style={bar(status.target[i] ? status.gram[i] / status.target[i] : 0)} />
                   </div>
                 ))}
@@ -289,7 +289,7 @@ const bar = (done: number) => ({ '--done': Math.min(1, Math.max(0, done)) }) as 
 
 function SoLieu({ status, name }: { status: Telemetry | null; name: string | null }) {
   const total = sum(status?.target ?? [0]);
-  const pumped = sum(status?.gram ?? [0]);
+  const pumped = status ? shownTotal(status) : 0;
   const tray = !status ? '–' : status.tray === 'MISSING' ? 'Chưa có khay' : `${oneDigit(Math.max(0, status.trayGram))} g`;
   return (
     <div id="metrics">
@@ -409,7 +409,7 @@ function ChonCo({ gram, onChange }: { gram: number; onChange(gram: number): void
 function TienDo(props: { status: Telemetry; name: string | null; seconds: number | null; onOther?: () => void }) {
   const { status, name, seconds, onOther } = props;
   const total = sum(status.target);
-  const pumped = sum(status.gram);
+  const pumped = shownTotal(status);
   const pumping = PUMP_STATES.indexOf(status.state);
 
   // Các bước của mẻ này: bơm từng màu có dùng, rồi khuấy
