@@ -16,7 +16,7 @@ export const STATES: Record<string, string> = {
 export const PUMP_STATES = ['PUMP_C', 'PUMP_M', 'PUMP_Y'];
 export const REST_STATES = ['IDLE', 'DONE', 'STOPPED', 'ERROR'];
 
-// Máy gửi lỗi không dấu vì còn phải hiện trên LCD. Vế sau là việc cần làm.
+// Máy gửi mã lỗi ngắn, không dấu. Vế sau là việc cần làm.
 const ERRORS: Record<string, [string, string]> = {
   'Thieu xanh lo': ['Thiếu xanh lơ', 'Châm thêm rồi pha lại.'],
   'Thieu mau hong': ['Thiếu hồng', 'Châm thêm rồi pha lại.'],
@@ -25,6 +25,8 @@ const ERRORS: Record<string, [string, string]> = {
   'Loi cam bien M': ['Cảm biến mức ngăn hồng hỏng hoặc đứt dây', 'Kiểm tra dây rồi pha lại.'],
   'Loi cam bien Y': ['Cảm biến mức ngăn vàng hỏng hoặc đứt dây', 'Kiểm tra dây rồi pha lại.'],
   'Nghet ong/het mau': ['Nghẹt ống hoặc hết màu', 'Kiểm tra ống và bình rồi pha lại.'],
+  'Mat so can': ['Mất số cân', 'Kiểm tra dây từ Nano sang ESP32, nguồn của Nano và dây của cân. Máy đã tắt bơm.'],
+  'Driver qua tai': ['Mạch lái động cơ báo quá tải', 'Kiểm tra bơm hoặc motor khuấy có bị kẹt, dây động cơ có chạm nhau.'],
   'Khay bi nhac ra': ['Khay bị nhấc ra', 'Máy đã tắt bơm.'],
   'Loi bo nho flash': ['Không ghi được vào bộ nhớ của máy', 'Máy chưa bơm gì.'],
   // Lý do máy từ chối lệnh
@@ -45,7 +47,7 @@ export const errorAdvice = (code: string) => ERRORS[code]?.[1] ?? '';
 
 // Cảnh báo: chữ và việc cần làm cho từng loại (xem alerts.go)
 const ALERTS: Record<string, [string, string]> = {
-  offline: ['Mất liên lạc với máy', 'Kiểm tra điện và Wi-Fi. Máy vẫn pha được bằng nút, kết quả sẽ gửi sau.'],
+  offline: ['Mất liên lạc với máy', 'Kiểm tra điện và Wi-Fi. Mẻ đang pha dở vẫn chạy đến hết và gửi kết quả sau. Có mạng lại mới pha được mẻ mới.'],
   'low-c': ['Sắp hết xanh lơ', 'Châm thêm.'],
   'low-m': ['Sắp hết hồng', 'Châm thêm.'],
   'low-y': ['Sắp hết vàng', 'Châm thêm.'],
@@ -60,7 +62,7 @@ export function alertText({ kind, detail }: AlertCode) {
 }
 export const alertAdvice = ({ kind, detail }: AlertCode) => (kind === 'batch' ? errorAdvice(detail) : ALERTS[kind]?.[1] ?? '');
 
-// Mẻ bấm nút tại máy có mã bắt đầu bằng "l-". Mẻ đặt từ trước khi có tài khoản thì không biết ai pha.
+// Bản máy cũ có nút: mẻ bấm tại máy có mã bắt đầu bằng "l-". Mẻ đặt từ trước khi có tài khoản thì không biết ai pha.
 export const madeBy = (batch: { user: string; commandId: string }) =>
   batch.user || (batch.commandId.startsWith('l-') ? 'Bấm tại máy' : 'Không rõ người pha');
 
