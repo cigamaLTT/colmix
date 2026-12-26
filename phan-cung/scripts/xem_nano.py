@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 ZERO = 161518        # số thô lúc cân trống, đo ngày 26/12/2026
-PER_GRAM = 1001.89   # số thô cho mỗi gam, đo với vật 77 g
+PER_GRAM = 999.38    # số thô cho mỗi gam, khớp với 4 vật 41; 77,1; 110,3; 260,3 g
 PORT = sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyUSB0"
 LOG = Path(__file__).parent.parent / "logs/nano.txt"
 
