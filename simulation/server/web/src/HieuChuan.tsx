@@ -69,7 +69,7 @@ export function HieuChuan({ device, online }: { device: string; online: boolean 
         </li>
         <li>
           <form onSubmit={sendGram('weight')}>
-            <label>Đặt lên một vật đã biết khối lượng, rồi nhập số gam <input name="gram" type="number" min="100" max="5000" step="0.1" defaultValue="500" required /></label>
+            <label>Đặt lên một vật đã biết khối lượng, rồi nhập số gam <input name="gram" type="number" min="10" max="5000" step="0.1" defaultValue="500" required /></label>
             <button disabled={off}>Chỉnh cân</button>
           </form>
           <small>Mỗi gam: {number(config.scalePerGram, 3)}</small>
@@ -80,7 +80,7 @@ export function HieuChuan({ device, online }: { device: string; online: boolean 
           <small>Khay nặng {oneDigit(config.trayGram)} g</small>
         </li>
         <li>
-          <p>Bơm thử 30 g từng màu vào khay để máy đo lượng chảy thêm sau khi tắt bơm. Đổ khay sau mỗi lần.</p>
+          <p>Bơm thử 30 g từng màu vào khay để máy đo lượng chảy thêm sau khi tắt bơm. Khay đầy thì đổ đi rồi làm tiếp.</p>
           <div className="actions">
             {NAMES.map((name, i) => <button key={name} type="button" disabled={off || pumping} onClick={() => run('pump', i)}>{name}: tắt sớm {number(config.stopEarly[i], 2)} g</button>)}
           </div>
@@ -89,7 +89,7 @@ export function HieuChuan({ device, online }: { device: string; online: boolean 
           <p>Chai đầy (mặt màu cách cảm biến 3 cm) chứa bao nhiêu gam? Máy dùng số này để biết còn đủ màu không.</p>
           {NAMES.map((name, i) => (
             <form key={name + config.gramPerPercent[i]} onSubmit={sendGram('bottle', i)}>
-              <label>{name} <input name="gram" type="number" min="100" max="5000" defaultValue={Math.round(config.gramPerPercent[i] * 100)} required /></label>
+              <label>{name} <input name="gram" type="number" min="10" max="5000" defaultValue={Math.round(config.gramPerPercent[i] * 100)} required /></label>
               <button disabled={off}>Lưu</button>
             </form>
           ))}

@@ -205,8 +205,8 @@ func (a *API) mix(w http.ResponseWriter, r *http.Request, user User) {
 	if !readJSON(w, r, &command) {
 		return
 	}
-	if !(command.TotalGram >= 30 && command.TotalGram <= 300) {
-		http.Error(w, "cỡ mẻ phải từ 30 đến 300 g", http.StatusBadRequest)
+	if !(command.TotalGram >= 5 && command.TotalGram <= 300) {
+		http.Error(w, "cỡ mẻ phải từ 5 đến 300 g", http.StatusBadRequest)
 		return
 	}
 	if !validRatio(command.C, command.M, command.Y) || len(command.Label) > 16 {
@@ -245,8 +245,8 @@ func (a *API) calibrate(w http.ResponseWriter, r *http.Request, user User) {
 	}
 	needsGram := command.Step == "weight" || command.Step == "bottle"
 	if !slices.Contains([]string{"zero", "weight", "tray", "bottle", "pump"}, command.Step) ||
-		command.Color < 0 || command.Color > 2 || needsGram && !(command.Gram >= 100 && command.Gram <= 5000) {
-		http.Error(w, "khối lượng phải từ 100 đến 5000 g", http.StatusBadRequest)
+		command.Color < 0 || command.Color > 2 || needsGram && !(command.Gram >= 10 && command.Gram <= 5000) {
+		http.Error(w, "khối lượng phải từ 10 đến 5000 g", http.StatusBadRequest)
 		return
 	}
 	command.Action = "calibrate"

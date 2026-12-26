@@ -123,19 +123,18 @@ func TestDriverQuaTai(t *testing.T) {
 	d.pumpsOff()
 }
 
-func TestThieuMau(t *testing.T) {
+// Hết màu giữa chừng: cảm biến mức không chặn, nhưng cân không tăng thì máy phải tự dừng.
+func TestHetMau(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.waitLog("khay trống")
-	d.do("vang 18.5") // còn khoảng 8%, 60 g; trừ 50 g luôn chừa lại
+	d.do("vang 19.5") // còn khoảng 23 g
 	time.Sleep(2 * time.Second)
-	d.mix("w-1", 50, 0, 50, 60)
-	if got := d.batch("w-1"); got.State != "ERROR" || got.Error != "Thieu mau vang" || got.Gram != [3]float64{} {
-		t.Errorf("thiếu vàng thì chưa được bơm màu nào: %+v", got)
+	d.mix("w-1", 0, 0, 100, 60)
+	if got := d.batch("w-1"); got.State != "ERROR" || got.Error != "Nghet ong/het mau" || got.Gram[2] < 10 || got.Gram[2] > 40 {
+		t.Errorf("hết vàng: %+v", got)
 	}
-	d.mix("w-2", 100, 0, 0, 30) // không dùng vàng thì vẫn pha được
-	if got := d.batch("w-2"); got.State != "DONE" {
-		t.Errorf("mẻ không dùng vàng: %+v", got)
-	}
+	d.waitLog("Nhắc: có thể không đủ vàng")
+	d.pumpsOff()
 }
 
 // Server lưu rồi nhưng câu xác nhận không tới được máy: máy gửi lại nhiều lần, lịch sử vẫn chỉ một mẻ.

@@ -199,8 +199,8 @@ func TestDungMayNayKhongDungMayKia(t *testing.T) {
 func TestMayTuChanLenhSai(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.mix("qua-to", 34, 33, 33, 1500)
-	d.waitLog("Từ chối lệnh: Co me 30-300 g")
-	d.mix("qua-nho", 100, 0, 0, 5)
+	d.waitLog("Từ chối lệnh: Co me 5-300 g")
+	d.mix("qua-nho", 100, 0, 0, 3)
 	d.mix("ti-le-sai", 90, 90, 90, 100)
 	d.waitLog("Từ chối lệnh: Cong thuc sai")
 	d.mix("am", 150, -50, 0, 100)
@@ -243,19 +243,21 @@ func TestDungNgaySauLenhPha(t *testing.T) {
 	}
 }
 
-// Đứt dây cảm biến mức: trước đây máy hiểu là chai đầy.
+// Đứt dây cảm biến mức: chỉ nhắc, vẫn pha đúng số gam vì cân mới là thứ quyết định.
 func TestDutDayCamBien(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.waitLog("khay trống")
 	d.do("vang 0")
 	time.Sleep(2 * time.Second) // bằng 10 giây của máy, đủ đo ba lượt
-	d.mix("co-vang", 0, 30, 70, 30)
-	if got := d.batch("co-vang"); got.State != "ERROR" || got.Error != "Loi cam bien Y" || got.Gram != [3]float64{} {
-		t.Errorf("phải báo lỗi cảm biến và chưa bơm gì: %+v", got)
+	d.mix("w-1", 0, 30, 70, 30)
+	if got := d.batch("w-1"); got.State != "DONE" || !near(got.Gram[2], 21, 1) {
+		t.Errorf("cảm biến hỏng vẫn phải pha được: %+v", got)
 	}
-	d.mix("khong-vang", 60, 40, 0, 30) // mẻ không dùng ngăn đó thì vẫn pha được
-	if got := d.batch("khong-vang"); got.State != "DONE" {
-		t.Errorf("mẻ không dùng vàng: %+v", got)
+	d.waitLog("Nhắc: không đo được mức vàng")
+	// Khay còn 30 g màu vẫn pha tiếp được, và số gam của mẻ mới không tính phần cũ
+	d.mixRaw("w-2", 0, 100, 0, 5)
+	if got := d.batch("w-2"); got.State != "DONE" || !near(got.Gram[1], 5, 1.5) {
+		t.Errorf("pha tiếp vào khay còn màu: %+v", got)
 	}
 }
 

@@ -7,7 +7,7 @@
 
   Quy trình một mẻ:
     kiểm tra mức màu -> trừ bì -> bơm C -> bơm M -> bơm Y -> khuấy -> xong
-  Cân tự biết chưa có khay, khay trống, hay khay còn màu. Chỉ khay trống mới pha được.
+  Cân tự biết chưa có khay, khay trống, hay khay còn màu. Có khay là pha được.
 
   Có 3 task chạy song song, cộng với loop():
     controlTask  chạy quy trình pha, bật/tắt bơm        (ưu tiên cao nhất)
@@ -65,10 +65,11 @@ const float SLOW_WHEN_LEFT = 8;     // còn 8 gam thì bơm chậm
 const float STOP_EARLY_MIN = 0.3;
 const float STOP_EARLY_MAX = 3;
 
-const float MIN_BATCH_GRAM = 30;     // nhỏ hơn thì sai số 0,2 gam là đáng kể
-const float MAX_BATCH_GRAM = 300;    // khay chứa vừa
+const float MIN_BATCH_GRAM = 5;      // nhỏ hơn thì sai số của cân là đáng kể
+const float CALIBRATE_GRAM = 30;     // mẻ bơm thử lúc hiệu chuẩn
+const float MAX_BATCH_GRAM = 300;
 
-const uint32_t NO_FLOW_MS = 6000;   // bơm 6 giây mà cân không tăng quá 1 g -> báo lỗi. Bơm nhỏ chạy chậm có thể mất 3 giây mới ra 1 g
+const uint32_t NO_FLOW_MS = 10000;  // bơm chừng này mà cân không tăng quá 1 g -> báo lỗi. Đủ để màu đi hết ống còn rỗng
 const uint32_t SETTLE_MS = 2000;    // chờ cân đứng yên
 const uint32_t STIR_MS = 15000;
 const float MAX_TEST_SECONDS = 10;  // quay thử một động cơ lâu nhất là chừng này
@@ -76,11 +77,11 @@ const float MAX_TEST_SECONDS = 10;  // quay thử một động cơ lâu nhất 
 // Máy ảo chạy nhanh gấp 5 khi test nên phải nới ra, nếu không thì máy tính bận một chút là báo nhầm.
 const uint32_t SCALE_LOST_MS = MO_PHONG ? 1500 : 500;
 const uint32_t DRIVER_START_MS = 1000;  // động cơ vừa quay thì dòng vọt lên cao là bình thường, không xét quá tải
-const uint32_t DRIVER_FAULT_MS = 300;   // sau đó mà driver báo lỗi liền chừng này thì dừng
+const uint32_t DRIVER_FAULT_MS = 1000;  // sau đó mà driver báo lỗi liền chừng này thì dừng
 const uint32_t HANG_MS = 3000;         // controlTask đứng im lâu hơn mức này thì khởi động lại ESP32
 
-const float RESERVE_GRAM = 50;         // luôn chừa lại để ống không hút phải không khí
-const float TRAY_MIN_GRAM = 30;        // khay rỗng nhẹ hơn mức này thì không phân biệt chắc được với bàn cân trống
+const float MAX_TRAY_GRAM = 500;       // màu cũ còn trong khay cộng mẻ mới không được quá mức này, kẻo tràn
+const float TRAY_MIN_GRAM = 10;        // khay rỗng nhẹ hơn mức này thì không phân biệt chắc được với bàn cân trống
 const float TRAY_DIRTY_GRAM = 3;       // nặng hơn khay rỗng quá mức này là còn màu
 
 // Hệ số ban đầu, dùng khi máy chưa được hiệu chuẩn
@@ -393,8 +394,6 @@ void sensorTask(void *) {
 // Các hàm trả về bool: true = làm tiếp, false = dừng mẻ (bấm Dừng hoặc có lỗi).
 
 const char *const PUMP_STATE[3] = {"PUMP_C", "PUMP_M", "PUMP_Y"};
-const char *const LOW_ERROR[3] = {"Thieu xanh lo", "Thieu mau hong", "Thieu mau vang"};
-const char *const SENSOR_ERROR[3] = {"Loi cam bien C", "Loi cam bien M", "Loi cam bien Y"};
 const char *PAINT_NAME[3] = {"xanh lơ", "hồng", "vàng"};
 
 volatile uint32_t faultPulses = 0;
@@ -466,19 +465,13 @@ bool waitMs(uint32_t duration) {
   return true;
 }
 
+// Cảm biến mức chỉ để nhắc, không chặn: nó hay sai vì chai hẹp, và hết màu thật thì cân sẽ thấy (NO_FLOW_MS).
 bool checkLevels() {
-  if (!waitMs(1000)) return false;  // lúc rảnh đo thưa, nên chờ đo lại đủ 3 ô
+  if (!waitMs(1000)) return false;  // chờ số mới của đủ 3 ô
   for (int i = 0; i < 3; i++) {
     if (job.target[i] == 0) continue;  // mẻ này không dùng màu này
-    if (level[i] == SENSOR_BROKEN) {
-      errorText = SENSOR_ERROR[i];
-      return false;
-    }
-    float available = level[i] * calib.gramPerPercent[i];
-    if (available < job.target[i] + RESERVE_GRAM) {
-      errorText = LOW_ERROR[i];
-      return false;
-    }
+    if (level[i] == SENSOR_BROKEN) logLine("Nhắc: không đo được mức %s, vẫn pha", PAINT_NAME[i]);
+    else if (level[i] * calib.gramPerPercent[i] < job.target[i]) logLine("Nhắc: có thể không đủ %s, vẫn pha", PAINT_NAME[i]);
   }
   return true;
 }
@@ -641,9 +634,10 @@ const char *startJob(const Command &command) {
     total += gram;
   }
   if (scaleLost()) return NO_SCALE;
-  if (total < MIN_BATCH_GRAM - 0.5 || total > MAX_BATCH_GRAM + 0.5) return "Co me 30-300 g";
+  if (total < MIN_BATCH_GRAM - 0.5 || total > MAX_BATCH_GRAM + 0.5) return "Co me 5-300 g";
   if (trayMissing()) return "Chua dat khay";
-  if (trayDirty()) return "Khay con mau";
+  // Khay còn màu vẫn pha tiếp được vì mẻ nào cũng trừ bì lại, miễn là không tràn
+  if (weight - calib.trayGram + total > MAX_TRAY_GRAM) return "Khay con mau";
 
   if (freeSlot() < 0) return "Day bo nho";  // 40 mẻ chưa gửi được: pha nữa thì mất kết quả
   return enqueue(command);
@@ -683,11 +677,11 @@ const char *calibrate(const char *id, const char *step, int color, float gram) {
     calib.scaleZero = raw;
 
   } else if (known) {  // 2. đặt vật đã biết nặng bao nhiêu gam
-    if (!(gram >= 100 && gram <= 5000)) return "So gam sai";
+    if (!(gram >= 10 && gram <= 5000)) return "So gam sai";
     float change = raw - calib.scaleZero;
     // Load cell từ 1 đến 20 kg cho từ khoảng 100 đơn vị mỗi gam trở lên. Dưới 20 là đứt dây, hoặc chưa đặt vật
     if (fabs(change) < gram * 20) return "Can khong doi so";
-    if (spread > fabs(change) * 0.02) return "Can dang rung";
+    if (spread > fabs(change) * 0.05) return "Can dang rung";
     calib.scalePerGram = change / gram;  // âm cũng được: hai dây của cân nối ngược
 
   } else if (tray) {  // 3. đặt khay rỗng và thanh khuấy
@@ -698,14 +692,14 @@ const char *calibrate(const char *id, const char *step, int color, float gram) {
     calib.ready = true;
 
   } else if (strcmp(step, "bottle") == 0) {  // 4. chai đầy chứa bao nhiêu gam
-    if (!(gram >= 100 && gram <= 5000)) return "So gam sai";
+    if (!(gram >= 10 && gram <= 5000)) return "So gam sai";
     calib.gramPerPercent[color] = gram / 100;
 
   } else if (strcmp(step, "pump") == 0) {  // 5. bơm thử 30 g để đo phần chảy thêm sau khi tắt
     Command command = {};
     strlcpy(command.id, id, sizeof(command.id));
     snprintf(command.name, sizeof(command.name), "Chinh bom %c", "CMY"[color]);
-    command.target[color] = MIN_BATCH_GRAM;
+    command.target[color] = CALIBRATE_GRAM;
     command.calibrating = true;
     return startJob(command);
 

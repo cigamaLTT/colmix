@@ -15,8 +15,6 @@ import { levelText, MayHinh } from './MayHinh.tsx';
 import { CUSTOM, useRecipes } from './ten-mau.ts';
 import { useLive } from './truc-tiep.ts';
 
-// Máy luôn chừa lại chừng này trong chai, giống RESERVE_GRAM trong sketch.ino
-const RESERVE_GRAM = 50;
 
 // Nhớ giờ bắt đầu, để tải lại trang giữa mẻ thì đồng hồ vẫn đúng
 function startOf(job: string) {
@@ -30,7 +28,7 @@ function startOf(job: string) {
 const NO_SCALE = 'Mat so can'; // mã lỗi của máy khi không nhận được số đo từ Nano
 
 // Lý do chưa pha được, hoặc chuỗi rỗng nếu pha được. ESP32 vẫn tự kiểm tra lại.
-function findProblem(connected: boolean, online: boolean, { status, config }: Machine, gram: number, recipe: Three) {
+function findProblem(connected: boolean, online: boolean, { status, config }: Machine, gram: number) {
   if (!connected) return 'Mất kết nối tới server, đang thử lại.';
   if (!online && isMixing(status)) return 'Máy có thể vẫn đang pha. Cần dừng ngay thì cắt điện máy.';
   if (!online) return 'Máy ngoại tuyến. Bật ESP32 rồi đợi kết nối.';
@@ -38,16 +36,22 @@ function findProblem(connected: boolean, online: boolean, { status, config }: Ma
   if (config && !config.ready) return 'Máy chưa hiệu chuẩn. Quản trị viên vào Cài đặt để làm.';
   if (status?.error === NO_SCALE && status.state !== 'ERROR') return `${errorText(NO_SCALE)}. ${errorAdvice(NO_SCALE)}`;
   if (status?.tray === 'MISSING') return 'Cân thấy chưa có khay.';
-  if (status?.tray === 'DIRTY') return `Cân thấy khay còn ${oneDigit(status.trayGram)} g màu, hãy đổ đi.`;
-  if (!(gram >= 30 && gram <= 300)) return 'Nhập số gam từ 30 đến 300.';
-  for (let i = 0; i < 3; i++) {
-    const need = (gram * recipe[i]) / 100;
-    if (need === 0 || !status || !config) continue;
-    if (status.level[i] < 0) return `Cảm biến mức ngăn ${NAMES[i].toLowerCase()} hỏng hoặc đứt dây.`;
-    const available = Math.max(0, status.level[i] * config.gramPerPercent[i] - RESERVE_GRAM);
-    if (need > available) return `Không đủ ${NAMES[i].toLowerCase()}: cần ${Math.round(need)} g, bơm được ${Math.floor(available)} g.`;
-  }
+  if (!(gram >= 5 && gram <= 300)) return 'Nhập số gam từ 5 đến 300.';
   return '';
+}
+
+// Điều nên biết trước khi pha, nhưng không chặn: cảm biến mức hay đo sai, và mẻ nào máy cũng trừ bì lại.
+function findWarning({ status, config }: Machine, gram: number, recipe: Three) {
+  if (!status || !config || isMixing(status)) return '';
+  const notes = [];
+  if (status.tray === 'DIRTY') notes.push(`khay còn ${oneDigit(status.trayGram)} g màu, pha tiếp sẽ trộn chung`);
+  recipe.forEach((percent, i) => {
+    const need = (gram * percent) / 100;
+    if (need === 0) return;
+    if (status.level[i] < 0) notes.push(`không đo được mức ${NAMES[i].toLowerCase()}`);
+    else if (status.level[i] * config.gramPerPercent[i] < need) notes.push(`có thể không đủ ${NAMES[i].toLowerCase()}`);
+  });
+  return notes.length ? `Lưu ý: ${notes.join(', ')}.` : '';
 }
 
 export function ChiTietMay({ device, user }: { device: Device; user: User }) {
@@ -136,7 +140,8 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
 
   // ---------- Pha và dừng ----------
   const recipe = recipeOf(color);
-  const problem = findProblem(connected, online, machine, gram, recipe);
+  const problem = findProblem(connected, online, machine, gram);
+  const warning = findWarning(machine, gram, recipe);
   useEffect(() => {
     if (!sending) return;
     const timer = setTimeout(() => {
@@ -217,7 +222,7 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
           </div>
           <div id="action">
             <div className="line">
-              <p id="why" role="alert">{problem || message}</p>
+              <p id="why" role="alert">{problem || message || warning}</p>
               {/* Trên điện thoại, nút nhấc khay của máy mô phỏng nằm khuất ở dưới */}
               {problem.startsWith('Cân thấy') && machine.config?.simulated && (
                 <button type="button" className="link phone" onClick={() => document.getElementById('machine')!.scrollIntoView({ behavior: 'instant' })}>Tới khay</button>
@@ -390,7 +395,7 @@ function ChonCo({ gram, onChange }: { gram: number; onChange(gram: number): void
         <button key={size} type="button" aria-pressed={gram === size} className={gram === size ? 'selected' : ''} onClick={() => onChange(size)}>{size}</button>
       ))}
       <input
-        type="number" min="30" max="300" aria-label="Số gam, từ 30 đến 300"
+        type="number" min="5" max="300" aria-label="Số gam, từ 5 đến 300"
         value={text}
         onClick={(event) => event.currentTarget.select()} // gõ là thay luôn số cũ
         onChange={(event) => { setText(event.target.value); onChange(Number(event.target.value)); }}

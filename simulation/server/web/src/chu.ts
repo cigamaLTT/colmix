@@ -33,16 +33,16 @@ const ERRORS: Record<string, [string, string]> = {
   // Lý do máy từ chối lệnh
   'Dang pha me khac': ['Máy đang pha mẻ khác', ''],
   'Chua dat khay': ['Chưa đặt khay', ''],
-  'Khay con mau': ['Khay còn màu', 'Hãy đổ đi.'],
+  'Khay con mau': ['Khay còn nhiều màu, pha thêm sẽ tràn', 'Hãy đổ đi.'],
   'Day bo nho': ['Máy đang giữ 40 mẻ chưa gửi được', 'Chờ gửi xong rồi pha tiếp.'],
   'Cong thuc sai': ['Tỉ lệ ba màu không đúng', ''],
   'Chua hieu chuan': ['Máy chưa hiệu chuẩn', 'Quản trị viên vào Cài đặt máy để hiệu chuẩn.'],
   'Lenh la': ['Máy không hiểu lệnh này', 'Firmware của máy có thể cũ hơn web.'],
-  'So gam sai': ['Khối lượng phải từ 100 đến 5000 g', ''],
+  'So gam sai': ['Khối lượng phải từ 10 đến 5000 g', ''],
   'Can khong doi so': ['Số trên cân không đổi', 'Kiểm tra vật đã đặt lên chưa và dây của cân.'],
   'Can dang rung': ['Cân đang rung', 'Chờ yên rồi làm lại.'],
   'Khay qua nhe': ['Cân chưa thấy khay', 'Đặt khay lên rồi làm lại. Nếu đã đặt, làm lại từ bước 1.'],
-  'Co me 30-300 g': ['Cỡ mẻ phải từ 30 đến 300 g', ''],
+  'Co me 5-300 g': ['Cỡ mẻ phải từ 5 đến 300 g', ''],
 };
 export const errorText = (code: string) => ERRORS[code]?.[0] ?? code;
 export const errorAdvice = (code: string) => ERRORS[code]?.[1] ?? '';
