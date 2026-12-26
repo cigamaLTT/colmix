@@ -23,7 +23,7 @@ struct Calibration {
   float stopEarly[3];       // tắt bơm sớm bao nhiêu gam, máy tự chỉnh sau mỗi mẻ
 };
 
-// Lệnh pha một mẻ, đến từ web hoặc từ nút bấm
+// Lệnh pha một mẻ, đến từ web
 struct Command {
   char id[24];
   char name[17];

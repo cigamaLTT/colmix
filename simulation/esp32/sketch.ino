@@ -1,5 +1,9 @@
 /*
-  COLMIX, MÁY PHA MÀU IoT - ESP32 (Arduino + FreeRTOS), bản mô phỏng Wokwi
+  COLMIX, MÁY PHA MÀU IoT - ESP32 (Arduino + FreeRTOS)
+
+  Máy có hai board. Arduino Nano đọc cân và ba cảm biến mức rồi gửi số qua UART (xem nano/nano.ino).
+  ESP32 nhận số đó, bật tắt bơm và khuấy, nối Wi-Fi và nói chuyện với server. Máy không có màn hình hay nút:
+  chọn màu, pha, dừng, cài đặt đều làm trên web.
 
   Quy trình một mẻ:
     kiểm tra mức màu -> trừ bì -> bơm C -> bơm M -> bơm Y -> khuấy -> xong
@@ -7,24 +11,24 @@
 
   Có 3 task chạy song song, cộng với loop():
     controlTask  chạy quy trình pha, bật/tắt bơm        (ưu tiên cao nhất)
-    sensorTask   đọc cân và 3 cảm biến mức màu
+    sensorTask   nhận số cân và mức màu từ Nano
     mqttTask     giữ Wi-Fi/MQTT, nhận lệnh, gửi trạng thái
-    loop()       nút bấm và LCD
+    loop()       nút BOOT trên board, mã cài đặt dán qua cáp USB
 
   Thứ tự trong file:
     1. Cấu hình   2. Dữ liệu dùng chung   3. Cài đặt và kết quả trong flash
-    4. Cảm biến   5. Điều khiển           6. Hiệu chuẩn
-    7. Trang cài đặt lần đầu              8. MQTT
-    9. Nút bấm và LCD                     10. setup() và loop()
+    4. Số đo từ Nano                      5. Điều khiển
+    6. Hiệu chuẩn                         7. Trang cài đặt lần đầu
+    8. MQTT                               9. setup() và loop()
 
-  Phần chỉ có trong mô phỏng nằm trong #if MO_PHONG: cân, dòng chảy và tay người là giả lập.
+  Phần chỉ có trong máy ảo nằm trong #if MO_PHONG.
 */
-// 1: Wokwi và máy ảo, cân và dòng chảy là giả lập. 0: máy thật. Script biên dịch tự đặt cho đúng.
+// 1: máy ảo chạy trên máy tính. 0: máy thật. Makefile tự đặt cho đúng.
 #ifndef MO_PHONG
-#define MO_PHONG 1
+#define MO_PHONG 0
 #endif
 
-const char *const FIRMWARE = "2.0";
+const char *const FIRMWARE = "3.0";
 
 #include <stdarg.h>
 #include <WiFi.h>
@@ -32,8 +36,8 @@ const char *const FIRMWARE = "2.0";
 #include <WebServer.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
-#include <LiquidCrystal_I2C.h>
 #include <Preferences.h>
+#include <esp_task_wdt.h>
 #if !MO_PHONG
 #include <esp_mac.h>
 #endif
@@ -45,15 +49,12 @@ const char *const FIRMWARE = "2.0";
 
 // Mảng 3 phần tử luôn theo thứ tự: C (xanh lơ), M (hồng), Y (vàng)
 const int PUMP_PIN[3] = {25, 27, 32};
-const int TRIG_PIN[3] = {16, 17, 18};
-const int ECHO_PIN[3] = {34, 35, 36};
 const int STIR_PIN = 33;
-const int HX711_DATA = 19;
-const int HX711_CLOCK = 23;
-const int BUTTON_SELECT = 13;
-const int BUTTON_START = 14;
-const int BUTTON_STOP = 4;
-const int CLOG_SWITCH = 39;  // chỉ có trong mô phỏng: gạt để giả lập nghẹt ống
+const int DRIVER_SLEEP = 26;  // EEP của hai DRV8833: mức thấp thì driver ngủ, động cơ chắc chắn tắt
+const int DRIVER_FAULT = 13;  // ULT của hai DRV8833: mức thấp là quá dòng hoặc quá nóng
+const int NANO_RX = 16;       // nhận số đo từ chân D1 của Nano, qua cầu chia áp
+const int NANO_BAUD = 38400;
+const int BOOT_BUTTON = 0;    // nút có sẵn trên board: giữ 3 giây để mở lại trang cài đặt
 
 // Bơm nhanh, gần đủ thì bơm chậm, rồi ngắt sớm một chút vì màu còn chảy thêm
 const int FAST_SPEED = 255;  // PWM từ 0 đến 255
@@ -70,6 +71,11 @@ const float MAX_BATCH_GRAM = 300;    // khay chứa vừa
 const uint32_t NO_FLOW_MS = 3000;   // bơm 3 giây mà cân không tăng -> báo lỗi
 const uint32_t SETTLE_MS = 2000;    // chờ cân đứng yên
 const uint32_t STIR_MS = 15000;
+// Nano gửi 10 dòng/giây. Im lặng lâu hơn mức này là đứt dây, Nano treo hoặc cân hỏng: không được bơm tiếp.
+// Máy ảo chạy nhanh gấp 5 khi test nên phải nới ra, nếu không thì máy tính bận một chút là báo nhầm.
+const uint32_t SCALE_LOST_MS = MO_PHONG ? 1500 : 500;
+const uint32_t DRIVER_FAULT_MS = 300;  // lúc động cơ khởi động có thể báo quá dòng thoáng qua, kéo dài mới là lỗi
+const uint32_t HANG_MS = 3000;         // controlTask đứng im lâu hơn mức này thì khởi động lại ESP32
 
 const float RESERVE_GRAM = 50;         // luôn chừa lại để ống không hút phải không khí
 const float TRAY_MIN_GRAM = 100;       // cân nhẹ hơn mức này là không có khay
@@ -78,8 +84,8 @@ const float TRAY_DIRTY_GRAM = 3;       // nặng hơn khay rỗng quá mức nà
 // Hệ số ban đầu, dùng khi máy chưa được hiệu chuẩn
 const Calibration DEFAULT_CALIBRATION = {
   MO_PHONG,            // cân mô phỏng đúng sẵn, cân thật thì phải hiệu chuẩn
-  0, 0.42,             // load cell 5 kg của Wokwi
-  300,                 // khay của mô phỏng
+  0, 1000,             // load cell 2 kg với HX711 cho cỡ 1000 đơn vị mỗi gam
+  300,                 // khay của máy ảo
   {7.8, 7.8, 7.8},     // ô 68 x 68 mm, cao 17 cm: đầy là khoảng 780 gam
   {1.2, 1.2, 1.2},     // 3,9 gam/giây x 0,3 giây
 };
@@ -87,51 +93,31 @@ const Calibration DEFAULT_CALIBRATION = {
 // Tiết kiệm điện: lúc rảnh thì đo và gửi thưa hơn
 const uint32_t SEND_BUSY_MS = 500;
 const uint32_t SEND_IDLE_MS = 5000;
-const uint32_t SENSOR_BUSY_MS = 50;
-const uint32_t SENSOR_IDLE_MS = 200;
-const uint32_t LCD_OFF_MS = 60000;
+const uint32_t SENSOR_BUSY_MS = 10;
+const uint32_t SENSOR_IDLE_MS = 100;
 const int CPU_BUSY_MHZ = 240;
 const int CPU_IDLE_MHZ = 80;           // mức thấp nhất mà Wi-Fi vẫn chạy
 
 // ==================== 2. DỮ LIỆU DÙNG CHUNG ====================
 
-const Command PRESETS[] = {
-  {"", "Do", {0, 112.5, 37.5}},
-  {"", "Cam", {0, 45, 105}},
-  {"", "Xanh la", {90, 0, 60}},
-  {"", "Tim", {90, 60, 0}},
-  {"", "Nau", {60, 52.5, 37.5}},
-};
-const int PRESET_COUNT = 5;
-int selectedPreset = 0;
-
 // "volatile" vì nhiều task cùng đọc/ghi các biến này
 Command job = {};                     // mẻ đang pha, hoặc mẻ gần nhất
 volatile bool busy = false;           // đang pha
 volatile bool stopRequested = false;  // web vừa bấm Dừng
-volatile bool mqttOnline = false;
 const char *volatile state = "IDLE";
 const char *volatile errorText = "";
 volatile float pumped[3] = {0, 0, 0};  // số gam đã bơm
 volatile float weight = 0;             // số cân đang đọc được
 volatile float emptyWeight = 0;        // số cân lúc trừ bì
-#if MO_PHONG
-volatile bool simTrayAway = false;     // khay đang được nhấc ra
-volatile bool simTrayPoured = false;   // vừa đổ màu trong khay đi
-volatile float simWeight = 0;          // quả cân mẫu đang đặt trên bàn cân, gam
-volatile float simFlow = 1;            // bơm chảy mạnh gấp mấy lần bình thường
-#endif
 Calibration calib = DEFAULT_CALIBRATION;
 volatile bool configChanged = true;    // hệ số vừa đổi, cần báo cho server
 const int SENSOR_BROKEN = -1;
 volatile int level[3] = {0, 0, 0};     // mức màu còn lại, %, hoặc SENSOR_BROKEN
-int pumpSpeed[3] = {0, 0, 0};
 
 QueueHandle_t commandQueue;  // chuyển lệnh sang controlTask
 SemaphoreHandle_t jobLock;   // giữ khi xem và đặt "busy"
 WiFiClientSecure wifiClient;  // mã hóa TLS, và chỉ nối tới server có chứng chỉ do CA của ta ký
 PubSubClient mqtt(wifiClient);
-LiquidCrystal_I2C lcd(0x27, 20, 4);
 Preferences flash;       // các mẻ chưa gửi được
 Preferences setupFlash;  // cài đặt và hệ số hiệu chuẩn của máy
 
@@ -171,7 +157,7 @@ bool parseSetup(const char *json, Setup &out) {
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;
   out = {};
-  strlcpy(out.wifiName, doc["wifi"] | (MO_PHONG ? "Wokwi-GUEST" : ""), sizeof(out.wifiName));
+  strlcpy(out.wifiName, doc["wifi"] | "", sizeof(out.wifiName));
   strlcpy(out.wifiPass, doc["wifiPass"] | "", sizeof(out.wifiPass));
   strlcpy(out.host, doc["host"] | "", sizeof(out.host));
   strlcpy(out.id, doc["id"] | "", sizeof(out.id));
@@ -195,13 +181,14 @@ void loadSetup() {
   parseSetup(json.c_str(), config);
 }
 
+// Khóa có số 2 vì bản firmware trước dùng thang cân khác, hệ số cũ không còn đúng.
 void loadCalibration() {
   Calibration saved;
-  if (setupFlash.getBytes("calib", &saved, sizeof(saved)) == sizeof(saved)) calib = saved;
+  if (setupFlash.getBytes("calib2", &saved, sizeof(saved)) == sizeof(saved)) calib = saved;
 }
 
 void saveCalibration() {
-  setupFlash.putBytes("calib", &calib, sizeof(calib));
+  setupFlash.putBytes("calib2", &calib, sizeof(calib));
   configChanged = true;
 }
 
@@ -298,74 +285,39 @@ void saveJobEnd() {
   xSemaphoreGive(resultLock);
 }
 
-// ==================== 4. CẢM BIẾN ====================
+// ==================== 4. SỐ ĐO TỪ NANO ====================
 
-portMUX_TYPE hx711Lock = portMUX_INITIALIZER_UNLOCKED;
+const char *const NO_SCALE = "Mat so can";
 
-// HX711 gửi số đo 24 bit qua 2 dây: mỗi xung clock lấy ra 1 bit.
-int32_t readHx711() {
-  int32_t value = 0;
-  portENTER_CRITICAL(&hx711Lock);  // không để bị ngắt giữa chừng
-  for (int i = 0; i < 24; i++) {
-    digitalWrite(HX711_CLOCK, HIGH);
-    delayMicroseconds(1);
-    value = value * 2 + digitalRead(HX711_DATA);
-    digitalWrite(HX711_CLOCK, LOW);
-    delayMicroseconds(1);
-  }
-  // Xung thứ 25: báo HX711 chuẩn bị lần đo kế tiếp
-  digitalWrite(HX711_CLOCK, HIGH);
-  delayMicroseconds(1);
-  digitalWrite(HX711_CLOCK, LOW);
-  portEXIT_CRITICAL(&hx711Lock);
+volatile float scaleRaw = 0;         // số HX711 mới nhất, chưa đổi ra gam; dùng khi hiệu chuẩn
+volatile bool scaleSeen = false;     // đã nhận được dòng nào từ Nano chưa
+volatile uint32_t lastFrameAt = 0;
 
-  if (value >= 0x800000) value -= 0x1000000;  // số âm dạng 24 bit
-  return value;
+// Không còn tin số cân. Khi đó "weight" chỉ là số cũ, không dùng để bơm được.
+bool scaleLost() {
+  uint32_t last = lastFrameAt;  // chép ra trước: sensorTask có thể đổi nó ngay lúc đang trừ
+  return !scaleSeen || millis() - last > SCALE_LOST_MS;
 }
 
-#if MO_PHONG
-// CHỈ CÓ TRONG MÔ PHỎNG: khối lượng khay cộng số gam màu đã chảy ra, tính từ tốc độ bơm.
-// Dòng chảy tăng/giảm từ từ, nên tắt bơm rồi màu vẫn chảy thêm một chút như thật.
-float simulatedTray(float seconds) {
-  static float total = 0;
-  static float flow[3] = {0, 0, 0};  // gam/giây
-  bool clogged = digitalRead(CLOG_SWITCH);
-  for (int i = 0; i < 3; i++) {
-    float targetFlow = pumpSpeed[i] / 255.0 * 10 * simFlow;  // nhanh nhất 10 gam/giây
-    if (clogged) targetFlow = 0;
-    flow[i] += (targetFlow - flow[i]) * min(1.0f, seconds / 0.3f);
-    if (!simTrayAway) total += flow[i] * seconds;
-  }
-  if (simTrayPoured) total = 0;
-  simTrayPoured = false;
-  return simWeight + (simTrayAway ? 0 : DEFAULT_CALIBRATION.trayGram + total);
-}
-#endif
-
-volatile float scaleRaw = 0;  // số HX711 mới nhất, chưa đổi ra gam; dùng khi hiệu chuẩn
-
-// Số gam trên cân.
-float readScale(float seconds) {
-  static float loadCell = 0;
-  bool newData = digitalRead(HX711_DATA) == LOW;
-  if (newData) loadCell = readHx711();
-#if MO_PHONG
-  // Cân của Wokwi không tự tăng khi bơm chạy, nên cộng thêm phần giả lập
-  scaleRaw = loadCell + simulatedTray(seconds) * DEFAULT_CALIBRATION.scalePerGram;
-#else
-  scaleRaw = loadCell;
-#endif
-  return (scaleRaw - calib.scaleZero) / calib.scalePerGram;
+// Đọc một dòng của Nano, ví dụ "301250 1 870*0B". Dây chạy gần động cơ nên có thể nhiễu:
+// sai mã kiểm tra, thiếu số hay số vô lý thì bỏ cả dòng.
+bool parseFrame(const char *line, long &raw, int &color, long &echo) {
+  const char *star = strchr(line, '*');
+  if (!star) return false;
+  uint8_t check = 0;
+  for (const char *c = line; c < star; c++) check ^= *c;
+  unsigned given;
+  char extra;
+  if (sscanf(star + 1, "%2x%c", &given, &extra) != 1 || given != check) return false;
+  if (sscanf(line, "%ld %d %ld%c", &raw, &color, &echo, &extra) != 4 || extra != '*') return false;
+  if (raw <= -0x800000 || raw >= 0x7FFFFF) return false;  // kịch trần: đứt dây load cell
+  return color >= 0 && color < 3 && echo >= 0;
 }
 
 // Mức màu còn lại (%). Cảm biến ở trên nhìn xuống: 3 cm là đầy, 20 cm là cạn.
-// Đứt dây thì không có sóng dội về và pulseIn trả 0. Nếu cứ thế mà tính thì ra 0 cm, tức là "đầy".
-int readLevel(int color) {
+// Đứt dây thì không có sóng dội về và Nano gửi 0. Nếu cứ thế mà tính thì ra 0 cm, tức là "đầy".
+int readLevel(int color, long echo) {
   static int failures[3] = {0, 0, 0};
-  digitalWrite(TRIG_PIN[color], HIGH);
-  delayMicroseconds(10);
-  digitalWrite(TRIG_PIN[color], LOW);
-  uint32_t echo = pulseIn(ECHO_PIN[color], HIGH, 30000);
   if (echo == 0) {
     failures[color]++;
     // Lỡ một hai lần là chuyện thường, giữ số cũ. Ba lần liền mới coi là hỏng
@@ -396,23 +348,40 @@ void checkTray() {
   for (int i = 0; i < 3; i++) pumped[i] = 0;
 }
 
-void sensorTask(void *) {
-  uint32_t lastRead = millis();
-  int count = 0;
-  int color = 0;
-  for (;;) {
-    uint32_t now = millis();
-    weight = readScale((now - lastRead) / 1000.0);
-    lastRead = now;
-    checkTray();
+// Mất số cân lúc rảnh cũng phải hiện lên web, không đợi đến lúc pha. Có số lại thì tự hết.
+void showScaleLost() {
+  if (busy) return;  // đang pha thì controlTask báo
+  if (scaleLost()) {
+    if (errorText[0] == '\0') errorText = NO_SCALE;
+  } else if (errorText == NO_SCALE && strcmp(state, "ERROR") != 0) {
+    errorText = "";
+  }
+}
 
-    // Cứ 5 lần đọc cân thì đo mức 1 ô, lần lượt để sóng siêu âm không nhiễu nhau
-    count++;
-    if (count == 5) {
-      count = 0;
-      level[color] = readLevel(color);
-      color = (color + 1) % 3;
+void sensorTask(void *) {
+  char line[40];
+  size_t length = 0;
+  for (;;) {
+    while (Serial1.available()) {
+      char letter = Serial1.read();
+      if (letter != '\n') {
+        // Dòng quá dài là rác. Vẫn đọc tiếp tới hết dòng, mã kiểm tra sẽ loại nó
+        if (length < sizeof(line) - 1) line[length++] = letter;
+        continue;
+      }
+      line[length] = '\0';
+      length = 0;
+      long raw, echo;
+      int color;
+      if (!parseFrame(line, raw, color, echo)) continue;
+      scaleRaw = raw;
+      weight = (raw - calib.scaleZero) / calib.scalePerGram;
+      level[color] = readLevel(color, echo);
+      lastFrameAt = millis();
+      scaleSeen = true;
+      checkTray();
     }
+    showScaleLost();
     vTaskDelay(pdMS_TO_TICKS(busy ? SENSOR_BUSY_MS : SENSOR_IDLE_MS));
   }
 }
@@ -425,24 +394,46 @@ const char *const LOW_ERROR[3] = {"Thieu xanh lo", "Thieu mau hong", "Thieu mau 
 const char *const SENSOR_ERROR[3] = {"Loi cam bien C", "Loi cam bien M", "Loi cam bien Y"};
 const char *PAINT_NAME[3] = {"xanh lơ", "hồng", "vàng"};
 
+volatile uint32_t faultPulses = 0;
+void IRAM_ATTR onDriverFault() { faultPulses = faultPulses + 1; }
+
+// Driver quá dòng thì tự ngắt rồi thử lại sau hơn 1 ms, nên ULT chỉ là các xung ngắn, phải đếm bằng ngắt.
+// Hàm này được gọi 20 ms một lần khi đang pha: lần nào cũng thấy lỗi suốt DRIVER_FAULT_MS thì mới dừng.
+bool driverFailing() {
+  static uint32_t seen = 0, badSince = 0;
+  bool bad = faultPulses != seen || digitalRead(DRIVER_FAULT) == LOW;
+  seen = faultPulses;
+  if (!bad) badSince = 0;
+  else if (badSince == 0) badSince = millis();
+  return badSince != 0 && millis() - badSince > DRIVER_FAULT_MS;
+}
+
 void setPump(int color, int speed) {
-  pumpSpeed[color] = speed;
+  if (speed > 0) digitalWrite(DRIVER_SLEEP, HIGH);
   analogWrite(PUMP_PIN[color], speed);
+}
+
+void setStir(bool on) {
+  if (on) digitalWrite(DRIVER_SLEEP, HIGH);
+  digitalWrite(STIR_PIN, on);
 }
 
 void allMotorsOff() {
   for (int i = 0; i < 3; i++) setPump(i, 0);
-  digitalWrite(STIR_PIN, LOW);
+  setStir(false);
+  digitalWrite(DRIVER_SLEEP, LOW);
 }
 
-bool stopPressed() {
-  return stopRequested || digitalRead(BUTTON_STOP) == LOW;
-}
-
-// Phải dừng mẻ ngay: bấm Dừng, hoặc khay bị nhấc ra (bơm tiếp là đổ ra bàn).
+// Phải dừng mẻ ngay: bấm Dừng, hoặc có chuyện mà bơm tiếp là sai hay đổ ra bàn.
+// Mọi vòng chờ trong lúc pha đều gọi hàm này, nên cũng là chỗ báo "vẫn sống" cho watchdog.
 bool mustStop() {
-  if (trayMissing()) errorText = "Khay bi nhac ra";
-  return trayMissing() || stopPressed();
+  esp_task_wdt_reset();
+  bool failing = driverFailing();
+  if (scaleLost()) errorText = NO_SCALE;  // xét trước khay: mất số cân thì không biết khay còn hay không
+  else if (failing) errorText = "Driver qua tai";
+  else if (trayMissing()) errorText = "Khay bi nhac ra";
+  else return stopRequested;
+  return true;
 }
 
 // Chờ, nhưng phải dừng thì thoát ngay.
@@ -544,14 +535,16 @@ bool runJob() {
   if (job.calibrating) return true;
 
   state = "STIR";  // khuấy sau cùng, vì rung làm cân đọc sai
-  digitalWrite(STIR_PIN, HIGH);
+  setStir(true);
   logLine("GPIO%d BẬT: khuấy %d giây", STIR_PIN, (int)(STIR_MS / 1000));
   return waitMs(STIR_MS);
 }
 
 void controlTask(void *) {
+  esp_task_wdt_add(NULL);  // task này treo thì ESP32 khởi động lại, driver ngủ, bơm tắt
   for (;;) {
-    xQueueReceive(commandQueue, &job, portMAX_DELAY);  // ngủ đến khi có lệnh
+    esp_task_wdt_reset();
+    if (!xQueueReceive(commandQueue, &job, pdMS_TO_TICKS(HANG_MS / 3))) continue;  // chưa có lệnh
 
     setCpuFrequencyMhz(CPU_BUSY_MHZ);
     logLine("Nhận lệnh pha %s: xanh lơ %.1f, hồng %.1f, vàng %.1f g", job.name, job.target[0], job.target[1], job.target[2]);
@@ -583,12 +576,12 @@ const char *startJob(const Command &command) {
     if (!(gram >= 0)) return "Cong thuc sai";
     total += gram;
   }
+  if (scaleLost()) return NO_SCALE;
   if (total < MIN_BATCH_GRAM - 0.5 || total > MAX_BATCH_GRAM + 0.5) return "Co me 30-300 g";
   if (trayMissing()) return "Chua dat khay";
   if (trayDirty()) return "Khay con mau";
 
-  // Xem "busy" và đặt "busy" trong cùng một khóa. Nếu không, nút trên máy (loop) và lệnh từ web
-  // (mqttTask) đến cùng lúc có thể cùng thấy máy rảnh.
+  // Xem "busy" và đặt "busy" trong cùng một khóa, để hai lệnh đến cùng lúc không cùng thấy máy rảnh.
   if (freeSlot() < 0) return "Day bo nho";  // 40 mẻ chưa gửi được: pha nữa thì mất kết quả
   xSemaphoreTake(jobLock, portMAX_DELAY);
   bool accepted = !busy;
@@ -622,20 +615,28 @@ float averageRaw(float &spread) {
 const char *calibrate(const char *id, const char *step, int color, float gram) {
   if (busy) return "Dang pha me khac";
   if (color < 0 || color > 2) return "Cong thuc sai";
-  float spread;
+  if (scaleLost()) return NO_SCALE;
 
-  if (strcmp(step, "zero") == 0) {  // 1. bàn cân để trống
-    calib.scaleZero = averageRaw(spread);
+  bool zero = strcmp(step, "zero") == 0, known = strcmp(step, "weight") == 0, tray = strcmp(step, "tray") == 0;
+  float raw = 0, spread = 0;
+  if (zero || known || tray) {
+    raw = averageRaw(spread);
+    if (scaleLost()) return NO_SCALE;  // mất số giữa chừng: trung bình vừa rồi là của số cũ
+  }
 
-  } else if (strcmp(step, "weight") == 0) {  // 2. đặt vật đã biết nặng bao nhiêu gam
+  if (zero) {  // 1. bàn cân để trống
+    calib.scaleZero = raw;
+
+  } else if (known) {  // 2. đặt vật đã biết nặng bao nhiêu gam
     if (!(gram >= 100 && gram <= 5000)) return "So gam sai";
-    float change = averageRaw(spread) - calib.scaleZero;
-    if (fabs(change) < 20) return "Can khong doi so";  // đứt dây, hoặc chưa đặt vật lên
+    float change = raw - calib.scaleZero;
+    // Load cell từ 1 đến 20 kg cho từ khoảng 100 đơn vị mỗi gam trở lên. Dưới 20 là đứt dây, hoặc chưa đặt vật
+    if (fabs(change) < gram * 20) return "Can khong doi so";
     if (spread > fabs(change) * 0.02) return "Can dang rung";
     calib.scalePerGram = change / gram;  // âm cũng được: hai dây của cân nối ngược
 
-  } else if (strcmp(step, "tray") == 0) {  // 3. đặt khay rỗng và thanh khuấy
-    float trayGram = (averageRaw(spread) - calib.scaleZero) / calib.scalePerGram;
+  } else if (tray) {  // 3. đặt khay rỗng và thanh khuấy
+    float trayGram = (raw - calib.scaleZero) / calib.scalePerGram;
     if (spread > fabs(calib.scalePerGram) * 3) return "Can dang rung";
     if (trayGram < TRAY_MIN_GRAM + 20) return "Khay qua nhe";
     calib.trayGram = trayGram;
@@ -662,14 +663,14 @@ const char *calibrate(const char *id, const char *step, int color, float gram) {
 }
 
 // ==================== 7. TRANG CÀI ĐẶT LẦN ĐẦU ====================
-// Máy mới chưa biết Wi-Fi nào, nên tự phát một mạng Wi-Fi riêng. Tên mạng và mật khẩu hiện trên LCD.
-// Dùng điện thoại vào mạng đó, mở http://192.168.4.1, nhập Wi-Fi nhà và dán mã cài đặt lấy từ web.
-// Muốn vào lại (đổi Wi-Fi, đổi server): giữ nút Chọn màu trong lúc cắm điện.
+// Máy mới chưa biết Wi-Fi nào, nên tự phát một mạng Wi-Fi riêng. Tên mạng và mật khẩu của mỗi máy cố định,
+// in ra Serial để chép lên nhãn dán trên máy. Dùng điện thoại vào mạng đó, mở http://192.168.4.1,
+// nhập Wi-Fi nhà và dán mã cài đặt lấy từ web.
+// Muốn vào lại (đổi Wi-Fi, đổi server): giữ nút BOOT trên board ESP32 3 giây rồi thả.
 
-bool setupAsked = false;  // giữ nút Chọn màu lúc cắm điện
-bool setupMode = false;
-char setupWifi[16];  // tên mạng máy phát ra
-char setupPass[12];  // mật khẩu ngẫu nhiên, mỗi lần bật một khác
+bool setupAsked = false;  // vừa giữ nút BOOT
+char setupWifi[16];       // tên mạng máy phát ra
+char setupPass[12];
 WebServer setupSite(80);
 
 const char SETUP_PAGE[] = R"(<!doctype html><html lang="vi"><meta charset="utf-8">
@@ -705,21 +706,28 @@ const char *joinSetup(const char *wifi, const char *pass, const char *code) {
   return saveSetup(setupText) ? "" : "Mã cài đặt thiếu thông tin, hãy chép lại cả đoạn.";
 }
 
-// Chạy thay cho phần MQTT đến khi cài đặt xong thì khởi động lại. Pha bằng nút trên máy vẫn dùng được.
+// Chạy thay cho phần MQTT đến khi cài đặt xong thì khởi động lại.
 void runSetupSite() {
   static bool saved = false;
   WiFi.mode(WIFI_AP);  // bật sóng trước: số ngẫu nhiên của ESP32 lấy từ nhiễu của sóng
-  snprintf(setupWifi, sizeof(setupWifi), "COLMIX-%04X", (unsigned)(esp_random() & 0xFFFF));
-  snprintf(setupPass, sizeof(setupPass), "%08u", (unsigned)(esp_random() % 100000000));
+  strlcpy(setupWifi, setupFlash.getString("apName", "").c_str(), sizeof(setupWifi));
+  strlcpy(setupPass, setupFlash.getString("apPass", "").c_str(), sizeof(setupPass));
+  if (setupWifi[0] == '\0' || setupPass[0] == '\0') {  // lần bật đầu tiên
+    snprintf(setupWifi, sizeof(setupWifi), "COLMIX-%04X", (unsigned)(esp_random() & 0xFFFF));
+    snprintf(setupPass, sizeof(setupPass), "%08u", (unsigned)(esp_random() % 100000000));
+    setupFlash.putString("apName", setupWifi);
+    setupFlash.putString("apPass", setupPass);
+  }
   WiFi.softAP(setupWifi, setupPass);
-  setupMode = true;
-  logLine("Trang cài đặt đang mở, xem tên Wi-Fi và mật khẩu trên LCD");
+  logLine("Trang cài đặt đang mở, tên Wi-Fi và mật khẩu ghi trên nhãn của máy");
+  // Chỉ in ra cáp USB, không qua logLine: nhật ký được gửi lên web
+  Serial.printf("Ghi lên nhãn: Wi-Fi %s, mật khẩu %s\n", setupWifi, setupPass);
 
   setupSite.on("/", HTTP_GET, [] { sendSetupPage(""); });
   setupSite.on("/", HTTP_POST, [] {
     const char *error = joinSetup(setupSite.arg("wifi").c_str(), setupSite.arg("pass").c_str(), setupSite.arg("code").c_str());
     if (error[0] != '\0') return sendSetupPage(error);
-    setupSite.send(200, "text/plain; charset=utf-8", "Đã lưu. Máy đang khởi động lại, xem chữ ONLINE trên màn hình của máy.");
+    setupSite.send(200, "text/plain; charset=utf-8", "Đã lưu. Máy đang khởi động lại, chờ khoảng một phút rồi xem máy đã Trực tuyến trên web chưa.");
     saved = true;
   });
   setupSite.begin();
@@ -731,7 +739,7 @@ void runSetupSite() {
   ESP.restart();
 }
 
-// Cách thứ hai, dùng cáp USB hoặc Wokwi: dán nguyên mã cài đặt vào Serial Monitor rồi Enter.
+// Cách thứ hai, dùng cáp USB: dán nguyên mã cài đặt vào Serial Monitor rồi Enter.
 void readSetupFromSerial() {
   static size_t length = 0;
   while (Serial.available()) {
@@ -811,17 +819,6 @@ void handleAck(JsonDocument &doc) {
   xSemaphoreGive(resultLock);
 }
 
-#if MO_PHONG
-// CHỈ CÓ TRONG MÔ PHỎNG: thay tay người. Nó chỉ đổi số trên cân, máy vẫn phải tự đọc cân để biết.
-void moveSimTray(const char *step) {
-  if (strcmp(step, "lift") == 0) simTrayAway = true;
-  if (strcmp(step, "pour") == 0) simTrayPoured = true;
-  if (strcmp(step, "place") == 0) simTrayAway = false;
-  if (strcmp(step, "weight") == 0) simWeight = 500;  // đặt quả cân mẫu 500 g
-  if (strcmp(step, "unweight") == 0) simWeight = 0;
-}
-#endif
-
 void onMessage(char *, byte *payload, unsigned int length) {
   JsonDocument doc;
   deserializeJson(doc, payload, length);
@@ -843,6 +840,7 @@ const char *trayState() {
 }
 
 const char *trayText() {
+  if (!scaleSeen) return "chưa nhận được số từ Nano";
   if (trayMissing()) return "chưa có khay";
   return trayDirty() ? "khay có màu" : "khay trống";
 }
@@ -955,8 +953,7 @@ void mqttTask(void *) {
   for (;;) {
     if (WiFi.status() == WL_CONNECTED && !mqtt.connected()) connectMqtt();
 
-    mqttOnline = mqtt.connected();
-    if (mqttOnline) {
+    if (mqtt.connected()) {
       mqtt.loop();  // nhận tin mới, gọi onMessage()
       sendOldestResult();
       sendLogs();
@@ -979,68 +976,7 @@ void mqttTask(void *) {
   }
 }
 
-// ==================== 9. NÚT BẤM VÀ LCD ====================
-
-// Trả về true đúng một lần cho mỗi lần nhấn.
-bool justPressed(int pin, bool &wasDown) {
-  bool isDown = digitalRead(pin) == LOW;
-  bool pressed = isDown && !wasDown;
-  wasDown = isDown;
-  return pressed;
-}
-
-void printLine(int row, const char *text) {
-  char padded[21];
-  snprintf(padded, sizeof(padded), "%-20s", text);  // thêm dấu cách để xóa chữ cũ
-  lcd.setCursor(0, row);
-  lcd.print(padded);
-}
-
-void updateLcd() {
-  char text[32];
-  const char *name = busy ? job.name : PRESETS[selectedPreset].name;
-  snprintf(text, sizeof(text), "%-10s %s", name, mqttOnline ? "ONLINE" : "OFFLINE");
-  printLine(0, text);
-
-  bool hasError = errorText[0] != '\0';
-  const char *line = hasError ? errorText : state;
-  if (!busy && !hasError && trayDirty()) line = "Khay con mau";
-  if (!busy && trayMissing()) line = "Chua dat khay";
-  if (!busy && !calib.ready) line = "Chua hieu chuan";
-  if (!busy && freeSlot() < 0) line = "Day bo nho, can mang";
-  printLine(1, line);
-
-  snprintf(text, sizeof(text), "C%.0f M%.0f Y%.0f g", pumped[0], pumped[1], pumped[2]);
-  printLine(2, text);
-
-  char percent[3][8];
-  for (int i = 0; i < 3; i++) {
-    if (level[i] == SENSOR_BROKEN) strlcpy(percent[i], "LOI", sizeof(percent[i]));
-    else snprintf(percent[i], sizeof(percent[i]), "%d", level[i]);
-  }
-  snprintf(text, sizeof(text), "Muc %s/%s/%s%%", percent[0], percent[1], percent[2]);
-  printLine(3, text);
-}
-
-// Máy đang chờ cài đặt: chỉ cho người dùng cách vào trang cài đặt.
-void showSetupLcd() {
-  char text[32];
-  printLine(0, "CAI DAT: VAO WI-FI");
-  printLine(1, setupWifi);
-  snprintf(text, sizeof(text), "Mat khau %s", setupPass);
-  printLine(2, text);
-  printLine(3, "http://192.168.4.1");
-}
-
-void setBacklight(bool on) {
-  static bool isOn = true;
-  if (on == isOn) return;
-  isOn = on;
-  if (on) lcd.backlight();
-  else lcd.noBacklight();
-}
-
-// ==================== 10. SETUP VÀ LOOP ====================
+// ==================== 9. SETUP VÀ LOOP ====================
 
 #if !MO_PHONG
 // Board thử có địa chỉ MAC gốc toàn số 0 (xem phan-cung/REPORT.txt), để vậy thì trùng nhau và router từ chối.
@@ -1064,26 +1000,16 @@ void fixMissingMac() {
 void setup() {
   Serial.setRxBufferSize(2048);  // đủ chứa một mã cài đặt dán vào một lần
   Serial.begin(115200);
-  for (int i = 0; i < 3; i++) {
-    pinMode(PUMP_PIN[i], OUTPUT);
-    pinMode(TRIG_PIN[i], OUTPUT);
-    pinMode(ECHO_PIN[i], INPUT);
-  }
+  Serial1.begin(NANO_BAUD, SERIAL_8N1, NANO_RX, -1);  // chỉ nghe, không gửi
+  pinMode(DRIVER_SLEEP, OUTPUT);
+  digitalWrite(DRIVER_SLEEP, LOW);
+  for (int pin : PUMP_PIN) pinMode(pin, OUTPUT);
   pinMode(STIR_PIN, OUTPUT);
-  pinMode(HX711_DATA, INPUT);
-  pinMode(HX711_CLOCK, OUTPUT);
-  pinMode(BUTTON_SELECT, INPUT_PULLUP);
-  pinMode(BUTTON_START, INPUT_PULLUP);
-  pinMode(BUTTON_STOP, INPUT_PULLUP);
-  pinMode(CLOG_SWITCH, INPUT);
+  pinMode(DRIVER_FAULT, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(DRIVER_FAULT), onDriverFault, FALLING);
+  pinMode(BOOT_BUTTON, INPUT_PULLUP);
   allMotorsOff();
-  lcd.init();
-  lcd.backlight();
   setCpuFrequencyMhz(CPU_IDLE_MHZ);
-
-  // Đo mức màu ngay, để tin đầu tiên gửi lên web đã có số đúng
-  // Đo ba lượt vì phải ba lần không có sóng mới kết luận là cảm biến hỏng
-  for (int i = 0; i < 9; i++) level[i % 3] = readLevel(i % 3);
 
   loadSetup();
   loadCalibration();
@@ -1091,11 +1017,17 @@ void setup() {
   resultLock = xSemaphoreCreateMutex();
   logLock = xSemaphoreCreateMutex();
   jobLock = xSemaphoreCreateMutex();
-  setupAsked = digitalRead(BUTTON_SELECT) == LOW;
+  setupAsked = setupFlash.getInt("ask", 0);
+  if (setupAsked) setupFlash.remove("ask");  // chỉ một lần: tắt bật lại máy là về như cũ
 #if !MO_PHONG
   fixMissingMac();
 #endif
   commandQueue = xQueueCreate(1, sizeof(Command));
+
+  esp_task_wdt_config_t watchdog = {};
+  watchdog.timeout_ms = HANG_MS;
+  watchdog.trigger_panic = true;
+  if (esp_task_wdt_reconfigure(&watchdog) != ESP_OK) esp_task_wdt_init(&watchdog);
 
   // Tham số: hàm, tên, bộ nhớ, -, độ ưu tiên, -, lõi CPU
   xTaskCreatePinnedToCore(controlTask, "control", 4096, NULL, 3, NULL, 1);
@@ -1103,37 +1035,25 @@ void setup() {
   xTaskCreatePinnedToCore(mqttTask, "mqtt", 12288, NULL, 1, NULL, 0);
 }
 
+// Giữ nút BOOT 3 giây rồi thả: khởi động lại vào trang cài đặt.
+// Chờ thả tay mới khởi động lại, vì ESP32 bật lên mà BOOT đang bị giữ thì có thể vào chế độ nạp code.
+void checkBootButton() {
+  static uint32_t downSince = 0;
+  if (digitalRead(BOOT_BUTTON) == LOW) {
+    if (downSince == 0) downSince = millis();
+    return;
+  }
+  bool heldLong = downSince != 0 && millis() - downSince >= 3000;
+  downSince = 0;
+  if (!heldLong || busy) return;
+  setupFlash.putInt("ask", 1);
+  logLine("Giữ nút BOOT: khởi động lại vào trang cài đặt");
+  delay(200);
+  ESP.restart();
+}
+
 void loop() {
-  static bool selectWasDown = false;
-  static bool startWasDown = false;
-  static uint32_t lastActive = 0;
-  static bool usingButtons = false;  // đang cài đặt mà có người bấm nút để pha
-  static uint32_t lastLcdUpdate = 0;
-
-  if (justPressed(BUTTON_SELECT, selectWasDown)) {
-    selectedPreset = (selectedPreset + 1) % PRESET_COUNT;
-    lastActive = millis();
-    usingButtons = true;
-  }
-  if (justPressed(BUTTON_START, startWasDown)) {
-    Command command = PRESETS[selectedPreset];
-    snprintf(command.id, sizeof(command.id), "l-%08x%08x", (unsigned)esp_random(), (unsigned)esp_random());
-    const char *error = startJob(command);
-    if (error[0] != '\0') logLine("Nút Bắt đầu bị từ chối: %s", error);
-    lastActive = millis();
-    usingButtons = true;
-  }
-
-  if (busy) lastActive = millis();
-  if (millis() - lastActive > 15000) usingButtons = false;
-  bool showSetup = setupMode && !busy && !usingButtons;
-  setBacklight(showSetup || millis() - lastActive < LCD_OFF_MS);
+  checkBootButton();
   readSetupFromSerial();
-
-  if (millis() - lastLcdUpdate > 300) {
-    lastLcdUpdate = millis();
-    if (showSetup) showSetupLcd();
-    else updateLcd();
-  }
-  delay(50);  // đủ để chống dội nút
+  delay(50);
 }

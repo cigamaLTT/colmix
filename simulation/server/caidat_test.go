@@ -10,8 +10,7 @@ import (
 	"testing"
 )
 
-// Máy mới tinh: chưa cài đặt vẫn pha được bằng nút, rồi cài đặt qua trang web của máy,
-// nối được và gửi lên cả mẻ đã pha lúc trước. Sau đó vào lại trang cài đặt để chỉ đổi Wi-Fi.
+// Máy mới tinh: cài đặt qua trang web của máy rồi nối được. Sau đó giữ nút BOOT để vào lại, chỉ đổi Wi-Fi.
 func TestCaiDatLanDau(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	code := d.setup
@@ -37,8 +36,8 @@ func TestCaiDatLanDau(t *testing.T) {
 	d.setup, d.flash = "", t.TempDir() // như vừa mới nạp firmware
 	d.powerOn(portal)
 	d.waitLog("Trang cài đặt đang mở")
-	d.do("nut 14")
-	d.waitLog("GPIO27 BẬT")
+	d.waitLog("Ghi lên nhãn")
+	label := d.label()
 
 	for want, form := range map[string][3]string{
 		"Chưa nhập tên Wi-Fi":        {"", "12345678", code},
@@ -54,18 +53,26 @@ func TestCaiDatLanDau(t *testing.T) {
 		t.Fatalf("cài đặt đúng mà không được: %s", text)
 	}
 	d.waitFor("nối vào broker sau khi cài đặt", func() bool { return d.fleet.broker.connected(d.id) })
-	d.waitFor("mẻ pha trước khi cài đặt", func() bool {
-		list, _ := d.fleet.store.deviceBatches(d.id)
-		return len(list) == 1 && list[0].State == "DONE" // đang pha dở thì chờ xong mới khởi động lại
-	})
 
-	// Vào lại bằng cách giữ nút, để trống mã: chỉ đổi Wi-Fi, vẫn là máy cũ
-	d.powerOff()
-	eventually(t, "máy rời đi", func() bool { return !d.fleet.broker.connected(d.id) })
-	d.powerOn(portal, "GIU_NUT=1")
+	// Giữ nút BOOT, để trống mã: chỉ đổi Wi-Fi, vẫn là máy cũ
+	d.do("boot 1") // chạm nhầm thì không sao
+	d.do("boot 4")
 	d.waitFor("trang cài đặt mở lại", func() bool { return strings.Count(d.log(), "Trang cài đặt đang mở") == 2 })
+	if again := d.label(); again != label {
+		t.Errorf("tên Wi-Fi hoặc mật khẩu đổi từ %q sang %q, nhãn dán trên máy thành sai", label, again)
+	}
 	if text := post("Wi-Fi mới", "", ""); !strings.Contains(text, "Đã lưu") {
 		t.Fatalf("chỉ đổi Wi-Fi mà không được: %s", text)
 	}
 	d.waitFor("nối lại", func() bool { return d.fleet.broker.connected(d.id) })
+	if strings.Count(d.log(), "Giữ nút BOOT") != 1 {
+		t.Error("chạm nhanh nút BOOT cũng làm máy khởi động lại")
+	}
+}
+
+// label trả dòng cuối cùng cho biết phải ghi gì lên nhãn dán.
+func (d *virtualDevice) label() string {
+	_, last, _ := strings.Cut(d.log()[strings.LastIndex(d.log(), "Ghi lên nhãn"):], ": ")
+	last, _, _ = strings.Cut(last, "\n")
+	return last
 }

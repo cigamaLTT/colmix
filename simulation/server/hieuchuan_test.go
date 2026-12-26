@@ -36,20 +36,20 @@ func TestHieuChuanCan(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.waitLog("khay trống")
 	d.do("khay 1")
-	d.do("lech -9000") // số âm, để thử cả cách đọc số âm của HX711
+	d.do("lech -900000") // số âm, HX711 thật cũng có thể ra số âm
 	time.Sleep(500 * time.Millisecond)
 
 	d.calibrate("weight", 0, 500) // chưa đặt quả cân: không được nhận số đo này
 	d.waitLog("Hiệu chuẩn weight")
 	// Gốc cũ vẫn là 0 nên máy tưởng có vật nặng. Bước đầu phải là lấy gốc
 	d.calibrate("zero", 0, 0)
-	d.waitLog("Hiệu chuẩn zero: gốc -9000")
+	d.waitLog("Hiệu chuẩn zero: gốc -900000")
 	d.calibrate("weight", 0, 500)
 	d.waitLog("Từ chối lệnh: Can khong doi so")
 	d.do("can 500")
 	time.Sleep(500 * time.Millisecond)
 	d.calibrate("weight", 0, 500)
-	d.waitFor("hệ số mỗi gam", func() bool { return math.Abs(d.config().ScalePerGram-0.42) < 0.001 })
+	d.waitFor("hệ số mỗi gam", func() bool { return math.Abs(d.config().ScalePerGram-1000) < 1 })
 	d.do("can 0")
 	time.Sleep(500 * time.Millisecond)
 	d.calibrate("tray", 0, 0) // chưa đặt khay
@@ -57,7 +57,7 @@ func TestHieuChuanCan(t *testing.T) {
 
 	d.powerOff() // hệ số nằm trong flash, mất điện vẫn còn
 	d.powerOn()
-	d.do("lech -9000")
+	d.do("lech -900000")
 	time.Sleep(500 * time.Millisecond)
 	d.calibrate("tray", 0, 0)
 	d.waitFor("khối lượng khay", func() bool { return math.Abs(d.config().TrayGram-300) < 0.5 })
@@ -68,7 +68,7 @@ func TestHieuChuanCan(t *testing.T) {
 	}
 }
 
-// Bơm chảy mạnh khác thường: chỉ một lần bơm thử là số tắt sớm đã đúng.
+// Bơm chảy mạnh khác thường: chỉ một lần bơm thử là số tắt sớm đã đúng, trong khoảng một nhịp cân (0,6 g).
 func TestHieuChuanBom(t *testing.T) {
 	d := newVirtualDevice(t, testFleet(t), "A")
 	d.do("bom 1.6")
@@ -83,7 +83,7 @@ func TestHieuChuanBom(t *testing.T) {
 	d.do("khay 0")
 	time.Sleep(300 * time.Millisecond)
 	d.mix("w-1", 0, 0, 100, 60)
-	if got := d.batch("w-1"); !near(got.Gram[2], 60, 0.4) {
+	if got := d.batch("w-1"); !near(got.Gram[2], 60, 1) {
 		t.Errorf("mẻ sau khi chỉnh bơm: %.2f g", got.Gram[2])
 	}
 	d.calibrate("bottle", 1, 500)
