@@ -68,8 +68,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 
 <section id="so-do"><h2>Sơ đồ nguyên lý</h2><p>Hai đầu dây có cùng nhãn xanh là nối với nhau. Trên điện thoại, vuốt ngang để xem hết hình.</p>
 <figure><h3>1. Nguồn</h3><div class="sheet scroll"><!--nguon--></div><figcaption>Động cơ và mạch điều khiển dùng hai module hạ áp riêng. Mọi GND nối chung tại một điểm ở cực âm của adapter, dây về của động cơ đi riêng.</figcaption></figure>
-<figure><h3>2. Arduino Nano</h3><div class="sheet scroll"><!--nano--></div><figcaption>D0, D1 dùng chung với cổng USB: rút hai dây UART khi nạp code. Còn trống A2 đến A7.</figcaption></figure>
-<figure><h3>3. Lái động cơ</h3><div class="sheet scroll"><!--lai--></div><figcaption>Tên chân theo loại module phổ biến: IN1 và IN3 là chân PWM, EEP là nSLEEP, ULT là nFAULT. Nano chưa chạy thì DRV8833 tự kéo các ngõ vào xuống thấp, động cơ tắt.</figcaption></figure>
+<figure><h3>2. Arduino Nano</h3><div class="sheet scroll"><!--nano--></div><figcaption>D0, D1 dùng chung với cổng USB: rút hai dây UART khi nạp code. Còn trống D13 và A3 đến A7.</figcaption></figure>
+<figure><h3>3. Lái động cơ</h3><div class="sheet scroll"><!--lai--></div><figcaption>Các chân PWM cứng còn lại không đủ cho ba bơm, nên Nano tạo PWM khoảng 1 kHz bằng timer. Mỗi lúc chỉ một bơm chạy nên một timer là đủ. Tên chân theo loại module phổ biến: IN1 và IN3 là chân PWM, EEP là nSLEEP, ULT là nFAULT. Nano chưa chạy thì DRV8833 tự kéo các ngõ vào xuống thấp, động cơ tắt.</figcaption></figure>
 <figure><h3>4. Mức màu</h3><div class="sheet scroll"><!--muc--></div><figcaption>Echo 5 V vào thẳng Nano, không cần chia áp. Đo lần lượt từng cảm biến để sóng không lẫn nhau.</figcaption></figure>
 <figure><h3>5. Cân</h3><div class="sheet scroll"><!--can--></div><figcaption>A+ và A− ngược nhau cũng được, bước hiệu chuẩn chấp nhận hệ số âm.</figcaption></figure>
 <figure><h3>6. ESP32</h3><div class="sheet scroll"><!--esp--></div><figcaption>Chỉ dùng nguồn và hai dây UART. Muốn đổi Wi-Fi thì giữ nút BOOT có sẵn trên board khi máy đang chạy, không cần thêm nút.</figcaption></figure>
@@ -77,8 +77,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 
 </section>
 
-<section id="chan" class="zone"><div class="two"><div><h2>Bảng chân</h2><div class="two" style="gap:0 32px"><table><thead><tr><th>Nano<th>Tín hiệu</thead><tbody><!--chan-nano--></tbody></table>
-<table style="align-self:start"><thead><tr><th>ESP32<th>Tín hiệu</thead><tbody><!--chan-esp--></tbody></table></div></div>
+<section id="chan" class="zone"><div class="two"><div><h2>Bảng chân</h2><table><thead><tr><th>Nano<th>Nối tới<th>Nhãn trên sơ đồ</thead><tbody><!--chan-nano--></tbody></table><p style="margin-top:14px">IN2 và IN4 của cả hai driver nối GND.</p></div>
 <div><h2>Tính nguồn</h2><table class="stack"><thead><tr><th>Tải<th>Lấy để tính<th>Từ 12 V</thead><tbody>
 <tr><td>Một động cơ bị kẹt<td>9 V × 2 A, buck 90%<td>20,0 W
 <tr><td>ESP32 lúc phát Wi-Fi<td>5 V × 0,5 A, buck 85%<td>2,9 W
