@@ -2,8 +2,6 @@
 
 Dành cho người đặt server và lắp máy. Cần một máy Linux luôn bật có Docker, cùng mạng với các máy pha màu. Không cần Internet sau khi đã tạo image.
 
-Phần server dưới đây đã chạy thử trên một máy tính với máy ảo. Phần lắp ESP32 thật **chưa thử trên board**.
-
 ## 1. Đặt server
 
 Ở thư mục gốc của dự án, tạo file `.env`, thay `192.168.1.10` bằng địa chỉ của máy đặt server. Nên đặt địa chỉ này cố định trên router, vì các máy pha màu ghi nhớ nó.
@@ -11,13 +9,12 @@ Phần server dưới đây đã chạy thử trên một máy tính với máy 
 ```
 MQTT_HOST=192.168.1.10
 MQTT_NGHE=0.0.0.0:8883
-MAY_AO=0
 TRUST_PROXY=1
 RESTART=unless-stopped
 ```
 
 ```bash
-docker compose up -d --build server            # chỉ server, không có máy ảo
+docker compose up -d --build server
 docker compose logs server | grep 'admin /'    # mật khẩu lần đầu, đăng nhập xong phải đổi
 ```
 
@@ -125,9 +122,8 @@ Lần chạy đầu, server chép công thức và lịch sử sang `colmix.db`,
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `MQTT_HOST` | `server` | Địa chỉ ghi trong mã cài đặt và trong chứng chỉ. Máy thật thì phải là địa chỉ trong mạng nội bộ hoặc tên miền |
+| `MQTT_HOST` | `localhost` | Địa chỉ ghi trong mã cài đặt và trong chứng chỉ. Phải đổi thành địa chỉ trong mạng nội bộ hoặc tên miền |
 | `MQTT_NGHE` | `127.0.0.1:8883` | Nơi mở cổng cho máy pha màu. `0.0.0.0:8883` để máy khác trong mạng nối vào |
 | `WEB_NGHE` | `127.0.0.1:8080` | Nơi mở cổng web |
-| `MAY_AO` | `3` | Số máy ảo thêm sẵn, chỉ để mô phỏng |
 | `TRUST_PROXY` | tắt | `1` khi có Caddy phía trước |
 | `RESTART` | `on-failure` | `unless-stopped` để tự chạy lại cả khi máy tính khởi động lại |

@@ -2,7 +2,7 @@
 
 Máy tự pha màu từ 3 lọ C, M, Y: xanh lơ, hồng, vàng. Chọn màu trên web, máy bơm từng màu theo số gam cân được, khuấy, rồi lưu lịch sử. Một server quản lý nhiều máy.
 
-![Dashboard](docs/dashboard.png)
+![Bảng điều khiển khi máy vừa pha xong 100 g màu chàm](../slides/ky-thuat/anh/web.jpg)
 
 ## Kiến trúc
 
@@ -41,48 +41,22 @@ Ba nguyên tắc:
 docker compose up              # sửa code rồi thì thêm --build
 ```
 
-| Container | Chạy gì |
-|---|---|
-| `server` | Server Go, trong đó có broker MQTT, database và giao diện web |
-| `may-1`, `may-2`, `may-3` | Máy ảo: đúng file `esp32/sketch.ino`, biên dịch để chạy trên Linux. Nano, cân, bơm là giả lập |
-
 Mở http://localhost:8080. Mật khẩu của `admin` hiện trên terminal ở lần chạy đầu. Dữ liệu nằm trong volume của Docker, `docker compose down -v` là làm lại từ đầu.
 
-**Tạo sự cố** từ terminal khác, danh sách lệnh ở `may-ao/main.cpp`:
-
-```bash
-docker compose exec may-1 may-ao nghet 1     # máy 1 bị nghẹt ống, nghet 0 là hết
-docker compose exec may-2 may-ao vang 19     # máy 2 gần hết vàng
-docker compose exec may-3 may-ao wifi 0      # máy 3 mất mạng
-docker compose exec may-1 may-ao nano 0      # máy 1 tuột dây từ Nano sang ESP32
-docker compose logs -f may-1                 # nhật ký của máy 1
-```
-
-**Thử thêm một máy mới như ngoài đời:** chạy `docker compose up may-4` ở terminal khác, trên web bấm **Thêm máy** và chép mã, rồi mở http://localhost:8104 (thay cho trang `192.168.4.1` của máy thật) và dán vào.
-
-## Kịch bản demo
-
-1. Mở máy 1, chọn **Cam**, cỡ **30** g, bấm **Pha 30 g Cam**: kiểm tra mức → trừ bì → bơm hồng 9 g → bơm vàng 21 g → khuấy → xong. Cùng lúc pha ở máy 2.
-2. Dưới hình máy, bấm **Nhấc khay**, **Đổ màu đi**, **Đặt khay lại** (thay cho tay người). Pha mẻ nữa rồi bấm **Dừng**: mọi động cơ tắt.
-3. Cho máy 1 nghẹt ống (`docker compose exec may-1 may-ao nghet 1`) rồi pha: sau khoảng 8 giây báo lỗi, tắt bơm, và có cảnh báo trên menu. Xong thì `nghet 0`.
-4. Máy 2: đang pha thì `wifi 0`. Máy pha nốt mẻ dù web báo ngoại tuyến. Cho `wifi 1`: mẻ đó tự lên lịch sử.
-5. Máy 3: đang pha thì `nano 0`. Bơm tắt, web báo mất số cân. Xong thì `nano 1`.
-6. Thêm một người pha, chỉ giao máy 1. Đăng nhập bằng cửa sổ ẩn danh: chỉ thấy máy 1.
+Lúc đầu chưa có máy nào. Đặt địa chỉ server trong `.env` và thêm máy theo [TRIEN-KHAI.md](TRIEN-KHAI.md).
 
 ## Test
 
 ```bash
-cd server && go test -count=1 .     # khoảng 3 phút, có chạy firmware trên máy ảo. Thêm -short để bỏ máy ảo
+cd server && go test -count=1 .     # vài giây
 cd server/web && npm ci && npm test
 make esp32-cai                      # một lần, khoảng 7 GB
-make esp32 && make nano             # biên dịch cho ESP32 và Nano thật, không nạp
+make esp32 && make nano             # biên dịch cho ESP32 và Nano, không nạp
 ```
 
-Phần này chạy ngoài Docker, cần Go, `g++`, `make`, `libssl-dev`, Node và `arduino-cli`.
+Phần này chạy ngoài Docker, cần Go, Node, `make` và `arduino-cli`.
 
-`-count=1` là bắt buộc: Go không biết file `.ino` đã đổi nên có thể lấy kết quả cũ.
-
-Các tình huống lỗi có test bằng máy ảo: mất mạng, mạng treo, mất điện giữa mẻ, nghẹt ống, nhấc khay, thiếu màu, đứt dây cảm biến, tuột dây và nhiễu dây từ Nano, driver quá tải, cân lệch, bơm mạnh khác thường, đầy bộ nhớ, lệnh trùng, mất xác nhận, server giả.
+Test tự động kiểm tra server (quyền, đăng nhập, broker, cảnh báo, sao lưu, nâng cấp database) và cách tính màu trên web. **Firmware không có test tự động**, chỉ được kiểm tra là biên dịch được. Sửa quy trình pha hay phần dừng khẩn cấp thì phải thử lại trên máy: pha một mẻ, bấm Dừng, nhấc khay, rút dây Nano giữa mẻ.
 
 ## Sửa giao diện
 
@@ -98,7 +72,7 @@ Tiền tố `colmix/<mã máy>/`. Mỗi máy chỉ gửi được vào topic c�
 
 | Topic | Hướng | QoS | Nội dung |
 |---|---|---|---|
-| `cmd` | server → ESP32 | 1 | `mix` (tỉ lệ %, tổng gam), `stop`, `ack` (đã lưu mẻ), `calibrate` (một bước hiệu chuẩn), `tray` (chỉ trong mô phỏng, thay tay người) |
+| `cmd` | server → ESP32 | 1 | `mix` (tỉ lệ %, tổng gam), `stop`, `ack` (đã lưu mẻ), `calibrate` (một bước hiệu chuẩn), `motor` (quay thử một động cơ) |
 | `reply` | ESP32 → server | 0 | Nhận hay từ chối lệnh, kèm lý do |
 | `telemetry` | ESP32 → server | 0 | Trạng thái, số gam, mức màu. Mỗi 0,5 giây khi pha, 5 giây khi rảnh, và ngay khi đổi trạng thái |
 | `result` | ESP32 → server | 0, gửi lại mỗi 3 giây đến khi có `ack` | Kết quả một mẻ |
@@ -119,7 +93,7 @@ CPU 80 MHz thay vì 240, Wi-Fi modem sleep, gửi thưa hơn, cho mạch lái đ
 
 ## Nối dây
 
-Sơ đồ đầy đủ, nguồn và các điểm phải đo trước khi cắm: [phan-cung/mach/](../phan-cung/mach/). Mạch chưa lắp.
+Sơ đồ đầy đủ, nguồn và các điểm phải đo trước khi cắm: [phan-cung/mach/](../phan-cung/mach/).
 
 | Nano | Nối tới | | ESP32 | Nối tới |
 |---|---|---|---|---|
@@ -129,10 +103,8 @@ Sơ đồ đầy đủ, nguồn và các điểm phải đo trước khi cắm: 
 | D8 / D9 | Siêu âm Y, Echo / Trig | | IO26 | EEP của hai DRV8833, cho driver thức hay ngủ |
 | D10 | ESP32 IO16 | | IO13 | ULT của hai DRV8833, báo quá tải |
 
-## Khác với máy thật
+## Cần nhớ
 
-- Bản máy ảo biên dịch với `MO_PHONG=1`. Nano giả trong `may-ao/main.cpp` gửi số đúng định dạng của `nano/nano.ino`, tính từ lượng màu mà bơm giả lập đã chảy ra.
-- Máy thật phải hiệu chuẩn xong ba bước đầu trên web mới cho bơm.
-- Máy thật tắt bơm khi mất số cân quá 0,5 giây. Máy ảo để 1,5 giây, vì khi test nó chạy nhanh gấp 5.
-- Bơm giả lập chảy tới 10 g/giây. Bơm nhu động nhỏ ngoài đời thường chậm hơn nhiều lần, nên phải đo rồi chỉnh lại `SLOW_SPEED` và `NO_FLOW_MS`.
+- Phải hiệu chuẩn xong ba bước đầu trên web thì máy mới cho bơm.
+- Quá 0,5 giây không có số cân thì máy tắt bơm.
 - Máy không có nút dừng. Cần dừng ngay mà không có mạng thì cắt điện adapter.

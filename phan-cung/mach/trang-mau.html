@@ -36,7 +36,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 </style></head><body>
 <header><h1>Mạch COLMIX, bản nháp để góp ý</h1>
 <p>Máy pha màu: bơm lần lượt ba màu C, M, Y vào một khay đặt trên cân, dừng theo số gam, rồi khuấy. Arduino Nano đọc cảm biến và gửi số đo. ESP32 điều khiển động cơ, Wi-Fi và nói chuyện với server. Người dùng chọn màu, theo dõi và cài đặt trên web, máy không có màn hình. Mạch ráp từ module, chỉ thêm hai điện trở rời.</p>
-<p><strong>Mạch này mới có trên giấy, chưa lắp và chưa đo.</strong> Nhóm nhờ anh xem giúp, nhất là tám điểm đánh số bên dưới.</p>
+<p><strong>Mạch đã lắp và pha được màu.</strong> Nhóm nhờ anh xem giúp, nhất là tám điểm đánh số bên dưới.</p>
 <nav class="scroll" aria-label="Mục lục"><a href="#gop-y">Cần góp ý</a><a href="#giao-tiep">Hai board nói chuyện</a><a href="#so-do">Sơ đồ</a><a href="#chan">Chân và nguồn</a><a href="#thu">Đã thử</a></nav></header>
 
 <section class="zone"><div class="scroll"><svg class="o" viewBox="0 0 1120 430" style="min-width:760px" role="img" aria-label="Sơ đồ khối: adapter 12 V chia hai nhánh, 9 V cho động cơ và 5 V cho Nano và ESP32. Nano nối ESP32 bằng UART. Các số là điểm cần góp ý.">
@@ -57,7 +57,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 </ol></section>
 
 <section id="giao-tiep" class="zone"><h2>Hai board nói chuyện thế nào</h2>
-<p>Chỉ cần một chiều: Nano gửi, ESP32 nghe. UART 38400 baud, mỗi tin một dòng chữ có mã kiểm tra ở cuối, tin hỏng thì bỏ. Firmware hai bên đã viết và chạy đúng trên máy ảo, chưa thử trên dây thật.</p>
+<p>Chỉ cần một chiều: Nano gửi, ESP32 nghe. UART 38400 baud, mỗi tin một dòng chữ có mã kiểm tra ở cuối, tin hỏng thì bỏ. Firmware hai bên đã chạy trên dây thật.</p>
 <table class="stack"><thead><tr><th>Nano gửi<th>Khi nào<th>ESP32 dùng làm gì</thead><tbody>
 <tr><td>Số thô của HX711<td>Mỗi lần cân có số mới, khoảng 10 lần/giây<td>Đổi ra gam, bật tắt bơm, hiệu chuẩn
 <tr><td>Thời gian dội về của một cảm biến mức<td>Đo lần lượt từng cái, gửi kèm số cân<td>Tính mức màu, báo hỏng cảm biến
@@ -90,9 +90,9 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 <section id="thu"><h2>Đã thử tới đâu</h2><ul>
 <li><strong>Trên board ESP32 thật:</strong> đọc ghi flash, quét Wi-Fi và Bluetooth, xuất tín hiệu ra một DRV8833 đúng thứ tự và thời gian. Chưa xác nhận bơm quay.</li>
 <li><strong>Trên Arduino Nano thật, ngày 26/12:</strong> đọc được cân và cả ba siêu âm, 10 dòng mỗi giây, không dòng nào hỏng. Cân lệch không quá 0,8 g với vật chuẩn 41 đến 260 g.</li>
-<li><strong>Trên ESP32 và driver thật, cùng ngày:</strong> ba bơm và motor khuấy quay ở 9 V, driver không báo quá tải, ESP32 không reset. Motor khuấy quay chậm. Chưa thử đường số từ Nano sang ESP32.</li>
-<li><strong>Trên máy ảo:</strong> toàn bộ firmware ESP32 theo mạch này, gồm cả tuột dây, nhiễu dây UART và driver quá tải. Nano, cân và bơm là giả lập.</li>
-<li><strong>Đã biên dịch được, chưa nạp:</strong> firmware chính của ESP32.</li></ul>
+<li><strong>Trên ESP32 và driver thật, cùng ngày:</strong> ba bơm và motor khuấy quay ở 9 V, driver không báo quá tải, ESP32 không reset. Motor khuấy quay chậm. ESP32 nhận đủ số cân và ba siêu âm từ Nano, không dòng nào hỏng khi động cơ tắt.</li>
+<li><strong>Cả máy, cùng ngày:</strong> pha 7 mẻ với bốn màu, từ 30 đến 200 g. Mỗi lần bơm lệch không quá 0,6 g.</li>
+<li><strong>Chưa thử:</strong> tuột dây Nano và mất điện giữa mẻ.</li></ul>
 <p style="margin-top:20px">Nguồn số liệu: <a href="https://www.ti.com/lit/ds/symlink/drv8833.pdf">DRV8833</a>, <a href="https://cdn.sparkfun.com/datasheets/Sensors/ForceFlex/hx711_english.pdf">HX711</a>, <a href="https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf">ESP32</a>, <a href="https://www.makerfabs.com/desfile/files/XL4016-Datasheet.pdf">XL4016</a>, <a href="https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf">HC-SR04</a>, <a href="https://www.tinkered.ai/components/load-cell-tal220">load cell TAL220</a>, <a href="https://manuals.plus/asin/B07GWJ78FN">bơm Kamoer NKP</a> (lấy làm ví dụ, không phải bơm đã chọn).</p></section>
 <script>{for(const t of document.querySelectorAll('.stack')){const h=[...t.rows[0].cells].map(c=>c.textContent);for(const r of [...t.rows].slice(1))[...r.cells].forEach((c,i)=>c.dataset.l=h[i])}}</script>
 </body></html>

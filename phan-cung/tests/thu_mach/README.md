@@ -1,6 +1,6 @@
 # Thử mạch lúc vừa ráp
 
-Làm lần lượt, đạt bước này mới sang bước sau. Sơ đồ và bảng chân: [../../mach/](../../mach/). Bài thử này đã chạy đúng trên phần cứng giả lập, **chưa chạy trên board thật**.
+Làm lần lượt, đạt bước này mới sang bước sau. Sơ đồ và bảng chân: [../../mach/](../../mach/).
 
 ## 1. Nano, cân, siêu âm (chưa cần 9 V)
 
