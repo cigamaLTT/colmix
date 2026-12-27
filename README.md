@@ -36,7 +36,7 @@ Mở http://localhost:8080. Lần chạy đầu, mật khẩu của `admin` hi�
 | Thư mục | Nội dung |
 |---|---|
 | [simulation/](simulation/) | Mã nguồn chính: firmware ESP32 (`esp32/`) và Arduino Nano (`nano/`), server Go và giao diện React (`server/`) |
-| [bao-cao/](bao-cao/) | Báo cáo (LaTeX và PDF), giải thích các quyết định thiết kế |
+| [bao-cao/](bao-cao/) | Báo cáo (LaTeX và PDF), giải thích các quyết định thiết kế. `cheatsheet.pdf` là bản tóm tắt cho từng người trước khi thuyết trình |
 | [slides/ky-thuat/](slides/ky-thuat/) | Slide báo cáo kỹ thuật, với ảnh và số đo từ máy thật |
 | [vo-may/](vo-may/) | Vỏ máy bằng bìa carton: bản vẽ FreeCAD, mẫu cắt A4, hướng dẫn ghép, mô hình 3D |
 | [phan-cung/](phan-cung/) | Kiểm tra board ESP32 thật và bơm qua DRV8833; kết quả ở `REPORT.txt`. `mach/` là sơ đồ mạch. Vừa ráp xong thì làm theo [tests/thu_mach/](phan-cung/tests/thu_mach/) |
