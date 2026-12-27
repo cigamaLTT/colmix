@@ -35,7 +35,6 @@ export function HieuChuan({ device, online }: { device: string; online: boolean 
       setBusy(false);
     }
   }
-  const byHand = (step: string) => api('POST', `devices/${device}/tray`, { step }).catch((problem) => setMessage(problem.message));
   const sendGram = (step: string, color = 0) => (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     run(step, color, Number(new FormData(event.currentTarget).get('gram')));
@@ -49,18 +48,6 @@ export function HieuChuan({ device, online }: { device: string; online: boolean 
       {!config.ready && <p className="bad">Máy này chưa hiệu chuẩn xong nên chưa cho bơm. Làm lần lượt từ bước 1 đến bước 3.</p>}
       <p>Cân đang đọc: <b>{status ? `${oneDigit(status.trayGram + config.trayGram)} g` : '–'}</b></p>
       <p role="status">{pumping ? `Đang bơm thử: ${oneDigit(status!.weight)} g.` : message}</p>
-      {config.simulated && (
-        <fieldset>
-          <legend>Máy mô phỏng: làm thay tay người</legend>
-          <div className="actions">
-            <button type="button" onClick={() => byHand('lift')}>Nhấc khay</button>
-            <button type="button" onClick={() => byHand('weight')}>Đặt quả cân 500 g</button>
-            <button type="button" onClick={() => byHand('unweight')}>Lấy quả cân ra</button>
-            <button type="button" onClick={() => byHand('place')}>Đặt khay</button>
-            <button type="button" onClick={() => byHand('pour')}>Đổ màu đi</button>
-          </div>
-        </fieldset>
-      )}
       <ol className="calibrate">
         <li>
           <p>Lấy hết mọi thứ khỏi bàn cân.</p>
@@ -95,7 +82,7 @@ export function HieuChuan({ device, online }: { device: string; online: boolean 
           ))}
         </li>
       </ol>
-      <small>Firmware {config.firmware}{config.simulated && ', bản mô phỏng'}</small>
+      <small>Firmware {config.firmware}</small>
     </>
   );
 }

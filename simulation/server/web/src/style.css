@@ -1117,10 +1117,6 @@ main.login {
   .phone {
     display: block;
   }
-  .phone.link {
-    flex: none;
-    font-size: 14px;
-  }
   /* Chữ bấm được thì vùng chạm rộng hơn chữ */
   .link {
     position: relative;
@@ -1305,10 +1301,6 @@ main.login {
   }
   #machine {
     height: 290px;
-  }
-  /* Hình máy đã nằm ngay bên cạnh */
-  .phone.link {
-    display: none;
   }
   #metrics .card > span {
     font-size: 13px;

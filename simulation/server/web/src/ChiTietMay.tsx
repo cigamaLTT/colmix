@@ -223,10 +223,6 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
           <div id="action">
             <div className="line">
               <p id="why" role="alert">{problem || message || warning}</p>
-              {/* Trên điện thoại, nút nhấc khay của máy mô phỏng nằm khuất ở dưới */}
-              {problem.startsWith('Cân thấy') && machine.config?.simulated && (
-                <button type="button" className="link phone" onClick={() => document.getElementById('machine')!.scrollIntoView({ behavior: 'instant' })}>Tới khay</button>
-              )}
             </div>
             <button type="button" id="go" className={mixing ? 'running' : ''} disabled={problem !== '' || sending} onClick={onGo}>
               {mixing ? 'Dừng' : sending ? 'Đang gửi lệnh' : `${showJob ? 'Pha lại' : 'Pha'} ${gram} g ${color.name ?? 'màu này'}`}
@@ -236,10 +232,7 @@ export function ChiTietMay({ device, user }: { device: Device; user: User }) {
 
         <div id="live">
           <SoLieu status={status} name={status && nameOf(status.label)} />
-          <MayHinh
-            machine={{ ...machine, online }}
-            onTray={(step) => api('POST', `devices/${device.id}/tray`, { step }).catch(showError)}
-          />
+          <MayHinh machine={{ ...machine, online }} />
         </div>
 
         <div id="ketQua">

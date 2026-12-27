@@ -34,7 +34,7 @@ export function MaCaiDat({ setup, onDone }: { setup: string; onDone(): void }) {
         <li>Chọn Wi-Fi của nơi đặt máy, nhập mật khẩu, dán mã rồi lưu. Máy thử nối ngay, sai thì báo. Khoảng một phút sau máy hiện Trực tuyến ở trang này.</li>
       </ol>
       {(host === 'localhost' || host.startsWith('127.')) && (
-        <p>Mã này ghi địa chỉ server là {host}, chỉ dùng được cho máy ảo. Với máy thật, đặt biến MQTT_HOST thành địa chỉ của server trong mạng rồi cấp mã mới.</p>
+        <p>Mã này ghi địa chỉ server là {host}, máy pha màu không tới được địa chỉ này. Đặt biến MQTT_HOST thành địa chỉ của server trong mạng rồi cấp mã mới.</p>
       )}
     </div>
   );
