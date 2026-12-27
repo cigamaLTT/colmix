@@ -23,7 +23,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"time"
 )
 
@@ -42,12 +41,6 @@ func main() {
 		return
 	}
 	if err := firstAdmin(store); err != nil {
-		log.Fatal(err)
-	}
-
-	// Bản mô phỏng: có sẵn vài máy ảo để dùng ngay, xem compose.yaml
-	count, _ := strconv.Atoi(env("MAY_AO", "0"))
-	if err := addVirtualDevices(store, count, "/may-ao"); err != nil {
 		log.Fatal(err)
 	}
 
@@ -79,32 +72,6 @@ func firstAdmin(store *Store) error {
 		return err
 	}
 	fmt.Printf("\n  Tài khoản đầu tiên: admin / %s   (đăng nhập xong phải đổi mật khẩu)\n\n", password)
-	return nil
-}
-
-// addVirtualDevices thêm các máy ảo vào database và để mã cài đặt của máy thứ i vào folder/i/cai-dat.json.
-// Máy nào đã có thư mục thì bỏ qua, nên lần chạy sau không thêm nữa.
-func addVirtualDevices(store *Store, count int, folder string) error {
-	for i := range count {
-		own := filepath.Join(folder, strconv.Itoa(i+1))
-		if _, err := os.Stat(own); err == nil {
-			continue
-		}
-		id, key, err := store.addDevice(fmt.Sprintf("Máy ảo %d", i+1))
-		if err != nil {
-			return err
-		}
-		setup, err := store.setupCode(id, key)
-		if err != nil {
-			return err
-		}
-		if err := os.MkdirAll(own, 0o700); err != nil {
-			return err
-		}
-		if err := os.WriteFile(filepath.Join(own, "cai-dat.json"), []byte(setup), 0o600); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 

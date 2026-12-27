@@ -1,19 +1,9 @@
-# make may-ao      biên dịch ESP32 ảo (sketch.ino chạy trên Linux), cần g++ và libssl-dev
 # make esp32-cai   cài bộ biên dịch cho ESP32 và Nano vào .arduino/ (khoảng 7 GB, chỉ cần một lần)
-# make esp32       biên dịch firmware cho ESP32 thật, không nạp vào board
+# make esp32       biên dịch firmware cho ESP32, không nạp vào board
 # make nano        biên dịch firmware cho Arduino Nano, không nạp vào board
 # make thu-mach    biên dịch bài thử lúc vừa ráp mạch, không nạp vào board
 
-may-ao: may-ao/build/may-ao
-.PHONY: may-ao esp32 nano thu-mach esp32-cai
-
-may-ao/build/may-ao: may-ao/main.cpp $(wildcard may-ao/phan-cung-gia/* esp32/*.ino esp32/*.h) Makefile
-	mkdir -p may-ao/build
-	g++ -std=c++20 -O1 -w -pthread -DESP32 -DARDUINO=10819 -DMO_PHONG=1 \
-	  -DARDUINOJSON_ENABLE_ARDUINO_STRING=0 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=0 \
-	  -DARDUINOJSON_ENABLE_ARDUINO_PRINT=0 -DARDUINOJSON_ENABLE_PROGMEM=0 \
-	  -Imay-ao -Imay-ao/phan-cung-gia -Imay-ao/thu-vien/PubSubClient -Imay-ao/thu-vien/ArduinoJson \
-	  may-ao/main.cpp may-ao/thu-vien/PubSubClient/PubSubClient.cpp -lssl -lcrypto -o $@
+.PHONY: esp32 nano thu-mach esp32-cai
 
 KHO := $(CURDIR)/.arduino
 CLI := arduino-cli --config-file $(KHO)/arduino-cli.yaml

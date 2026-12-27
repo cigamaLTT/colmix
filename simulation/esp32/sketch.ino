@@ -20,14 +20,7 @@
     4. Số đo từ Nano                      5. Điều khiển
     6. Hiệu chuẩn                         7. Trang cài đặt lần đầu
     8. MQTT                               9. setup() và loop()
-
-  Phần chỉ có trong máy ảo nằm trong #if MO_PHONG.
 */
-// 1: máy ảo chạy trên máy tính. 0: máy thật. Makefile tự đặt cho đúng.
-#ifndef MO_PHONG
-#define MO_PHONG 0
-#endif
-
 const char *const FIRMWARE = "3.0";
 
 #include <stdarg.h>
@@ -38,9 +31,7 @@ const char *const FIRMWARE = "3.0";
 #include <ArduinoJson.h>
 #include <Preferences.h>
 #include <esp_task_wdt.h>
-#if !MO_PHONG
 #include <esp_mac.h>
-#endif
 #include "kieu.h"
 
 // ==================== 1. CẤU HÌNH ====================
@@ -74,8 +65,7 @@ const int DEFAULT_STIR_SECONDS = 45;  // chỉnh được trên web cho từng m
 const int MAX_STIR_SECONDS = 1800;
 const float MAX_TEST_SECONDS = 10;  // quay thử một động cơ lâu nhất là chừng này
 // Nano gửi 10 dòng/giây. Im lặng lâu hơn mức này là đứt dây, Nano treo hoặc cân hỏng: không được bơm tiếp.
-// Máy ảo chạy nhanh gấp 5 khi test nên phải nới ra, nếu không thì máy tính bận một chút là báo nhầm.
-const uint32_t SCALE_LOST_MS = MO_PHONG ? 1500 : 500;
+const uint32_t SCALE_LOST_MS = 500;
 const uint32_t DRIVER_START_MS = 1000;  // động cơ vừa quay thì dòng vọt lên cao là bình thường, không xét quá tải
 const uint32_t DRIVER_FAULT_MS = 1000;  // sau đó mà driver báo lỗi liền chừng này thì dừng
 const uint32_t HANG_MS = 3000;         // controlTask đứng im lâu hơn mức này thì khởi động lại ESP32
@@ -86,9 +76,9 @@ const float TRAY_DIRTY_GRAM = 3;       // nặng hơn khay rỗng quá mức nà
 
 // Hệ số ban đầu, dùng khi máy chưa được hiệu chuẩn
 const Calibration DEFAULT_CALIBRATION = {
-  MO_PHONG,            // cân mô phỏng đúng sẵn, cân thật thì phải hiệu chuẩn
+  false,               // chưa hiệu chuẩn thì chưa cho bơm
   0, 1000,             // load cell 2 kg với HX711 cho cỡ 1000 đơn vị mỗi gam
-  300,                 // khay của máy ảo
+  300,                 // khay, đo lại khi hiệu chuẩn
   {7.8, 7.8, 7.8},     // ô 68 x 68 mm, cao 17 cm: đầy là khoảng 780 gam
   {1.2, 1.2, 1.2},     // 3,9 gam/giây x 0,3 giây
 };
@@ -1027,9 +1017,6 @@ void onMessage(char *, byte *payload, unsigned int length) {
   if (doc["action"] == "ack") handleAck(doc);
   if (doc["action"] == "calibrate") handleCalibrate(doc);
   if (doc["action"] == "motor") handleMotorTest(doc);
-#if MO_PHONG
-  if (doc["action"] == "tray") moveSimTray(doc["step"] | "");
-#endif
 }
 
 const char *trayState() {
@@ -1064,7 +1051,6 @@ void sendTelemetry() {
 void sendConfig() {
   JsonDocument doc;
   doc["firmware"] = FIRMWARE;
-  doc["simulated"] = (bool)MO_PHONG;
   doc["ready"] = calib.ready;
   doc["scaleZero"] = calib.scaleZero;
   doc["scalePerGram"] = calib.scalePerGram;
@@ -1177,7 +1163,6 @@ void mqttTask(void *) {
 
 // ==================== 9. SETUP VÀ LOOP ====================
 
-#if !MO_PHONG
 // Board thử có địa chỉ MAC gốc toàn số 0 (xem phan-cung/REPORT.txt), để vậy thì trùng nhau và router từ chối.
 // Khi đó dùng một MAC ngẫu nhiên, lưu trong flash và đặt vào RAM mỗi lần bật. KHÔNG ghi eFuse.
 void fixMissingMac() {
@@ -1194,7 +1179,6 @@ void fixMissingMac() {
   esp_base_mac_addr_set(mac);
   logLine("MAC gốc toàn số 0, dùng tạm %02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
-#endif
 
 void setup() {
   Serial.setRxBufferSize(2048);  // đủ chứa một mã cài đặt dán vào một lần
@@ -1218,9 +1202,7 @@ void setup() {
   jobLock = xSemaphoreCreateMutex();
   setupAsked = setupFlash.getInt("ask", 0);
   if (setupAsked) setupFlash.remove("ask");  // chỉ một lần: tắt bật lại máy là về như cũ
-#if !MO_PHONG
   fixMissingMac();
-#endif
   commandQueue = xQueueCreate(1, sizeof(Command));
 
   esp_task_wdt_config_t watchdog = {};

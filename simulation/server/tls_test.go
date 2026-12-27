@@ -53,34 +53,3 @@ func TestKhongNhanKetNoiKhongMaHoa(t *testing.T) {
 		t.Error("kết nối không mã hóa mà vẫn vào được")
 	}
 }
-
-// Kẻ khác dựng server giả ở đúng địa chỉ, có cả tên máy và khóa: firmware phải nhận ra chứng chỉ lạ
-// và không gửi gì. Rồi đổi lại chứng chỉ đúng thì nối được, để chắc là chỉ khác nhau ở chứng chỉ.
-func TestMayKhongNoiServerGia(t *testing.T) {
-	f := testFleet(t)
-	d := newVirtualDevice(t, f, "A")
-	d.powerOff()
-	eventually(t, "máy rời đi", func() bool { return !f.broker.connected(d.id) })
-	good := d.setup
-
-	other := testStore(t) // server khác thì có CA khác
-	ca, _, err := other.authority()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var setup map[string]any
-	json.Unmarshal([]byte(good), &setup)
-	setup["ca"] = string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: ca.Raw}))
-	text, _ := json.Marshal(setup)
-	d.setup = string(text)
-	d.powerOn("CHO=0") // có biến thêm vào thì powerOn không chờ máy nối được
-	d.waitLog("Chưa nối được server, mã lỗi -2")
-	time.Sleep(time.Second)
-	if f.broker.connected(d.id) {
-		t.Error("chứng chỉ lạ mà máy vẫn nối")
-	}
-
-	d.powerOff()
-	d.setup = good
-	d.powerOn()
-}

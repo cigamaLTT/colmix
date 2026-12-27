@@ -46,7 +46,6 @@ func newAPI(store *Store, hub *Hub, fleet *Fleet) http.Handler {
 	mux.HandleFunc("POST /api/devices/{id}/motor", a.adminOnly(a.testMotor))
 	mux.HandleFunc("POST /api/devices/{id}/mix", a.deviceUser(a.mix))
 	mux.HandleFunc("POST /api/devices/{id}/stop", a.deviceUser(a.stop))
-	mux.HandleFunc("POST /api/devices/{id}/tray", a.deviceUser(a.moveTray))
 
 	// Lịch sử, lọc bằng ?device=&user=&state=&from=&to=
 	mux.HandleFunc("GET /api/batches", a.signedIn(a.listBatches))
@@ -224,16 +223,6 @@ func (a *API) mix(w http.ResponseWriter, r *http.Request, user User) {
 
 func (a *API) stop(w http.ResponseWriter, r *http.Request, _ User) {
 	reply(w, "ok", a.fleet.send(r.PathValue("id"), map[string]string{"action": "stop"}))
-}
-
-// Chỉ có trong mô phỏng: thay tay người nhấc khay (lift), đổ màu (pour), đặt lại (place),
-// đặt quả cân mẫu (weight), lấy ra (unweight).
-func (a *API) moveTray(w http.ResponseWriter, r *http.Request, _ User) {
-	var body struct{ Step string }
-	if !readJSON(w, r, &body) {
-		return
-	}
-	reply(w, "ok", a.fleet.send(r.PathValue("id"), map[string]string{"action": "tray", "step": body.Step}))
 }
 
 // calibrate gửi một bước hiệu chuẩn. Máy tự đo và tự lưu hệ số vào flash, rồi trả lời qua "reply" và "config".

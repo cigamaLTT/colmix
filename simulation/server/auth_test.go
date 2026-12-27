@@ -119,7 +119,7 @@ func (b *browser) listen(path string) (chan Event, error) {
 }
 
 // Các địa chỉ dành cho người được giao máy, và các địa chỉ chỉ dành cho quản trị viên.
-var deviceRoutes = [][2]string{{"POST", "/mix"}, {"POST", "/stop"}, {"POST", "/tray"}}
+var deviceRoutes = [][2]string{{"POST", "/mix"}, {"POST", "/stop"}}
 var adminRoutes = [][2]string{
 	{"POST", "/api/devices"}, {"PATCH", "/api/devices/may-01"}, {"DELETE", "/api/devices/may-01"}, {"POST", "/api/devices/may-01/key"},
 	{"GET", "/api/users"}, {"POST", "/api/users"}, {"PUT", "/api/users/1"}, {"POST", "/api/users/1/password"}, {"GET", "/api/audit"},
