@@ -385,28 +385,6 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Đổi tỉ lệ thì màu đổi thế nào}
-  \centering
-  \begin{tikzpicture}[x=0.72cm, y=0.72cm]
-    \foreach \i in {0,2,...,10} \node[small] at (\i+0.5,1.25) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
-    \daiMY
-    \node[dlabel, anchor=east] at (-0.2,0.5) {hồng}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};
-    \begin{scope}[yshift=-0.95cm]\daiCM
-      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {hồng};\end{scope}
-    \begin{scope}[yshift=-1.9cm]\daiCY
-      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};\end{scope}
-    \begin{scope}[yshift=-3.15cm]\daiCYtb
-      \node[small, anchor=west] at (0,1.25) {Cùng xanh lơ và vàng, nhưng chỉ lấy trung bình RGB:};
-      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};\end{scope}
-  \end{tikzpicture}
-
-  \vspace{0.2cm}
-  \begin{itemize}\setlength{\itemsep}{0.08cm}\small
-    \item \textbf{Trung bình RGB cho màu nhạt, kém rực hơn}, vì RGB tả ánh sáng phát ra, không tả màu vẽ hút ánh sáng.
-    \item \textbf{Đây là ước lượng}. Số gam bơm không phụ thuộc vào phép tính này.
-  \end{itemize}
-\end{frame}
-
 % ==================== 2. GỬI LỆNH ====================
 \renewcommand{\buoc}{2}
 \begin{frame}{Web gửi lệnh pha lên server qua REST API}\neo{b2}
@@ -766,8 +744,8 @@
 
 \begin{frame}{Mỗi màu được bơm lệch không quá 0,6 g}
   \begin{trang}
-    \node[anchor=north, inner sep=0] at (8,-1.35) {\small
-      \renewcommand{\arraystretch}{1.5}\setlength{\tabcolsep}{9pt}
+    \node[anchor=north, inner sep=0] at (8,-1.6) {\small
+      \renewcommand{\arraystretch}{1.95}\setlength{\tabcolsep}{9pt}
       \begin{tabular}{@{}c@{\hspace{8pt}}lcrrrrr@{}}
         \toprule
         \multicolumn{2}{@{}l}{Mẻ} & Kết thúc & \multicolumn{1}{c}{Xanh lơ} & \multicolumn{1}{c}{Hồng} & \multicolumn{1}{c}{Vàng} & \multicolumn{1}{c}{Tổng} & Lệch tổng \\ \midrule
@@ -775,12 +753,9 @@
         \mau{mdo} & Đỏ 100 g & 20:13 & -- & 74,8 / 75 & 24,9 / 25 & 99,7 g & $-$0,3\% \\
         \mau{mcham} & Chàm 100 g & 20:18 & 84,8 / 85 & 14,7 / 15 & -- & 99,5 g & $-$0,5\% \\
         \mau{mxanh} & Xanh lá 100 g & 20:24 & 60,0 / 60 & -- & 39,9 / 40 & 100,0 g & 0,0\% \\
-        \mau{mxanh} & Xanh lá 30 g & 19:53 & 18,3 / 18 & -- & 11,5 / 12 & 29,8 g & $-$0,7\% \\
-        \mau{mxanh} & Xanh lá 30 g & 19:43 & 17,8 / 18 & -- & 11,7 / 12 & 29,5 g & $-$1,6\% \\
-        \mau{mxanh} & Xanh lá 30 g & 19:38 & 17,7 / 18 & -- & 11,6 / 12 & 29,3 g & $-$2,2\% \\
         \bottomrule
       \end{tabular}};
-    \node[chu, anchor=north, text width=14.2cm, align=center, inner sep=0] at (8,-7.55)
+    \node[chu, anchor=north, text width=14.2cm, align=center, inner sep=0] at (8,-6.75)
       {Từ 100 g trở lên, tổng khối lượng lệch không quá \textbf{0,5\%}.};
     \nguon{Số gam đo được / số gam cần. Nguồn: lịch sử mẻ trên server, đo bằng cân của máy, ngày 26/12/2026.}
   \end{trang}
@@ -788,12 +763,8 @@
 
 \begin{frame}{Kết quả kiểm tra trên máy}
   \begin{trang}
-    \foreach \x/\s/\d in {0.8/7/{mẻ pha với bốn màu}, 5.7/14/{lần bơm, lệch tối đa 0,6 g}, 10.6/{0/116}/{dòng số đo từ Nano bị hỏng}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.35) rectangle ++(4.6,-2.1);
-      \node[anchor=west, font=\dfont\huge\bfseries, text=hustred, inner sep=0] at (\x+0.3,-2.1) {\strut\s};
-      \node[anchor=west, font=\dfont\footnotesize, text=dtext, inner sep=0] at (\x+0.3,-2.95) {\strut\d};}
-    \node[anchor=north, inner sep=0] at (8,-3.95) {\small
-      \renewcommand{\arraystretch}{1.35}
+    \node[anchor=north, inner sep=0] at (8,-1.7) {\normalsize
+      \renewcommand{\arraystretch}{1.75}
       \begin{tabular}{@{}L{5.4cm}L{8.4cm}@{}}
         \toprule
         Tình huống & Kết quả \\ \midrule
@@ -805,21 +776,6 @@
         \bottomrule
       \end{tabular}};
     \nguon{Kiểm tra trên máy thật. Server và web còn có bộ kiểm thử tự động, chạy lại mỗi khi sửa mã nguồn.}
-  \end{trang}
-\end{frame}
-
-\begin{frame}{Từ mô hình 3D tới máy thật}
-  \begin{trang}
-    \khung{0.8}{-1.25}{7.0}{6.5}{width=7.0cm}{3d-cau-tao.png}
-    \anh{8.2}{-1.25}{7.0}{6.5}{width=7.05cm}{may.jpg}
-    \foreach \k/\x/\y in {1/6.27/-4.05, 2/5.71/-4.86, 3/3.06/-4.85, 4/1.71/-5.65, 5/6.84/-3.87}
-      \node[so] at (\x,\y) {\k};
-    % toạ độ theo ảnh chụp: góc trên trái (8.2,-1.25), rộng 7.0, cao 6.5
-    \foreach \k/\x/\y in {1/14.05/-2.4, 2/12.94/-3.83, 3/10.18/-3.83, 4/9.63/-4.8, 5/11.93/-6.09}
-      \node[so] at (\x,\y) {\k};
-    \foreach \k/\x/\t in {1/0.95/{Ba lọ màu gốc}, 2/4.05/{Ba bơm nhu động}, 3/7.5/{Động cơ khuấy}, 4/10.65/{Khay trên cân}, 5/13.45/{Mạch}}{
-      \node[so] at (\x+0.1,-8.25) {\k};
-      \node[chu, anchor=west, font=\dfont\footnotesize] at (\x+0.3,-8.25) {\t};}
   \end{trang}
 \end{frame}
 
@@ -1031,6 +987,28 @@
         \color{dmuted}Lưu khi mất mạng & 40 mẻ trong flash \\
       \end{tabular}};
   \end{trang}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Phụ lục I. Đổi tỉ lệ thì màu đổi thế nào}
+  \centering
+  \begin{tikzpicture}[x=0.72cm, y=0.72cm]
+    \foreach \i in {0,2,...,10} \node[small] at (\i+0.5,1.25) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
+    \daiMY
+    \node[dlabel, anchor=east] at (-0.2,0.5) {hồng}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};
+    \begin{scope}[yshift=-0.95cm]\daiCM
+      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {hồng};\end{scope}
+    \begin{scope}[yshift=-1.9cm]\daiCY
+      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};\end{scope}
+    \begin{scope}[yshift=-3.15cm]\daiCYtb
+      \node[small, anchor=west] at (0,1.25) {Cùng xanh lơ và vàng, nhưng chỉ lấy trung bình RGB:};
+      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};\end{scope}
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+  \begin{itemize}\setlength{\itemsep}{0.08cm}\small
+    \item \textbf{Trung bình RGB cho màu nhạt, kém rực hơn}, vì RGB tả ánh sáng phát ra, không tả màu vẽ hút ánh sáng.
+    \item \textbf{Đây là ước lượng}. Số gam bơm không phụ thuộc vào phép tính này.
+  \end{itemize}
 \end{frame}
 
 \end{document}
