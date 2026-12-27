@@ -108,21 +108,46 @@
 \end{frame}
 
 % ==================== MỞ ĐẦU ====================
-\begin{frame}{Pha màu bằng mắt thì khó ra lại đúng màu cũ}
+\begin{frame}{Vấn đề: pha màu thủ công khó ra lại đúng màu cũ}
   \begin{trang}
-    \khung{8.6}{-1.25}{6.6}{7.05}{width=6.5cm}{3d-do.png}
-    \node[anchor=north west, text width=7.2cm, font=\dfont\Large\bfseries, text=hustred, align=left, inner sep=0] at (0.8,-1.4)
-      {Cách của COLMIX:\\đổi màu thành số gam};
-    \node[anchor=north west, text width=7.2cm, chu, inner sep=0] at (0.8,-2.95)
-      {Mỗi màu là một tỉ lệ của ba màu gốc: xanh lơ, hồng, vàng. Nhân tỉ lệ với khối lượng cần pha thì ra số gam. Máy bơm đến khi cân đủ số gam đó, nên lần sau pha lại được đúng tỉ lệ cũ.};
-    \node[chu, anchor=west, inner sep=0] at (0.8,-5.2) {\textbf{Ví dụ: pha 100 g màu đỏ}};
-    \fill[mdo, rounded corners=6pt] (0.8,-5.65) rectangle ++(1.9,-1.75);
-    \node[font=\dfont\small\bfseries, text=white, align=center] at (1.75,-6.525) {Đỏ\\100 g};
-    \draw[darrow] (2.85,-6.525) -- (3.6,-6.525);
-    \foreach \x/\c/\g/\p/\n/\tc in {3.75/pc/{0 g}/{0\%}/{xanh lơ}/white, 5.2/pm/{75 g}/{75\%}/{hồng}/white, 6.65/py/{25 g}/{25\%}/{vàng}/hustblack}{
-      \fill[\c, rounded corners=6pt] (\x,-5.65) rectangle ++(1.35,-1.75);
-      \node[font=\dfont\normalsize\bfseries, text=\tc] at (\x+0.675,-6.25) {\g}; \node[font=\dfont\scriptsize, text=\tc] at (\x+0.675,-6.9) {\p};
-      \node[small] at (\x+0.675,-7.65) {\n};}
+    \foreach \x/\t/\g in {
+      0.8/{Phụ thuộc cảm tính}/{Đong đếm bằng mắt, ánh sáng xung quanh đổi thì màu nhìn thấy cũng đổi.},
+      5.7/{Khó lặp lại}/{Không biết lần trước dùng bao nhiêu mỗi màu, nên khó pha mẻ mới giống mẻ cũ.},
+      10.6/{Lãng phí nguyên liệu}/{Phải thử đi thử lại nhiều lần, mỗi lần hỏng là bỏ cả mẻ.}}{
+      \fill[nen, rounded corners=6pt] (\x,-1.35) rectangle ++(4.6,-2.95);
+      \node[chu, anchor=north west, text width=4.0cm, inner sep=0] at (\x+0.3,-1.7) {\strut{\color{hustred}\large\textbf{\t}}\\[4pt]{\small\g}};}
+    \node[chu, anchor=north west, inner sep=0] at (0.8,-4.85) {\strut{\color{hustred}\textbf{Ai cần pha màu chính xác}}};
+    \foreach \x/\t in {0.8/{Thợ sơn, xưởng mộc}, 4.45/{Cửa hàng sơn}, 8.1/{Cơ sở in ấn}, 11.75/{Phòng thí nghiệm}}{
+      \fill[nen, rounded corners=5pt] (\x,-5.5) rectangle ++(3.45,-0.95);
+      \node[font=\dfont\small, text=dtext] at (\x+1.725,-5.975) {\t};}
+    \node[chu, anchor=north west, text width=14.4cm, inner sep=0] at (0.8,-7.0) {\strut{\color{hustred}\textbf{Mục tiêu}}\\[3pt]Máy tự cân, tự pha và khuấy theo công thức, điều khiển từ xa và lưu lại từng mẻ.};
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Định nghĩa bài toán}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle ++(4.3,-4.0);
+    \node[chu, anchor=north west, inner sep=0] at (1.1,-1.55) {\strut{\color{hustred}\textbf{Đầu vào}}};
+    \node[chu, anchor=north west, text width=3.8cm, inner sep=0] at (1.1,-2.2) {\strut Tỉ lệ ba màu gốc $p_i$,\\tổng bằng 100\%};
+    \node[chu, anchor=north west, text width=3.8cm, inner sep=0] at (1.1,-3.35) {\strut Khối lượng mẻ $M$,\\từ 5 đến 300 g};
+    \fill[mdo, rounded corners=4pt] (1.1,-4.45) rectangle ++(3.7,-0.6); \node[font=\dfont\small\bfseries, text=white] at (2.95,-4.75) {Đỏ, 100 g};
+    \draw[darrow] (5.2,-3.3) -- (5.8,-3.3);
+    \fill[nen, rounded corners=6pt] (5.9,-1.3) rectangle ++(4.2,-4.0);
+    \node[inner sep=0] at (8.0,-2.95) {\includegraphics[height=3.0cm]{ky-thuat/anh/3d-do.png}};
+    \node[inner sep=0] at (8.0,-4.95) {$m_i = M\times p_i\,/\,100$};
+    \draw[darrow] (10.2,-3.3) -- (10.8,-3.3);
+    \fill[nen, rounded corners=6pt] (10.9,-1.3) rectangle ++(4.3,-4.0);
+    \node[chu, anchor=north west, inner sep=0] at (11.2,-1.55) {\strut{\color{hustred}\textbf{Đầu ra}}};
+    \node[chu, anchor=north west, text width=3.8cm, inner sep=0] at (11.2,-2.2) {\strut Khay màu có đúng $m_i$ gam mỗi màu, đã khuấy đều};
+    \node[chu, anchor=north west, text width=3.8cm, inner sep=0] at (11.2,-3.75) {\strut Bản ghi của mẻ};
+    \foreach \x/\c/\g/\tc in {11.2/pc/{0 g}/white, 12.47/pm/{75 g}/white, 13.74/py/{25 g}/hustblack}{
+      \fill[\c, rounded corners=4pt] (\x,-4.45) rectangle ++(1.17,-0.6); \node[font=\dfont\small\bfseries, text=\tc] at (\x+0.585,-4.75) {\g};}
+    \node[chu, anchor=north west, inner sep=0] at (0.8,-5.75) {\strut{\color{hustred}\textbf{Ràng buộc}}};
+    \foreach \x/\t/\g in {
+      0.8/{Bơm rồi không rút lại}/{Phải dừng đúng lúc, vì bơm quá là hỏng mẻ.},
+      5.7/{Cả máy chỉ có một cân}/{Phải bơm lần lượt từng màu mới biết mỗi màu bao nhiêu gam.},
+      10.6/{Mạng có thể mất}/{Việc tắt bơm phải do máy tự quyết định, không chờ server.}}
+      \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (\x,-6.45) {\strut\textbf{\t}\\[2pt]{\footnotesize\g}};
   \end{trang}
 \end{frame}
 
@@ -821,15 +846,16 @@
 
 \begin{frame}{Demo: pha một mẻ Đỏ 100 g trên máy thật}
   \begin{trang}
-    % \cao: chỗ đặt nhãn, trên ảnh web thì nhãn che dòng đếm giờ
-    \foreach \x/\y/\f/\t/\cao in {0.8/-1.3/web-bom/{Bơm hồng}/2.0, 6.35/-1.3/bom-vang/{Bơm vàng}/2.98, 0.8/-4.75/khuay/{Khuấy}/2.98, 6.35/-4.75/web-khuay/{Đã bơm đủ}/2.0}{
-      \anh{\x}{\y}{5.35}{3.1}{width=5.4cm}{\f.jpg}
-      \node[fill=hustred, text=white, rounded corners=2pt, inner xsep=5pt, inner ysep=2.5pt, font=\dfont\scriptsize\bfseries, anchor=south east] at (\x+5.23,\y-\cao) {\strut\t};}
+    % Khung video: 10,9 x 6,13 cm ở (0.8,-1.3). ra-pptx.py đặt video vào đúng khung này, bản PDF thì bấm để mở link
+    \anh{0.8}{-1.3}{10.9}{6.13}{width=10.92cm}{video.jpg}
+    \fill[black, opacity=0.45] (6.25,-4.365) circle (0.85);
+    \fill[white] (6.0,-3.92) -- (6.0,-4.81) -- (6.75,-4.365) -- cycle;
+    \node[inner sep=0] at (6.25,-4.365) {\href{https://drive.google.com/file/d/1ZHzNZQFCSme_vC4ywZLxxiG08g9e5Fx6/view}{\phantom{\rule{10.9cm}{6.13cm}}}};
     \foreach \y/\s/\t/\g in {-1.3/{74,8 g}/{Hồng}/{cần 75 g}, -3.6/{24,9 g}/{Vàng}/{cần 25 g}, -5.9/{99,7 g}/{Tổng}/{cần 100 g}}{
       \fill[nen, rounded corners=6pt] (12.05,\y) rectangle ++(3.15,-1.95);
       \node[anchor=west, font=\dfont\LARGE\bfseries, text=hustred, inner sep=0] at (12.3,\y-0.65) {\strut\s};
       \node[anchor=west, font=\dfont\footnotesize, text=dtext, inner sep=0] at (12.3,\y-1.4) {\strut\textbf{\t}, \g};}
-    \nguon{Khung hình từ video quay máy thật, ngày 26/12/2026. Số gam lấy từ lịch sử mẻ trên server.}
+    \nguon{Video quay trên máy thật, ngày 26/12/2026. Số gam lấy từ lịch sử mẻ trên server.}
   \end{trang}
 \end{frame}
 

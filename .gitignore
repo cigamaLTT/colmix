@@ -36,3 +36,6 @@ build/
 
 # Cấu hình riêng của từng nơi đặt server
 .env
+
+# Bản PowerPoint có nhúng video, tạo lại bằng slides/ky-thuat/ra-pptx.py
+/slides/ky-thuat/slides.pptx
