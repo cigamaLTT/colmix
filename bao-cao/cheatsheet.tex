@@ -116,8 +116,8 @@ $K$ là độ hấp thụ, $S$ là độ tán xạ, $c_i$ là số phần của 
 \clearpage
 \section{Trung: server và web, kết quả, demo (trang 24–33)}
 \begin{trang}
-24 & Server và API & Viết bằng Go, broker và SQLite nằm chung một chương trình. REST cho hành động, WebSocket cho số liệu chạy liên tục.\\
-25 & Một lần bấm Pha & Web gửi lệnh, server kiểm tra quyền và tạo mã mẻ, ESP32 tự pha và báo số gam, server lưu xong mới xác nhận.\\
+24 & Mọi dữ liệu qua server & Bốn loại dữ liệu: lệnh đi xuống máy, trạng thái đi lên web, kết quả vào cơ sở dữ liệu, lịch sử từ đó ra web. Chỉ theo mũi tên trên hình.\\
+25 & Dữ liệu của một mẻ & Kể theo mẻ Đỏ 100 g: web gửi ``Đỏ, 100 g, server gắn mã rồi chuyển xuống, máy đổi ra 75 g hồng và 25 g vàng, báo số gam lên liên tục, xong thì server lưu rồi xác nhận.\\
 26 & Bảng điều khiển & Chọn màu, chọn cỡ mẻ, bấm Pha. Số gam, mức màu và hình 3D đổi theo máy.\\
 27 & Bảo mật & Ba lớp: đường truyền mã hóa TLS, mỗi máy một khóa riêng, người dùng phải đăng nhập và chỉ thấy máy được giao.\\
 28 & Độ chính xác của cân & Bốn vật mẫu từ 41 đến 260 g, lệch không quá 0,3\%.\\
@@ -131,14 +131,15 @@ $K$ là độ hấp thụ, $S$ là độ tán xạ, $c_i$ là số phần của 
 
 \subsection{Khái niệm phải giải thích được}
 \begin{itemize}
-\item \textbf{REST:} trình duyệt hỏi, server trả lời. \textbf{WebSocket:} giữ kết nối mở, server tự đẩy dữ liệu lên.
+\item \textbf{HTTP:} web hỏi, server trả lời, dùng khi bấm nút hoặc mở lịch sử. \textbf{WebSocket:} giữ kết nối mở, server tự đẩy số gam lên web. \textbf{MQTT:} giữa server và máy pha.
 \item \textbf{Không mất:} server lưu xong mới xác nhận, chưa xác nhận thì máy gửi lại. \textbf{Không trùng:} khóa chính là cặp mã máy và mã mẻ, gửi lại thì server bỏ qua.
-\item \textbf{bcrypt:} băm mật khẩu cố ý chậm, nên lộ cơ sở dữ liệu cũng khó dò ra mật khẩu.
+\item \textbf{Băm mật khẩu:} chỉ lưu kết quả băm, nên lộ cơ sở dữ liệu cũng khó dò ra mật khẩu.
 \item \textbf{CA riêng:} server tự cấp chứng chỉ, máy giữ sẵn chứng chỉ gốc nên nhận ra đúng server của mình.
 \end{itemize}
 \subsection{Dễ bị hỏi}
 \begin{itemize}
-\hoi{Vì sao SQLite?}{Chỉ ghi khi xong một mẻ hoặc có người thao tác. Một file, dễ sao lưu, không cần chạy thêm dịch vụ.}
+\hoi{Viết bằng gì?}{Server viết bằng Go, web dùng React, dữ liệu lưu trong SQLite. Đổi ngôn ngữ khác thì cách dữ liệu đi qua lại vẫn như vậy.}
+\hoi{Sao web không gửi thẳng lệnh cho máy?}{Phải qua server để kiểm tra quyền và lưu lịch sử. Khóa của máy cũng không phải đưa ra trình duyệt.}
 \hoi{Server hỏng thì sao?}{Không điều khiển từ xa được, nhưng mẻ đang pha vẫn chạy đến hết và máy giữ được 40 kết quả. Khôi phục từ bản sao lưu.}
 \hoi{Lộ khóa của một máy thì sao?}{Thu hồi đúng máy đó trên web. Khóa đó chỉ dùng được kênh của chính máy đó.}
 \hoi{Phân quyền làm ở đâu?}{Ở server, cho mọi yêu cầu. Web chỉ ẩn nút cho gọn.}
