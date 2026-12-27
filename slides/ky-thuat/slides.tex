@@ -65,18 +65,23 @@
   \node[inner sep=0] at (#5,#2-#4/2) {\includegraphics[#6]{ky-thuat/anh/#7}};\end{scope}}
 \newcommand{\nguon}[1]{\node[small, anchor=south west] at (0.8,-8.75) {#1};}
 
-% Trang ngăn giữa các phần: #1 số, #2 tên, #3 các ý chính, #4 hình (lệnh TikZ)
-\newcommand{\trangphan}[4]{\begin{frame}[noframenumbering, Phan]
+% Trang ngăn giữa các phần: #1 số, #2 tên, #3 người trình bày, #4 các ý chính, #5 hình (lệnh TikZ)
+\newcommand{\trangphan}[5]{\begin{frame}[noframenumbering, Phan]
   \begin{trang}
     \fill[hustred] (0,0) rectangle (5.0,-9);
     \fill[hustyellow] (5.0,0) rectangle (5.12,-9);
     \node[font=\dfont\Large, text=white, anchor=west, inner sep=0] at (1.0,-2.7) {Phần};
     \node[font=\dfont\bfseries\fontsize{110}{110}\selectfont, text=white, anchor=north west, inner sep=0] at (0.95,-3.3) {#1};
-    \node[font=\dfont\huge\bfseries, text=hustred, anchor=west, inner sep=0] at (5.9,-2.75) {\strut #2};
-    \node[chu, anchor=north west, inner sep=0, text width=4.3cm] at (5.9,-3.6) {\setlength{\baselineskip}{17pt}#3\par};
-    #4
+    \node[font=\dfont\LARGE\bfseries, text=hustred, anchor=west, inner sep=0] at (5.9,-2.1) {\strut #2};
+    \node[font=\dfont\normalsize, text=dtext, anchor=west, inner sep=0] at (5.9,-2.9) {\strut Trình bày: \textbf{#3}};
+    \node[chu, anchor=north west, inner sep=0, text width=4.3cm] at (5.9,-3.8) {\setlength{\baselineskip}{17pt}#4\par};
+    #5
   \end{trang}
 \end{frame}}
+% Mục lục lấy số trang tự động: \neo{tên} đặt trong trang đích, \ref{tên} ở trang mục lục
+\makeatletter
+\newcommand{\neo}[1]{\protected@write\@auxout{}{\string\newlabel{#1}{{\insertframenumber}{\thepage}{}{}{}}}}
+\makeatother
 \newcommand{\mau}[1]{\tikz[baseline=-0.6ex]\fill[#1, rounded corners=1.5pt] (0,-0.13) rectangle (0.42,0.13);}
 
 \title{COLMIX: máy pha màu IoT}
@@ -100,7 +105,65 @@
   \end{trang}
 \end{frame}
 
-% ==================== TỔNG QUAN ====================
+% ==================== MỞ ĐẦU ====================
+\begin{frame}{Phân công trong nhóm}
+  \begin{trang}
+    \foreach \x/\ten/\ms/\tang/\viec in {
+      0.8/{Nguyễn Tuấn Long}/202416269/{Mạng}/{Kết nối Wi-Fi và MQTT\\Xử lý mất mạng, mất điện\\Tiết kiệm điện},
+      5.7/{Trần Tuấn Anh}/202416124/{Thiết bị và màu}/{Firmware ESP32, Nano\\Cảm biến, cân, bơm\\Công thức màu},
+      10.6/{Lê Thành Trung}/202400076/{Server và web}/{Server IoT, cơ sở dữ liệu\\Bảng điều khiển trên web\\Bảo mật, kiểm thử}}{
+      \fill[nen, rounded corners=6pt] (\x,-1.35) rectangle ++(4.6,-7.0);
+      \fill[hustred, rounded corners=1.5pt] (\x+0.3,-1.8) rectangle ++(0.6,-0.08);
+      \node[anchor=west, font=\dfont\Large\bfseries, text=hustred, inner sep=0] at (\x+0.3,-2.4) {\strut\tang};
+      \node[anchor=west, chu, inner sep=0] at (\x+0.3,-3.15) {\strut\textbf{\ten}};
+      \node[anchor=west, small, inner sep=0] at (\x+0.3,-3.6) {\strut\ms};
+      \draw[dline!40, line width=0.6pt] (\x+0.3,-4.0) -- ++(4.0,0);
+      \node[anchor=north west, chu, inner sep=0, text width=4.2cm] at (\x+0.3,-4.35) {\setlength{\baselineskip}{17pt}\strut\viec\par};}
+    \node[inner sep=0] at (3.1,-7.2) {\includegraphics[height=2.0cm]{ky-thuat/anh/3d-may.png}};
+    \foreach \r in {0.2,0.36,0.52} \draw[hustred, line width=1.6pt, line cap=round] ({4.75+\r*cos(135)},{-6.7+\r*sin(135)}) arc[start angle=135, end angle=45, radius=\r];
+    \fill[hustred] (4.75,-6.65) circle (0.06);
+    \node[inner sep=0] at (8.0,-7.2) {\includegraphics[height=2.0cm]{ky-thuat/anh/3d-bom.png}};
+    \anh{11.2}{-6.3}{3.4}{1.64}{width=3.45cm}{web.jpg}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Mục lục}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle ++(4.6,-6.9);
+    \node[so, font=\dfont\normalsize\bfseries, inner sep=3pt] at (1.35,-1.95) {1};
+    \node[anchor=west, font=\dfont\large\bfseries, text=hustred, inner sep=0] at (1.75,-1.95) {\strut Mạng};
+    \node[anchor=west, small, inner sep=0] at (1.75,-2.5) {\strut Nguyễn Tuấn Long};
+    \draw[dline!40, line width=0.6pt] (1.10,-2.95) -- ++(4.0,0);
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (1.10,-3.50) {\strut Kiến trúc hệ thống}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (5.10,-3.50) {\strut\ref{kt}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (1.10,-4.28) {\strut Các kênh tin MQTT}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (5.10,-4.28) {\strut\ref{mqtt}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (1.10,-5.06) {\strut Kết nối và cài đặt Wi-Fi}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (5.10,-5.06) {\strut\ref{wifi}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (1.10,-5.84) {\strut Mất mạng, mất điện}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (5.10,-5.84) {\strut\ref{mat}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (1.10,-6.62) {\strut Tiết kiệm điện}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (5.10,-6.62) {\strut\ref{dien}};
+    \fill[nen, rounded corners=6pt] (5.7,-1.3) rectangle ++(4.6,-6.9);
+    \node[so, font=\dfont\normalsize\bfseries, inner sep=3pt] at (6.25,-1.95) {2};
+    \node[anchor=west, font=\dfont\large\bfseries, text=hustred, inner sep=0] at (6.65,-1.95) {\strut Thiết bị và màu};
+    \node[anchor=west, small, inner sep=0] at (6.65,-2.5) {\strut Trần Tuấn Anh};
+    \draw[dline!40, line width=0.6pt] (6.00,-2.95) -- ++(4.0,0);
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (6.00,-3.50) {\strut Cấu tạo, cảm biến}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (10.00,-3.50) {\strut\ref{ct}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (6.00,-4.28) {\strut Hai vi điều khiển}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (10.00,-4.28) {\strut\ref{hai}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (6.00,-5.06) {\strut Quy trình và bơm}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (10.00,-5.06) {\strut\ref{qt}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (6.00,-5.84) {\strut Phần mềm trên ESP32}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (10.00,-5.84) {\strut\ref{pm}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (6.00,-6.62) {\strut Xử lý sự cố}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (10.00,-6.62) {\strut\ref{sc}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (6.00,-7.40) {\strut Lý thuyết màu}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (10.00,-7.40) {\strut\ref{mau}};
+    \fill[nen, rounded corners=6pt] (10.6,-1.3) rectangle ++(4.6,-6.9);
+    \node[so, font=\dfont\normalsize\bfseries, inner sep=3pt] at (11.15,-1.95) {3};
+    \node[anchor=west, font=\dfont\large\bfseries, text=hustred, inner sep=0] at (11.55,-1.95) {\strut Server và web};
+    \node[anchor=west, small, inner sep=0] at (11.55,-2.5) {\strut Lê Thành Trung};
+    \draw[dline!40, line width=0.6pt] (10.90,-2.95) -- ++(4.0,0);
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-3.50) {\strut Server và API}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-3.50) {\strut\ref{sv}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-4.28) {\strut Đường đi của lệnh pha}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-4.28) {\strut\ref{lenh}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-5.06) {\strut Bảng điều khiển}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-5.06) {\strut\ref{web}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-5.84) {\strut Bảo mật}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-5.84) {\strut\ref{bm}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-6.62) {\strut Kết quả đo và kiểm tra}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-6.62) {\strut\ref{do}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-7.40) {\strut Máy thật và demo}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-7.40) {\strut\ref{demo}};
+  \end{trang}
+\end{frame}
+
 \begin{frame}{COLMIX tự pha màu theo công thức chọn trên web}
   \begin{trang}
     \khung{0.8}{-1.25}{7.6}{7.05}{width=7.2cm}{3d-may.png}
@@ -130,157 +193,137 @@
   \end{trang}
 \end{frame}
 
-\begin{frame}{Nội dung}
+% ==================== PHẦN 1: MẠNG (LONG) ====================
+\trangphan{1}{Mạng}{Nguyễn Tuấn Long}{Kiến trúc hệ thống\\ Các kênh tin MQTT\\ Kết nối Wi-Fi\\ Mất mạng, mất điện\\ Tiết kiệm điện}{%
+    \node[inner sep=0] at (12.3,-5.6) {\includegraphics[width=5.2cm]{ky-thuat/anh/3d-may.png}};
+    \foreach \r in {0.55,1.0,1.45} \draw[hustred, line width=3.2pt, line cap=round] ({12.9+\r*cos(135)},{-3.0+\r*sin(135)}) arc[start angle=135, end angle=45, radius=\r];
+    \fill[hustred] (12.9,-2.85) circle (0.13);}
+
+\begin{frame}{Kiến trúc hệ thống}\neo{kt}
+  \begin{trang}
+    \begin{scope}[shift={(1.9,-3.4)}]
+      \fill[nen, rounded corners=6pt] (3.2,-2.0) rectangle (8.2,1.4);
+      \node[chu, anchor=north] at (5.7,1.3) {\textbf{Server} (Go)};
+      \node[n, minimum width=2.1cm] (web) at (0.2,0) {\textbf{Trình duyệt}\\React};
+      \node[n, minimum width=1.8cm] (api) at (4.4,0) {API web};
+      \node[n=hustyellow, minimum width=1.8cm] (br) at (7.0,0) {Broker\\MQTT};
+      \node[n, minimum width=1.8cm, minimum height=0.8cm] (db) at (5.7,-1.4) {SQLite};
+      \foreach \d in {0.24,0.12} \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] at (11.7+\d,0+\d) {};
+      \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] (esp) at (11.7,0) {\textbf{ESP32}\\FreeRTOS};
+      \node[inner sep=1pt] (io) at (11.7,-1.98) {\includegraphics[height=2.05cm]{ky-thuat/anh/3d-may.png}};
+      \draw[both] (web) -- node[small, above]{HTTP} node[small, below]{WebSocket} (api);
+      \draw[both, draw=dline] (api) -- (br);
+      \draw[both] (br) -- node[small, above]{MQTT} node[small, below]{TLS, Wi-Fi} (esp);
+      \draw[both, draw=dline] (api.south) |- (db.west);
+      \foreach \x/\t in {0.2/Ứng dụng, 5.7/Xử lý và lưu trữ, 11.7/Thiết bị}
+        \node[font=\dfont\footnotesize\bfseries, text=hustred] at (\x,1.75) {\t};
+    \end{scope}
+    \foreach \x/\t/\g in {
+      0.8/{Một server, nhiều máy}/{Mỗi máy có mã và khóa riêng. Quản trị viên giao máy cho từng người pha.},
+      5.7/{Cập nhật tức thời}/{Khi đang pha, máy gửi trạng thái mỗi 0,5 giây, web hiện ngay qua WebSocket.},
+      10.6/{Cài đặt gọn}/{Broker, API và cơ sở dữ liệu nằm trong một chương trình, chạy bằng Docker.}}{
+      \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (\x,-6.4) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Máy và server trao đổi qua bảy kênh MQTT}\neo{mqtt}
+  \begin{trang}
+    \node[n=hustred, minimum width=2.1cm] (e) at (2.0,-1.95) {\textbf{ESP32}};
+    \node[n=hustyellow, minimum width=2.1cm] (b) at (5.7,-1.95) {\textbf{Broker}};
+    \node[n, minimum width=2.1cm] (s) at (9.4,-1.95) {\textbf{Server}};
+    \draw[both] (e) -- node[small, above]{TLS} (b); \draw[both, draw=dline] (b) -- (s);
+    \node[anchor=north west, inner sep=0] at (0.8,-2.95) {\footnotesize
+      \renewcommand{\arraystretch}{1.45}\setlength{\tabcolsep}{5pt}
+      \begin{tabular}{@{}lllL{4.35cm}@{}}
+        \toprule
+        Kênh & Hướng & QoS & Nội dung \\ \midrule
+        \texttt{/cmd} & xuống máy & 1 & lệnh pha, dừng, xác nhận \\
+        \texttt{/telemetry} & lên server & 0 & trạng thái, số gam, mức màu \\
+        \texttt{/result} & lên server & 0 & kết quả khi hết mẻ \\
+        \texttt{/status} & lên server & 0, 1 & máy trực tuyến hay ngoại tuyến \\
+        \texttt{/reply} & lên server & 0 & nhận hay từ chối lệnh \\
+        \texttt{/config} & lên server & 0 & phiên bản, hệ số cân \\
+        \texttt{/log} & lên server & 0 & nhật ký của máy \\
+        \bottomrule
+      \end{tabular}};
+    \foreach \y/\t/\g in {
+      -1.35/{Lệnh tới ngay}/{Broker đẩy lệnh xuống máy, máy không phải hỏi liên tục như với HTTP.},
+      -3.3/{Không mất lệnh Dừng}/{Lệnh dùng QoS 1, gửi lại tới khi được xác nhận. Lệnh pha trùng mã thì máy bỏ qua.},
+      -5.25/{Không mất kết quả}/{Máy gửi lại mỗi 3 giây cho tới khi server báo đã lưu.},
+      -6.8/{Biết máy ngoại tuyến}/{Máy mất kết nối thì broker báo thay (Last Will).}}
+      \node[chu, anchor=north west, text width=4.2cm, inner sep=0] at (11.1,\y) {\strut{\color{hustred}\textbf{\t}}\\[2pt]{\footnotesize\g}};
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Đưa một máy mới vào hệ thống}\neo{wifi}
   \begin{trang}
     \foreach \x/\k/\t/\g in {
-      0.8/1/{Màu sắc}/{Ánh sáng và màu vẽ, mô hình Kubelka--Munk, từ màu chọn trên web ra số gam},
-      5.7/2/{Máy pha}/{Phần cứng, cảm biến, điều khiển bơm, kết quả đo},
-      10.6/3/{Hệ thống}/{Server, web, xử lý sự cố, mất mạng, bảo mật}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.3) rectangle ++(4.6,-6.1);
-      \node[so, font=\dfont\normalsize\bfseries, inner sep=3pt] at (\x+0.6,-5.0) {\k};
-      \node[anchor=west, font=\dfont\large\bfseries, text=hustred, inner sep=0] at (\x+1.0,-5.0) {\strut\t};
-      \node[chu, font=\dfont\footnotesize, anchor=north west, text width=4.0cm, inner sep=0] at (\x+0.3,-5.5) {\strut\g};}
-    \begin{scope}\clip (3.1,-3.0) circle (1.4);\node[inner sep=0] at (3.1,-3.0) {\includegraphics[width=2.84cm]{ky-thuat/anh/dia-mau.jpg}};\end{scope}
-    \node[inner sep=0] at (8.0,-3.0) {\includegraphics[height=3.1cm]{ky-thuat/anh/3d-may.png}};
-    \anh{10.85}{-1.95}{4.1}{1.97}{width=4.15cm}{web.jpg}
-    \node[chu, anchor=north, inner sep=0] at (8,-7.8) {Cuối buổi: máy thật, bốn mẫu màu và demo.};
+      0.8/1/{Tạo máy}/{Quản trị viên thêm máy trên web, nhận một mã cài đặt.},
+      4.48/2/{Nối điện thoại}/{Vào mạng Wi-Fi riêng do máy mới phát, có mật khẩu.},
+      8.16/3/{Nhập thông tin}/{Mở trang \texttt{192.168.4.1}, nhập Wi-Fi tại chỗ và mã cài đặt.},
+      11.84/4/{Trực tuyến}/{Máy thử kết nối, đúng thì lưu vào flash và hiện trên web.}}{
+      \fill[nen, rounded corners=6pt] (\x,-1.35) rectangle ++(3.36,-3.5);
+      \node[so, font=\dfont\normalsize\bfseries, inner sep=3pt] at (\x+0.55,-2.0) {\k};
+      \node[chu, anchor=north west, text width=2.85cm, inner sep=0] at (\x+0.28,-2.55) {\strut\textbf{\t}\\[2pt]{\footnotesize\g}};}
+    \foreach \x in {4.16,7.84,11.52} \draw[-{Stealth[length=5pt]}, line width=1.2pt, hustred] (\x,-3.1) -- ++(0.32,0);
+    \foreach \x/\t/\g in {
+      0.8/{Tự nối lại}/{Rớt mạng thì Wi-Fi tự kết nối lại, MQTT thử lại mỗi 2 giây.},
+      5.7/{Phát hiện mất kết nối}/{Máy báo còn sống mỗi 15 giây. Mất tín hiệu thì broker biết sau tối đa khoảng 22 giây.},
+      10.6/{Kiểm tra server trước}/{Mã cài đặt có sẵn chứng chỉ. Đúng server của nhóm thì máy mới gửi khóa.}}{
+      \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (\x,-5.7) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
   \end{trang}
 \end{frame}
 
-% ==================== PHẦN 1: MÀU SẮC ====================
-\trangphan{1}{Màu sắc}{Ánh sáng và màu vẽ\\ Mô hình Kubelka--Munk\\ Màu hiển thị trên web\\ Từ màu ra số gam}{\begin{scope}\clip (12.75,-4.6) circle (2.35);\node[inner sep=0] at (12.75,-4.6) {\includegraphics[width=4.74cm]{ky-thuat/anh/dia-mau.jpg}};\end{scope}}
-
-\begin{frame}{Màu vẽ vừa hút vừa tán xạ ánh sáng}
+\begin{frame}{Kết quả mẻ pha không mất khi mất mạng hoặc mất điện}\neo{mat}
   \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (7.7,-8.3);
-    \begin{scope}
-      \clip[rounded corners=4pt] (1.1,-4.3) rectangle (7.4,-7.3);
-      \fill[mcam!45] (1.1,-4.3) rectangle (7.4,-7.3);
-      \foreach \i in {0,...,62} \fill[mcam] ({1.25+mod(\i*1.37,6.1)},{-4.45-mod(\i*0.83,2.75)}) circle (0.075);
+    \begin{scope}[shift={(2.2,-2.2)}]
+      \node[n, minimum width=2.4cm] (a) at (0,0) {Bắt đầu mẻ};
+      \node[n=hustyellow, minimum width=2.8cm] (b) at (3.8,0) {Ghi flash:\\mẻ đang chạy};
+      \node[n=hustyellow, minimum width=2.8cm] (c) at (7.8,0) {Ghi flash:\\số gam đã bơm};
+      \node[n=hustred, minimum width=2.6cm] (d) at (11.6,0) {Gửi server\\mỗi 3 giây};
+      \node[n, minimum width=2.6cm] (e) at (11.6,-2.0) {Server lưu,\\xác nhận};
+      \node[n, minimum width=2.8cm] (f) at (7.8,-2.0) {Xóa khỏi flash};
+      \node[n, minimum width=2.8cm] (g) at (3.8,-2.0) {Có điện lại:\\báo mẻ bị ngắt};
+      \draw[darrow] (a) -- (b); \draw[darrow] (b) -- node[small, above]{xong} (c);
+      \draw[darrow] (c) -- (d); \draw[darrow] (d) -- (e); \draw[darrow] (e) -- (f);
+      \draw[darrow=dline, dashed] (b) -- node[small, right]{mất điện} (g);
     \end{scope}
-    \draw[darrow=hustyellow, line width=2.4pt] (1.7,-1.9) -- (2.85,-5.2);
-    \draw[line width=2pt, hustyellow] (2.85,-5.2) -- (3.35,-6.6);
-    \fill[hustblack] (3.35,-6.6) circle (0.13);
-    \draw[line width=2pt, hustyellow] (2.85,-5.2) -- (4.3,-5.9) -- (5.2,-5.1);
-    \draw[darrow=hustyellow, line width=2pt] (5.2,-5.1) -- (6.45,-1.9);
-    \fill[hustred] (2.85,-5.2) circle (0.09) (4.3,-5.9) circle (0.09) (5.2,-5.1) circle (0.09);
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (2.1,-2.1) {ánh sáng tới};
-    \node[chu, anchor=east, font=\dfont\footnotesize, align=right] at (5.7,-2.95) {phần dội lại:\\độ phản xạ $R$};
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (3.5,-6.75) {bị hút ($K$)};
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (5.35,-5.55) {tán xạ ($S$)};
-    \node[small] at (4.25,-7.75) {lớp màu đục, đủ dày để không lộ nền};
-    \foreach \y/\t in {-1.35/{1. Đổi độ phản xạ ra tỉ số $K/S$}, -3.75/{2. Cộng theo lượng màu $c_i$}, -6.35/{3. Đổi ngược ra độ phản xạ}}
-      \node[chu, anchor=north west, text=hustred, inner sep=0] at (8.3,\y) {\strut\textbf{\t}};
-    \node[anchor=west, inner sep=0] at (8.6,-2.6) {$\displaystyle \frac{K}{S}=\frac{(1-R)^2}{2R}$};
-    \node[anchor=west, inner sep=0] at (8.6,-5.1) {$\displaystyle a=\left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i}$};
-    \node[anchor=west, inner sep=0] at (8.6,-7.2) {$\displaystyle R=1+a-\sqrt{a^2+2a}$};
-    \node[small, anchor=west, inner sep=0] at (8.3,-8.1) {Mô hình Kubelka--Munk (1931), dùng cho màu đục.};
+    \foreach \x/\t/\g in {
+      0.8/{Mất mạng}/{Mẻ đang pha vẫn chạy đến hết. Kết quả nằm trong flash và được gửi bù khi có mạng.},
+      5.7/{Mất điện}/{Máy không tự bơm tiếp, vì khay có thể đã được thay. Người dùng quyết định pha lại.},
+      10.6/{Gửi trùng}/{Mỗi mẻ có mã riêng. Server nhận lại cùng một kết quả thì bỏ qua.}}{
+      \fill[nen, rounded corners=6pt] (\x,-5.55) rectangle ++(4.6,-2.75);
+      \node[chu, anchor=north west, text width=4.0cm, inner sep=0] at (\x+0.3,-5.85) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
   \end{trang}
 \end{frame}
 
-\begin{frame}{Trộn trên từng bước sóng, không trộn trên mã màu}
+\begin{frame}{Tiết kiệm điện khi máy chờ}\neo{dien}
   \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (10.3,-8.0);
-    \node[inner sep=0] at (5.5,-4.65) {\hinhracam{9.4cm}{7.0cm}};
-    \foreach \y/\c/\cao/\t/\g in {
-      -1.35/pm/1.25/{Hồng}/{Hút mạnh lục và lam, dội phần đỏ.},
-      -3.0/py/0.85/{Vàng}/{Hút lam, dội cả lục lẫn đỏ.},
-      -4.45/mcam/1.75/{30\% hồng, 70\% vàng}/{Vùng đỏ dội trên 80\%, vùng lam chỉ còn khoảng 5\%. Mắt thấy màu cam.}}{
-      \fill[\c, rounded corners=1.5pt] (10.75,\y-0.02) rectangle ++(0.1,-\cao);
-      \node[chu, anchor=north west, text width=4.1cm, inner sep=0] at (11.05,\y) {\strut\textbf{\t}\\[2pt]{\footnotesize\g}};}
-    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (10.75,-6.75) {{\footnotesize Web tính ở \textbf{16 bước sóng}, từ 400 đến 700 nm, cách nhau 20~nm.}};
-    \nguon{Phổ của từng lọ màu được suy từ mã màu ước lượng, theo phương pháp Burns (2017).}
+    \node[chu, font=\dfont\footnotesize, text=dmuted] at (8.55,-1.55) {Đang pha};
+    \node[chu, font=\dfont\footnotesize, text=dmuted] at (13.0,-1.55) {Khi chờ};
+    \foreach \y/\t/\g/\a/\b in {
+      -1.9/{Xung nhịp CPU}/{mức thấp nhất Wi-Fi còn chạy}/{240 MHz}/{80 MHz},
+      -3.3/{Gửi trạng thái}/{đổi trạng thái thì gửi ngay}/{0,5 giây}/{5 giây},
+      -4.7/{Mạch lái động cơ}/{ESP32 điều khiển chân EEP}/{thức}/{ngủ}}{
+      \fill[nen, rounded corners=6pt] (0.8,\y) rectangle (15.2,\y-1.2);
+      \node[chu, anchor=west, inner sep=0] at (1.2,\y-0.6) {\textbf{\t}\\[-1pt]{\footnotesize\color{dmuted}\g}};
+      \node[font=\dfont\Large\bfseries, text=dtext] at (8.55,\y-0.6) {\a};
+      \draw[darrow] (10.2,\y-0.6) -- (11.2,\y-0.6);
+      \node[font=\dfont\Large\bfseries, text=hustred] at (13.0,\y-0.6) {\b};}
+    \foreach \x/\t/\g in {
+      0.8/{Wi-Fi ngủ ngắn}/{Phần thu phát ngủ giữa các lần router phát tín hiệu, kết nối vẫn được giữ.},
+      5.7/{Vẫn nhận lệnh}/{Không dùng deep sleep vì chế độ đó tắt Wi-Fi, máy sẽ không nghe được web.},
+      10.6/{Tăng tốc khi cần}/{Nhận lệnh pha thì CPU lên lại 240\,MHz và mạch lái được đánh thức.}}{
+      \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (\x,-6.45) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
   \end{trang}
 \end{frame}
 
-\begin{frame}{Ví dụ: 30\% hồng và 70\% vàng tại bước sóng 500 nm}
-  \begin{trang}
-    \foreach \x/\t in {0.8/{1. Độ phản xạ $R$}, 4.55/{2. Đổi ra $K/S$}, 8.3/{3. Trộn}, 12.05/{4. Đổi ngược ra $R$}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.3) rectangle ++(3.15,-4.5);
-      \node[chu, anchor=north, text=hustred, inner sep=0] at (\x+1.575,-1.6) {\strut\textbf{\t}};}
-    \tikzset{o/.style={rounded corners=5pt, minimum width=2.3cm, minimum height=1.2cm, font=\dfont\Large\bfseries, inner sep=0}}
-    \node[o, fill=pm, text=white] (h1) at (2.375,-2.9) {0,036};
-    \node[o, fill=py] (v1) at (2.375,-4.7) {0,357};
-    \node[o, draw=pm, line width=1.6pt, fill=white] (h2) at (6.125,-2.9) {12,91};
-    \node[o, draw=py!90!black, line width=1.6pt, fill=white] (v2) at (6.125,-4.7) {0,579};
-    \node[o, draw=mcam, line width=1.6pt, fill=white] (t) at (9.875,-3.8) {1,601};
-    \node[o, fill=mcam] (r) at (13.625,-3.8) {0,200};
-    \node[small, anchor=north] at (h1.south) {hồng}; \node[small, anchor=north] at (v1.south) {vàng}; \node[small, anchor=north] at (r.south) {cam};
-    \draw[darrow] (h1) -- (h2); \draw[darrow] (v1) -- (v2); \draw[darrow] (t) -- (r);
-    \draw[darrow] (h2.east) -- (t.west|-0,-3.6); \draw[darrow] (v2.east) -- (t.west|-0,-4.0);
-    \node[inner sep=0] at (8,-6.75) {$\displaystyle a=\frac{30\times0{,}211\times12{,}91+70\times1\times0{,}579}{30\times0{,}211+70\times1}=1{,}601$};
-    \node[chu, anchor=north, inner sep=0] at (8,-7.65) {Vàng dội lại 36\% ánh sáng này, thêm hồng vào thì chỉ còn \textbf{20\%}.};
-    \nguon{Độ tán xạ $S$ so với vàng: vàng 1, xanh lơ 0,3, hồng 0,211, ước lượng theo độ sáng.}
-  \end{trang}
-\end{frame}
+% ==================== PHẦN 2: THIẾT BỊ VÀ MÀU (TUẤN ANH) ====================
+\trangphan{2}{Thiết bị và màu}{Trần Tuấn Anh}{Cấu tạo và cảm biến\\ Hai vi điều khiển\\ Điều khiển bơm\\ Xử lý sự cố\\ Lý thuyết màu}{%
+    \node[inner sep=0] at (12.5,-5.1) {\includegraphics[width=5.4cm]{ky-thuat/anh/3d-ket-qua.png}};
+    \begin{scope}\clip (14.3,-1.6) circle (1.0);\node[inner sep=0] at (14.3,-1.6) {\includegraphics[width=2.04cm]{ky-thuat/anh/dia-mau.jpg}};\end{scope}}
 
-\begin{frame}{Từ phổ phản xạ ra màu trên màn hình}
-  \begin{trang}
-    \foreach \x/\k/\c/\t in {0.8/do/red!80!black/{Đỏ}, 5.7/luc/green!55!black/{Lục}, 10.6/lam/blue!75!black/{Lam}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.25) rectangle ++(4.6,-3.65);
-      \node[inner sep=0] at (\x+2.25,-3.1) {\hinhkenh{5.1cm}{4.2cm}{\k}{\c}{\t}};}
-    \node[small] at (8,-5.2) {Phần góp của từng bước sóng vào ba kênh, với màu cam};
-    \foreach \y/\c/\a/\b in {-6.1/red!80!black/{0,917}/245, -6.95/green!55!black/{0,253}/138, -7.8/blue!75!black/{0,050}/63}{
-      \fill[\c] (1.1,\y) circle (0.13);
-      \node[font=\dfont\normalsize\bfseries, anchor=west] at (1.35,\y) {\a};
-      \draw[darrow] (2.75,\y) -- (4.35,\y);
-      \node[font=\dfont\normalsize\bfseries, anchor=west] at (4.5,\y) {\b};}
-    \node[small, fill=white, inner sep=2pt] at (3.5,-6.52) {sRGB};
-    \fill[mcam, rounded corners=6pt] (5.7,-5.7) rectangle ++(4.6,-2.5);
-    \node[font=\dfont\small\bfseries, text=dtext] at (8.0,-6.95) {RGB (245, 138, 63)};
-    \node[chu, anchor=north west, text width=4.5cm, inner sep=0] at (10.7,-5.7)
-      {{\color{hustred}\strut\textbf{Theo mắt người nhìn}}\\[3pt]{\footnotesize Cộng 16 bước sóng theo độ nhạy của mắt (CIE 1931, ánh sáng ban ngày D65), rồi đổi sang thang sRGB của màn hình.}};
-  \end{trang}
-\end{frame}
-
-\begin{frame}{Kubelka--Munk cho màu trộn rực hơn trung bình mã màu}
-  \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.25) rectangle (15.2,-5.3);
-    \foreach \i in {0,2,...,10} \node[small] at ({3.8+(\i+0.5)*0.7},-1.6) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
-    \begin{scope}[shift={(3.8,-2.95)}, x=0.7cm, y=1.05cm]\daiCY\end{scope}
-    \begin{scope}[shift={(3.8,-4.9)}, x=0.7cm, y=1.05cm]\daiCYtb\end{scope}
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,-2.43) {\textbf{Kubelka--Munk}\\xanh lơ : vàng};
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,-4.38) {\textbf{Trung bình RGB}\\xanh lơ : vàng};
-    \draw[hustred, line width=1.6pt, rounded corners=2pt] (6.6,-1.85) rectangle (7.3,-5.0);
-    \fill[mxanh, rounded corners=4pt] (11.9,-1.9) rectangle ++(3.0,-1.05);
-    \definecolor{tbxanh}{RGB}{102,173,127}
-    \fill[tbxanh, rounded corners=4pt] (11.9,-3.85) rectangle ++(3.0,-1.05);
-    \node[small, text=hustblack] at (13.4,-2.43) {(104, 174, 84)}; \node[small, text=hustblack] at (13.4,-4.38) {(102, 173, 127)};
-    \foreach \y/\t in {-6.3/{hồng : vàng}, -7.3/{xanh lơ : hồng}} \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,\y+0.37) {\t};
-    \begin{scope}[shift={(3.8,-6.3)}, x=0.7cm, y=0.75cm]\daiMY\end{scope}
-    \begin{scope}[shift={(3.8,-7.3)}, x=0.7cm, y=0.75cm]\daiCM\end{scope}
-    \node[chu, anchor=north west, text width=3.2cm, inner sep=0, font=\dfont\footnotesize] at (11.9,-5.6) {Chỉ cần 10 đến 20\% hồng là vàng đã đổi màu rõ, vì hồng hút ánh sáng lục rất mạnh.};
-    \nguon{Mỗi ô cách nhau 10\%. Màu tính bằng chính hàm web đang dùng.}
-  \end{trang}
-\end{frame}
-
-\begin{frame}{Từ chỗ bấm trên đĩa màu ra số gam cần bơm}
-  \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (7.7,-8.3);
-    \begin{scope}\clip (4.25,-4.8) circle (2.9);\node[inner sep=0] at (4.25,-4.8) {\includegraphics[width=5.84cm]{ky-thuat/anh/dia-mau.jpg}};\end{scope}
-    % cam: góc 60 độ, sát mép
-    \draw[white, line width=2.4pt] (6.61,-3.44) circle (0.2); \draw[hustblack, line width=1pt] (6.61,-3.44) circle (0.25);
-    \draw[white, line width=1pt, dashed] (4.25,-4.8) -- (6.39,-3.56);
-    \fill[white] (4.25,-4.8) circle (0.07);
-    \foreach \y/\t/\g in {
-      -1.35/{Góc chọn tông màu}/{Đi qua sáu mốc: hồng, cam, vàng, xanh lá, xanh lơ, tím.},
-      -2.95/{Khoảng cách chọn độ rực}/{Mép đĩa chỉ gồm một hoặc hai màu gốc, càng vào tâm càng xám.}}
-      \node[chu, anchor=north west, text width=6.8cm, inner sep=0] at (8.3,\y) {\strut{\color{hustred}\textbf{\t}}\\[2pt]{\footnotesize\g}};
-    \node[chu, anchor=north west, inner sep=0] at (8.3,-4.6) {\strut{\color{hustred}\textbf{Tỉ lệ nhân với khối lượng mẻ}}};
-    \node[anchor=west, inner sep=0] at (8.3,-5.65) {$\displaystyle m_i = M\times\frac{p_i}{100}$};
-    \fill[mcam, rounded corners=6pt] (8.3,-6.45) rectangle ++(1.9,-1.85);
-    \node[font=\dfont\small\bfseries, align=center] at (9.25,-7.375) {Cam\\200 g};
-    \draw[darrow] (10.35,-7.375) -- (11.0,-7.375);
-    \foreach \x/\c/\t/\p/\tc in {11.15/pc/{0 g}/{0\%}/white, 12.53/pm/{60 g}/{30\%}/white, 13.91/py/{140 g}/{70\%}/hustblack}{
-      \fill[\c, rounded corners=6pt] (\x,-6.45) rectangle ++(1.28,-1.85);
-      \node[font=\dfont\small\bfseries, text=\tc] at (\x+0.64,-7.1) {\t}; \node[font=\dfont\scriptsize, text=\tc] at (\x+0.64,-7.75) {\p};}
-  \end{trang}
-\end{frame}
-
-% ==================== PHẦN 2: MÁY PHA ====================
-\trangphan{2}{Máy pha}{Cấu tạo và cảm biến\\ Hai vi điều khiển\\ Điều khiển bơm\\ Kết quả đo}{\node[inner sep=0] at (12.4,-4.9) {\includegraphics[width=6.1cm]{ky-thuat/anh/3d-ket-qua.png}};}
-
-\begin{frame}{Cấu tạo máy}
+\begin{frame}{Cấu tạo máy}\neo{ct}
   \begin{trang}
     \khung{0.8}{-1.25}{7.6}{7.05}{width=7.6cm}{3d-cau-tao.png}
     % toạ độ tính từ điểm trên mô hình, xem ve-3d.mjs
@@ -312,7 +355,7 @@
   \end{trang}
 \end{frame}
 
-\begin{frame}{Hai vi điều khiển chia nhau việc đo và việc điều khiển}
+\begin{frame}{Hai vi điều khiển chia nhau việc đo và việc điều khiển}\neo{hai}
   \begin{trang}
     \begin{scope}[shift={(1.9,-3.35)}]
       \node[n, minimum width=2.4cm] (us) at (0,1.2) {3 HC-SR04\\mức màu};
@@ -337,7 +380,7 @@
   \end{trang}
 \end{frame}
 
-\begin{frame}{Quy trình pha một mẻ}
+\begin{frame}{Quy trình pha một mẻ}\neo{qt}
   \begin{trang}
     \foreach \x/\y/\k/\c/\t/\g in {
       0.8/-1.2/1/dline/{Kiểm tra}/{khay, cân,\\mức màu},
@@ -388,7 +431,7 @@
   \end{trang}
 \end{frame}
 
-\begin{frame}{Phần mềm trên ESP32 tách điều khiển khỏi mạng}
+\begin{frame}{Phần mềm trên ESP32 tách điều khiển khỏi mạng}\neo{pm}
   \begin{trang}
     \fill[hustred0!60, rounded corners=6pt] (0.8,-1.3) rectangle (9.7,-5.75);
     \fill[nen, rounded corners=6pt] (10.1,-1.3) rectangle (15.2,-5.75);
@@ -403,12 +446,203 @@
     \foreach \x/\t/\g in {
       0.8/{Bơm tắt đúng lúc}/{Tác vụ điều khiển có mức ưu tiên cao nhất và không phải chờ mạng.},
       5.7/{Không treo máy}/{Watchdog khởi động lại ESP32 nếu tác vụ điều khiển đứng quá 3 giây.},
-      10.6/{Tiết kiệm điện}/{Khi chờ, CPU giảm từ 240 xuống 80\,MHz và mạch lái động cơ ngủ.}}{
+      10.6/{Dừng được ngay}/{Cờ dừng được xem mỗi 20\,ms, nên bấm Dừng trên web là bơm tắt.}}{
       \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (\x,-6.3) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
   \end{trang}
 \end{frame}
 
-\begin{frame}{Cân lệch không quá 0,3\% với bốn vật mẫu}
+\begin{frame}{Máy tự dừng khi có sự cố}\neo{sc}
+  \begin{trang}
+    \foreach \x/\y/\t/\d/\g in {
+      0.8/-1.35/{Mất tín hiệu cân}/{0,5 s}/{không có số đo từ Nano},
+      5.7/-1.35/{Khay bị nhấc ra}/{ngay}/{cân nhẹ hơn nửa khay rỗng},
+      10.6/-1.35/{Bấm Dừng trên web}/{ngay}/{xem cờ dừng mỗi 20\,ms},
+      0.8/-4.55/{Động cơ quá tải}/{1 s}/{DRV8833 báo quá dòng},
+      5.7/-4.55/{Nghẹt ống, hết màu}/{10 s}/{bơm chạy, cân không tăng},
+      10.6/-4.55/{Chương trình treo}/{3 s}/{watchdog khởi động lại ESP32}}{
+      \fill[nen, rounded corners=6pt] (\x,\y) rectangle ++(4.6,-2.85);
+      \node[anchor=west, font=\dfont\LARGE\bfseries, text=hustred, inner sep=0] at (\x+0.3,\y-0.72) {\strut\d};
+      \node[chu, anchor=west, inner sep=0] at (\x+0.3,\y-1.5) {\strut\textbf{\t}};
+      \node[anchor=north west, font=\dfont\footnotesize, text=dmuted, text width=4.0cm, align=left, inner sep=0] at (\x+0.3,\y-1.85) {\strut\g};}
+    \node[chu, anchor=north, inner sep=0] at (8,-7.8) {Mọi kiểm tra đều chạy trên ESP32, không cần kết nối tới server.};
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Màu vẽ vừa hút vừa tán xạ ánh sáng}\neo{mau}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (7.7,-8.3);
+    \begin{scope}
+      \clip[rounded corners=4pt] (1.1,-4.3) rectangle (7.4,-7.3);
+      \fill[mcam!45] (1.1,-4.3) rectangle (7.4,-7.3);
+      \foreach \i in {0,...,62} \fill[mcam] ({1.25+mod(\i*1.37,6.1)},{-4.45-mod(\i*0.83,2.75)}) circle (0.075);
+    \end{scope}
+    \draw[darrow=hustyellow, line width=2.4pt] (1.7,-1.9) -- (2.85,-5.2);
+    \draw[line width=2pt, hustyellow] (2.85,-5.2) -- (3.35,-6.6);
+    \fill[hustblack] (3.35,-6.6) circle (0.13);
+    \draw[line width=2pt, hustyellow] (2.85,-5.2) -- (4.3,-5.9) -- (5.2,-5.1);
+    \draw[darrow=hustyellow, line width=2pt] (5.2,-5.1) -- (6.45,-1.9);
+    \fill[hustred] (2.85,-5.2) circle (0.09) (4.3,-5.9) circle (0.09) (5.2,-5.1) circle (0.09);
+    \node[chu, anchor=west, font=\dfont\footnotesize] at (2.1,-2.1) {ánh sáng tới};
+    \node[chu, anchor=east, font=\dfont\footnotesize, align=right] at (5.7,-2.95) {phần dội lại:\\độ phản xạ $R$};
+    \node[chu, anchor=west, font=\dfont\footnotesize] at (3.5,-6.75) {bị hút ($K$)};
+    \node[chu, anchor=west, font=\dfont\footnotesize] at (5.35,-5.55) {tán xạ ($S$)};
+    \node[small] at (4.25,-7.75) {lớp màu đục, đủ dày để không lộ nền};
+    \foreach \y/\t in {-1.35/{1. Đổi độ phản xạ ra tỉ số $K/S$}, -3.75/{2. Cộng theo lượng màu $c_i$}, -6.35/{3. Đổi ngược ra độ phản xạ}}
+      \node[chu, anchor=north west, text=hustred, inner sep=0] at (8.3,\y) {\strut\textbf{\t}};
+    \node[anchor=west, inner sep=0] at (8.6,-2.6) {$\displaystyle \frac{K}{S}=\frac{(1-R)^2}{2R}$};
+    \node[anchor=west, inner sep=0] at (8.6,-5.1) {$\displaystyle a=\left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i}$};
+    \node[anchor=west, inner sep=0] at (8.6,-7.2) {$\displaystyle R=1+a-\sqrt{a^2+2a}$};
+    \node[small, anchor=west, inner sep=0] at (8.3,-8.1) {Mô hình Kubelka--Munk (1931), dùng cho màu đục.};
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Trộn trên từng bước sóng, không trộn trên mã màu}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (10.3,-8.0);
+    \node[inner sep=0] at (5.5,-4.65) {\hinhracam{9.4cm}{7.0cm}};
+    \foreach \y/\c/\cao/\t/\g in {
+      -1.35/pm/1.25/{Hồng}/{Hút mạnh lục và lam, dội phần đỏ.},
+      -3.0/py/0.85/{Vàng}/{Hút lam, dội cả lục lẫn đỏ.},
+      -4.45/mcam/1.75/{30\% hồng, 70\% vàng}/{Vùng đỏ dội trên 80\%, vùng lam chỉ còn khoảng 5\%. Mắt thấy màu cam.}}{
+      \fill[\c, rounded corners=1.5pt] (10.75,\y-0.02) rectangle ++(0.1,-\cao);
+      \node[chu, anchor=north west, text width=4.1cm, inner sep=0] at (11.05,\y) {\strut\textbf{\t}\\[2pt]{\footnotesize\g}};}
+    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (10.75,-6.75) {{\footnotesize Web tính ở \textbf{16 bước sóng}, từ 400 đến 700 nm, cách nhau 20~nm.}};
+    \nguon{Phổ của từng lọ màu được suy từ mã màu ước lượng, theo phương pháp Burns (2017).}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Kubelka--Munk cho màu trộn rực hơn trung bình mã màu}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.25) rectangle (15.2,-5.3);
+    \foreach \i in {0,2,...,10} \node[small] at ({3.8+(\i+0.5)*0.7},-1.6) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
+    \begin{scope}[shift={(3.8,-2.95)}, x=0.7cm, y=1.05cm]\daiCY\end{scope}
+    \begin{scope}[shift={(3.8,-4.9)}, x=0.7cm, y=1.05cm]\daiCYtb\end{scope}
+    \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,-2.43) {\textbf{Kubelka--Munk}\\xanh lơ : vàng};
+    \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,-4.38) {\textbf{Trung bình RGB}\\xanh lơ : vàng};
+    \draw[hustred, line width=1.6pt, rounded corners=2pt] (6.6,-1.85) rectangle (7.3,-5.0);
+    \fill[mxanh, rounded corners=4pt] (11.9,-1.9) rectangle ++(3.0,-1.05);
+    \definecolor{tbxanh}{RGB}{102,173,127}
+    \fill[tbxanh, rounded corners=4pt] (11.9,-3.85) rectangle ++(3.0,-1.05);
+    \node[small, text=hustblack] at (13.4,-2.43) {(104, 174, 84)}; \node[small, text=hustblack] at (13.4,-4.38) {(102, 173, 127)};
+    \foreach \y/\t in {-6.3/{hồng : vàng}, -7.3/{xanh lơ : hồng}} \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,\y+0.37) {\t};
+    \begin{scope}[shift={(3.8,-6.3)}, x=0.7cm, y=0.75cm]\daiMY\end{scope}
+    \begin{scope}[shift={(3.8,-7.3)}, x=0.7cm, y=0.75cm]\daiCM\end{scope}
+    \node[chu, anchor=north west, text width=3.2cm, inner sep=0, font=\dfont\footnotesize] at (11.9,-5.6) {Chỉ cần 10 đến 20\% hồng là vàng đã đổi màu rõ, vì hồng hút ánh sáng lục rất mạnh.};
+    \nguon{Mỗi ô cách nhau 10\%. Màu tính bằng chính hàm web đang dùng.}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Từ chỗ bấm trên đĩa màu ra số gam cần bơm}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (7.7,-8.3);
+    \begin{scope}\clip (4.25,-4.8) circle (2.9);\node[inner sep=0] at (4.25,-4.8) {\includegraphics[width=5.84cm]{ky-thuat/anh/dia-mau.jpg}};\end{scope}
+    % cam: góc 60 độ, sát mép
+    \draw[white, line width=2.4pt] (6.61,-3.44) circle (0.2); \draw[hustblack, line width=1pt] (6.61,-3.44) circle (0.25);
+    \draw[white, line width=1pt, dashed] (4.25,-4.8) -- (6.39,-3.56);
+    \fill[white] (4.25,-4.8) circle (0.07);
+    \foreach \y/\t/\g in {
+      -1.35/{Góc chọn tông màu}/{Đi qua sáu mốc: hồng, cam, vàng, xanh lá, xanh lơ, tím.},
+      -2.95/{Khoảng cách chọn độ rực}/{Mép đĩa chỉ gồm một hoặc hai màu gốc, càng vào tâm càng xám.}}
+      \node[chu, anchor=north west, text width=6.8cm, inner sep=0] at (8.3,\y) {\strut{\color{hustred}\textbf{\t}}\\[2pt]{\footnotesize\g}};
+    \node[chu, anchor=north west, inner sep=0] at (8.3,-4.6) {\strut{\color{hustred}\textbf{Tỉ lệ nhân với khối lượng mẻ}}};
+    \node[anchor=west, inner sep=0] at (8.3,-5.65) {$\displaystyle m_i = M\times\frac{p_i}{100}$};
+    \fill[mcam, rounded corners=6pt] (8.3,-6.45) rectangle ++(1.9,-1.85);
+    \node[font=\dfont\small\bfseries, align=center] at (9.25,-7.375) {Cam\\200 g};
+    \draw[darrow] (10.35,-7.375) -- (11.0,-7.375);
+    \foreach \x/\c/\t/\p/\tc in {11.15/pc/{0 g}/{0\%}/white, 12.53/pm/{60 g}/{30\%}/white, 13.91/py/{140 g}/{70\%}/hustblack}{
+      \fill[\c, rounded corners=6pt] (\x,-6.45) rectangle ++(1.28,-1.85);
+      \node[font=\dfont\small\bfseries, text=\tc] at (\x+0.64,-7.1) {\t}; \node[font=\dfont\scriptsize, text=\tc] at (\x+0.64,-7.75) {\p};}
+  \end{trang}
+\end{frame}
+
+% ==================== PHẦN 3: SERVER VÀ WEB (TRUNG) ====================
+\trangphan{3}{Server và web}{Lê Thành Trung}{Server và API\\ Bảng điều khiển\\ Bảo mật\\ Kết quả đo, kiểm tra\\ Máy thật và demo}{%
+    \fill[hustblack, rounded corners=6pt] (9.55,-3.7) rectangle ++(5.9,-2.95); \anh{9.65}{-3.8}{5.7}{2.75}{width=5.75cm}{web.jpg}}
+
+\begin{frame}{Server nhận lệnh từ web và quản lý các máy}\neo{sv}
+  \begin{trang}
+    \node[anchor=north west, inner sep=0] at (0.8,-1.35) {\footnotesize
+      \renewcommand{\arraystretch}{1.5}\setlength{\tabcolsep}{5pt}
+      \begin{tabular}{@{}lL{4.35cm}@{}}
+        \toprule
+        API & Việc làm \\ \midrule
+        \texttt{POST /api/devices/\{id\}/mix} & ra lệnh pha \\
+        \texttt{POST /api/devices/\{id\}/stop} & ra lệnh dừng \\
+        \texttt{GET /api/batches} & lịch sử các mẻ, có bản CSV \\
+        \texttt{GET /api/recipes} & màu đã lưu \\
+        \texttt{GET /api/alerts} & cảnh báo của các máy \\
+        \texttt{GET /api/devices} & danh sách máy \\
+        \texttt{GET /api/users} & người dùng, chỉ quản trị viên \\
+        \texttt{GET /ws} & mở kênh WebSocket \\
+        \bottomrule
+      \end{tabular}};
+    \foreach \y/\t/\g in {
+      -1.35/{REST cho hành động}/{Pha, dừng, lưu màu, xem lịch sử. Mỗi yêu cầu đều được kiểm tra quyền.},
+      -3.3/{WebSocket cho số liệu}/{Server tự đẩy số gam và trạng thái lên web, trình duyệt không phải hỏi.}}
+      \node[chu, anchor=north west, text width=4.3cm, inner sep=0] at (10.9,\y) {\strut{\color{hustred}\textbf{\t}}\\[2pt]{\footnotesize\g}};
+    \node[chu, anchor=north west, text width=4.3cm, inner sep=0] at (10.9,-5.25) {\strut{\color{hustred}\textbf{SQLite không ghi trùng}}\\[2pt]{\footnotesize Mỗi mẻ một mã. Nhận lại cùng kết quả thì bỏ qua.}};
+    \foreach \x/\t in {0.8/{Viết bằng Go}, 4.45/{Broker nhúng sẵn}, 8.1/{Sao lưu mỗi ngày}, 11.75/{Chạy bằng Docker}}{
+      \fill[nen, rounded corners=5pt] (\x,-7.3) rectangle ++(3.45,-0.95);
+      \node[font=\dfont\footnotesize\bfseries, text=dtext] at (\x+1.725,-7.775) {\t};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Một lần bấm Pha đi qua những đâu}\neo{lenh}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.2) rectangle (11.0,-8.5);
+    \foreach \x/\t/\c in {2.1/{Trình duyệt}/dline, 5.9/Server/hustyellow, 9.7/ESP32/hustred}{
+      \draw[dashed, dline!70] (\x,-2.2) -- (\x,-8.3);
+      \node[n=\c, minimum width=2.1cm, minimum height=0.7cm] at (\x,-1.75) {\textbf{\t}};}
+    \draw[darrow] (2.1,-2.95) -- node[small, above]{\texttt{POST .../mix}} (5.9,-2.95);
+    \draw[darrow] (5.9,-3.5) -- node[small, above]{\texttt{/cmd}: lệnh pha} (9.7,-3.5);
+    \node[small, fill=white, draw=hustred, rounded corners=3pt, inner sep=3pt] at (9.7,-4.1) {bơm và khuấy};
+    \draw[darrow=dline] (9.7,-5.1) -- node[small, above]{\texttt{/telemetry}, mỗi 0,5 giây} (5.9,-5.1);
+    \draw[darrow=dline] (5.9,-5.5) -- node[small, above]{WebSocket} (2.1,-5.5);
+    \draw[darrow=dline] (9.7,-6.5) -- node[small, above]{\texttt{/result}: số gam từng màu} (5.9,-6.5);
+    \node[small, fill=white, draw=hustyellow, rounded corners=3pt, inner sep=3pt] at (5.9,-7.0) {lưu vào SQLite};
+    \draw[darrow] (5.9,-7.85) -- node[small, above]{\texttt{/cmd}: đã lưu} (9.7,-7.85);
+    \foreach \k/\y/\t/\g in {
+      1/-1.35/{Server kiểm tra}/{quyền và công thức, rồi tạo mã mẻ},
+      2/-3.15/{Máy tự pha}/{đổi tỉ lệ ra số gam và điều khiển bơm},
+      3/-4.95/{Web tự cập nhật}/{số gam và bước đang chạy},
+      4/-6.75/{Lưu rồi xác nhận}/{máy nhận xác nhận mới xóa kết quả khỏi flash}}{
+      \node[so] at (11.6,\y-0.22) {\k};
+      \node[chu, anchor=north west, text width=3.3cm, inner sep=0] at (11.95,\y) {\strut\textbf{\t}\\[1pt]{\footnotesize\color{dmuted}\g}};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Bảng điều khiển trên web}\neo{web}
+  \begin{trang}
+    \fill[hustblack, rounded corners=8pt] (0.8,-1.2) rectangle ++(11.0,-5.42);
+    \anh{0.95}{-1.35}{10.7}{5.12}{width=10.86cm}{web.jpg}
+    \foreach \y/\t/\g in {
+      -1.35/{Trực tiếp}/{số gam, mức màu, bước đang chạy},
+      -3.1/{Mô hình 3D}/{màu trong khay và trong lọ đổi theo máy},
+      -4.85/{Điều khiển}/{chọn màu, cỡ mẻ, dừng, pha lại}}{
+      \node[chu, anchor=north west, text width=3.1cm, inner sep=0] at (12.2,\y) {\strut{\color{hustred}\textbf{\t}}\\[2pt]{\footnotesize\g}};}
+    \foreach \x/\t in {0.8/{Lịch sử và xuất CSV}, 4.45/{Hiệu chuẩn máy}, 8.1/{Cảnh báo tự động}, 11.75/{Phân quyền theo máy}}{
+      \fill[nen, rounded corners=5pt] (\x,-7.15) rectangle ++(3.45,-0.95);
+      \node[font=\dfont\footnotesize\bfseries, text=dtext] at (\x+1.725,-7.625) {\t};}
+    \nguon{Ảnh chụp màn hình khi máy vừa pha xong 100 g màu chàm.}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Bảo mật từ thiết bị tới người dùng}\neo{bm}
+  \begin{trang}
+    \foreach \x/\t/\a/\b/\c in {
+      0.8/{Đường truyền}/{MQTT mã hóa bằng TLS}/{Máy kiểm tra chứng chỉ của server}/{Server giả mạo không nhận được khóa},
+      5.7/{Thiết bị}/{Mỗi máy một khóa riêng}/{Chỉ đọc và ghi được kênh của chính mình}/{Thu hồi từng máy ngay trên web},
+      10.6/{Người dùng}/{Mật khẩu băm bằng bcrypt}/{Quyền được kiểm tra ở mọi yêu cầu}/{Nhập sai 5 lần thì chờ 15 phút}}{
+      \fill[nen, rounded corners=6pt] (\x,-1.35) rectangle ++(4.6,-5.6);
+      \fill[hustred, rounded corners=1.5pt] (\x+0.3,-1.75) rectangle ++(0.6,-0.08);
+      \node[anchor=west, font=\dfont\large\bfseries, text=hustred, inner sep=0] at (\x+0.3,-2.3) {\strut\t};
+      \foreach \y/\s in {-3.0/\a, -4.25/\b, -5.5/\c}
+        \node[anchor=north west, font=\dfont\small, text width=4.0cm, align=left, inner sep=0] at (\x+0.3,\y) {\strut\s};}
+    \node[chu, anchor=north, inner sep=0] at (8,-7.55) {Khóa riêng của từng máy được nạp khi cài đặt, không nằm trong mã nguồn.};
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Cân lệch không quá 0,3\% với bốn vật mẫu}\neo{do}
   \begin{trang}
     \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (8.6,-8.3);
     \node[anchor=north west, inner sep=0] at (1.15,-1.65) {%
@@ -458,107 +692,6 @@
   \end{trang}
 \end{frame}
 
-% ==================== PHẦN 3: HỆ THỐNG ====================
-\trangphan{3}{Hệ thống}{Kiến trúc và web\\ Xử lý sự cố\\ Mất mạng, mất điện\\ Bảo mật và kiểm tra}{\fill[hustblack, rounded corners=6pt] (9.55,-3.2) rectangle ++(5.9,-2.95); \anh{9.65}{-3.3}{5.7}{2.75}{width=5.75cm}{web.jpg}}
-
-\begin{frame}{Kiến trúc hệ thống}
-  \begin{trang}
-    \begin{scope}[shift={(1.9,-3.4)}]
-      \fill[nen, rounded corners=6pt] (3.2,-2.0) rectangle (8.2,1.4);
-      \node[chu, anchor=north] at (5.7,1.3) {\textbf{Server} (Go)};
-      \node[n, minimum width=2.1cm] (web) at (0.2,0) {\textbf{Trình duyệt}\\React};
-      \node[n, minimum width=1.8cm] (api) at (4.4,0) {API web};
-      \node[n=hustyellow, minimum width=1.8cm] (br) at (7.0,0) {Broker\\MQTT};
-      \node[n, minimum width=1.8cm, minimum height=0.8cm] (db) at (5.7,-1.4) {SQLite};
-      \foreach \d in {0.24,0.12} \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] at (11.7+\d,0+\d) {};
-      \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] (esp) at (11.7,0) {\textbf{ESP32}\\FreeRTOS};
-      \node[inner sep=1pt] (io) at (11.7,-1.98) {\includegraphics[height=2.05cm]{ky-thuat/anh/3d-may.png}};
-      \draw[both] (web) -- node[small, above]{HTTP} node[small, below]{WebSocket} (api);
-      \draw[both, draw=dline] (api) -- (br);
-      \draw[both] (br) -- node[small, above]{MQTT} node[small, below]{TLS, Wi-Fi} (esp);
-      \draw[both, draw=dline] (api.south) |- (db.west);
-      \foreach \x/\t in {0.2/Ứng dụng, 5.7/Xử lý và lưu trữ, 11.7/Thiết bị}
-        \node[font=\dfont\footnotesize\bfseries, text=hustred] at (\x,1.75) {\t};
-    \end{scope}
-    \foreach \x/\t/\g in {
-      0.8/{Một server, nhiều máy}/{Mỗi máy có mã và khóa riêng. Quản trị viên giao máy cho từng người pha.},
-      5.7/{Cập nhật tức thời}/{Khi đang pha, máy gửi trạng thái mỗi 0,5 giây, web hiện ngay qua WebSocket.},
-      10.6/{Cài đặt gọn}/{Broker, API và cơ sở dữ liệu nằm trong một chương trình, chạy bằng Docker.}}{
-      \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (\x,-6.4) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
-  \end{trang}
-\end{frame}
-
-\begin{frame}{Bảng điều khiển trên web}
-  \begin{trang}
-    \fill[hustblack, rounded corners=8pt] (0.8,-1.2) rectangle ++(11.0,-5.42);
-    \anh{0.95}{-1.35}{10.7}{5.12}{width=10.86cm}{web.jpg}
-    \foreach \y/\t/\g in {
-      -1.35/{Trực tiếp}/{số gam, mức màu, bước đang chạy},
-      -3.1/{Mô hình 3D}/{màu trong khay và trong lọ đổi theo máy},
-      -4.85/{Điều khiển}/{chọn màu, cỡ mẻ, dừng, pha lại}}{
-      \node[chu, anchor=north west, text width=3.1cm, inner sep=0] at (12.2,\y) {\strut{\color{hustred}\textbf{\t}}\\[2pt]{\footnotesize\g}};}
-    \foreach \x/\t in {0.8/{Lịch sử và xuất CSV}, 4.45/{Hiệu chuẩn máy}, 8.1/{Cảnh báo tự động}, 11.75/{Phân quyền theo máy}}{
-      \fill[nen, rounded corners=5pt] (\x,-7.15) rectangle ++(3.45,-0.95);
-      \node[font=\dfont\footnotesize\bfseries, text=dtext] at (\x+1.725,-7.625) {\t};}
-    \nguon{Ảnh chụp màn hình khi máy vừa pha xong 100 g màu chàm.}
-  \end{trang}
-\end{frame}
-
-\begin{frame}{Máy tự dừng khi có sự cố}
-  \begin{trang}
-    \foreach \x/\y/\t/\d/\g in {
-      0.8/-1.35/{Mất tín hiệu cân}/{0,5 s}/{không có số đo từ Nano},
-      5.7/-1.35/{Khay bị nhấc ra}/{ngay}/{cân nhẹ hơn nửa khay rỗng},
-      10.6/-1.35/{Bấm Dừng trên web}/{ngay}/{xem cờ dừng mỗi 20\,ms},
-      0.8/-4.55/{Động cơ quá tải}/{1 s}/{DRV8833 báo quá dòng},
-      5.7/-4.55/{Nghẹt ống, hết màu}/{10 s}/{bơm chạy, cân không tăng},
-      10.6/-4.55/{Chương trình treo}/{3 s}/{watchdog khởi động lại ESP32}}{
-      \fill[nen, rounded corners=6pt] (\x,\y) rectangle ++(4.6,-2.85);
-      \node[anchor=west, font=\dfont\LARGE\bfseries, text=hustred, inner sep=0] at (\x+0.3,\y-0.72) {\strut\d};
-      \node[chu, anchor=west, inner sep=0] at (\x+0.3,\y-1.5) {\strut\textbf{\t}};
-      \node[anchor=north west, font=\dfont\footnotesize, text=dmuted, text width=4.0cm, align=left, inner sep=0] at (\x+0.3,\y-1.85) {\strut\g};}
-    \node[chu, anchor=north, inner sep=0] at (8,-7.8) {Mọi kiểm tra đều chạy trên ESP32, không cần kết nối tới server.};
-  \end{trang}
-\end{frame}
-
-\begin{frame}{Kết quả mẻ pha không mất khi mất mạng hoặc mất điện}
-  \begin{trang}
-    \begin{scope}[shift={(2.2,-2.2)}]
-      \node[n, minimum width=2.4cm] (a) at (0,0) {Bắt đầu mẻ};
-      \node[n=hustyellow, minimum width=2.8cm] (b) at (3.8,0) {Ghi flash:\\mẻ đang chạy};
-      \node[n=hustyellow, minimum width=2.8cm] (c) at (7.8,0) {Ghi flash:\\số gam đã bơm};
-      \node[n=hustred, minimum width=2.6cm] (d) at (11.6,0) {Gửi server\\mỗi 3 giây};
-      \node[n, minimum width=2.6cm] (e) at (11.6,-2.0) {Server lưu,\\xác nhận};
-      \node[n, minimum width=2.8cm] (f) at (7.8,-2.0) {Xóa khỏi flash};
-      \node[n, minimum width=2.8cm] (g) at (3.8,-2.0) {Có điện lại:\\báo mẻ bị ngắt};
-      \draw[darrow] (a) -- (b); \draw[darrow] (b) -- node[small, above]{xong} (c);
-      \draw[darrow] (c) -- (d); \draw[darrow] (d) -- (e); \draw[darrow] (e) -- (f);
-      \draw[darrow=dline, dashed] (b) -- node[small, right]{mất điện} (g);
-    \end{scope}
-    \foreach \x/\t/\g in {
-      0.8/{Mất mạng}/{Mẻ đang pha vẫn chạy đến hết. Kết quả nằm trong flash và được gửi bù khi có mạng.},
-      5.7/{Mất điện}/{Máy không tự bơm tiếp, vì khay có thể đã được thay. Người dùng quyết định pha lại.},
-      10.6/{Gửi trùng}/{Mỗi mẻ có mã riêng. Server nhận lại cùng một kết quả thì bỏ qua.}}{
-      \fill[nen, rounded corners=6pt] (\x,-5.55) rectangle ++(4.6,-2.75);
-      \node[chu, anchor=north west, text width=4.0cm, inner sep=0] at (\x+0.3,-5.85) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
-  \end{trang}
-\end{frame}
-
-\begin{frame}{Bảo mật từ thiết bị tới người dùng}
-  \begin{trang}
-    \foreach \x/\t/\a/\b/\c in {
-      0.8/{Đường truyền}/{MQTT mã hóa bằng TLS}/{Máy kiểm tra chứng chỉ của server}/{Server giả mạo không nhận được khóa},
-      5.7/{Thiết bị}/{Mỗi máy một khóa riêng}/{Chỉ đọc và ghi được kênh của chính mình}/{Thu hồi từng máy ngay trên web},
-      10.6/{Người dùng}/{Mật khẩu băm bằng bcrypt}/{Quyền được kiểm tra ở mọi yêu cầu}/{Nhập sai 5 lần thì chờ 15 phút}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.35) rectangle ++(4.6,-5.6);
-      \fill[hustred, rounded corners=1.5pt] (\x+0.3,-1.75) rectangle ++(0.6,-0.08);
-      \node[anchor=west, font=\dfont\large\bfseries, text=hustred, inner sep=0] at (\x+0.3,-2.3) {\strut\t};
-      \foreach \y/\s in {-3.0/\a, -4.25/\b, -5.5/\c}
-        \node[anchor=north west, font=\dfont\small, text width=4.0cm, align=left, inner sep=0] at (\x+0.3,\y) {\strut\s};}
-    \node[chu, anchor=north, inner sep=0] at (8,-7.55) {Khóa riêng của từng máy được nạp khi cài đặt, không nằm trong mã nguồn.};
-  \end{trang}
-\end{frame}
-
 \begin{frame}{Kết quả kiểm tra trên máy}
   \begin{trang}
     \foreach \x/\s/\d in {0.8/7/{mẻ pha với bốn màu}, 5.7/14/{lần bơm, lệch tối đa 0,6 g}, 10.6/{0/116}/{dòng số đo từ Nano bị hỏng}}{
@@ -581,39 +714,8 @@
   \end{trang}
 \end{frame}
 
-\begin{frame}{Thông số kỹ thuật}
-  \begin{trang}
-    \node[anchor=north west, inner sep=0] at (0.8,-1.45) {\footnotesize
-      \renewcommand{\arraystretch}{1.62}
-      \begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
-        \multicolumn{2}{@{}l}{\color{hustred}\small\textbf{Máy pha}} \\ \midrule
-        \color{dmuted}Màu gốc & xanh lơ, hồng, vàng \\
-        \color{dmuted}Cỡ mẻ & 5 đến 300 g \\
-        \color{dmuted}Thời gian khuấy & 45 giây, chỉnh từ 0 đến 30 phút \\
-        \color{dmuted}Điều khiển & ESP32, Arduino Nano \\
-        \color{dmuted}Cân & load cell, HX711 24 bit \\
-        \color{dmuted}Đo mức màu & 3 cảm biến HC-SR04 \\
-        \color{dmuted}Động cơ & 3 bơm và 1 khuấy \\
-        \color{dmuted}Nguồn động cơ & 9\,V \\
-      \end{tabular}};
-    \node[anchor=north west, inner sep=0] at (8.7,-1.45) {\footnotesize
-      \renewcommand{\arraystretch}{1.62}
-      \begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
-        \multicolumn{2}{@{}l}{\color{hustred}\small\textbf{Phần mềm}} \\ \midrule
-        \color{dmuted}Firmware & C++, FreeRTOS \\
-        \color{dmuted}Kết nối & Wi-Fi, MQTT qua TLS \\
-        \color{dmuted}Server & Go, broker MQTT đi kèm \\
-        \color{dmuted}Dữ liệu & SQLite, sao lưu mỗi ngày \\
-        \color{dmuted}Giao diện & React, TypeScript, Three.js \\
-        \color{dmuted}Triển khai & Docker Compose \\
-        \color{dmuted}Kiểm thử & GitHub Actions \\
-        \color{dmuted}Lưu khi mất mạng & 40 mẻ trong flash \\
-      \end{tabular}};
-  \end{trang}
-\end{frame}
-
 % ==================== KẾT: MÁY THẬT, MẪU MÀU, DEMO ====================
-\begin{frame}{Từ mô hình 3D tới máy thật}
+\begin{frame}{Từ mô hình 3D tới máy thật}\neo{demo}
   \begin{trang}
     \khung{0.8}{-1.25}{7.0}{6.5}{width=7.0cm}{3d-cau-tao.png}
     \anh{8.2}{-1.25}{7.0}{6.5}{width=7.05cm}{may.jpg}
@@ -666,6 +768,78 @@
 \begin{frame}[noframenumbering, Thanks]
   \begin{trang}
     \node[anchor=west, font=\dfont\Huge\bfseries, text=hustred, align=left] at (7.0,-4.0) {Cảm ơn\\đã lắng nghe!};
+  \end{trang}
+\end{frame}
+
+% ==================== PHỤ LỤC, dùng khi được hỏi ====================
+\begin{frame}[noframenumbering]{Phụ lục A. Trộn 30\% hồng và 70\% vàng tại 500 nm}
+  \begin{trang}
+    \foreach \x/\t in {0.8/{1. Độ phản xạ $R$}, 4.55/{2. Đổi ra $K/S$}, 8.3/{3. Trộn}, 12.05/{4. Đổi ngược ra $R$}}{
+      \fill[nen, rounded corners=6pt] (\x,-1.3) rectangle ++(3.15,-4.5);
+      \node[chu, anchor=north, text=hustred, inner sep=0] at (\x+1.575,-1.6) {\strut\textbf{\t}};}
+    \tikzset{o/.style={rounded corners=5pt, minimum width=2.3cm, minimum height=1.2cm, font=\dfont\Large\bfseries, inner sep=0}}
+    \node[o, fill=pm, text=white] (h1) at (2.375,-2.9) {0,036};
+    \node[o, fill=py] (v1) at (2.375,-4.7) {0,357};
+    \node[o, draw=pm, line width=1.6pt, fill=white] (h2) at (6.125,-2.9) {12,91};
+    \node[o, draw=py!90!black, line width=1.6pt, fill=white] (v2) at (6.125,-4.7) {0,579};
+    \node[o, draw=mcam, line width=1.6pt, fill=white] (t) at (9.875,-3.8) {1,601};
+    \node[o, fill=mcam] (r) at (13.625,-3.8) {0,200};
+    \node[small, anchor=north] at (h1.south) {hồng}; \node[small, anchor=north] at (v1.south) {vàng}; \node[small, anchor=north] at (r.south) {cam};
+    \draw[darrow] (h1) -- (h2); \draw[darrow] (v1) -- (v2); \draw[darrow] (t) -- (r);
+    \draw[darrow] (h2.east) -- (t.west|-0,-3.6); \draw[darrow] (v2.east) -- (t.west|-0,-4.0);
+    \node[inner sep=0] at (8,-6.75) {$\displaystyle a=\frac{30\times0{,}211\times12{,}91+70\times1\times0{,}579}{30\times0{,}211+70\times1}=1{,}601$};
+    \node[chu, anchor=north, inner sep=0] at (8,-7.65) {Vàng dội lại 36\% ánh sáng này, thêm hồng vào thì chỉ còn \textbf{20\%}.};
+    \nguon{Độ tán xạ $S$ so với vàng: vàng 1, xanh lơ 0,3, hồng 0,211, ước lượng theo độ sáng.}
+  \end{trang}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Phụ lục B. Từ phổ phản xạ ra màu trên màn hình}
+  \begin{trang}
+    \foreach \x/\k/\c/\t in {0.8/do/red!80!black/{Đỏ}, 5.7/luc/green!55!black/{Lục}, 10.6/lam/blue!75!black/{Lam}}{
+      \fill[nen, rounded corners=6pt] (\x,-1.25) rectangle ++(4.6,-3.65);
+      \node[inner sep=0] at (\x+2.25,-3.1) {\hinhkenh{5.1cm}{4.2cm}{\k}{\c}{\t}};}
+    \node[small] at (8,-5.2) {Phần góp của từng bước sóng vào ba kênh, với màu cam};
+    \foreach \y/\c/\a/\b in {-6.1/red!80!black/{0,917}/245, -6.95/green!55!black/{0,253}/138, -7.8/blue!75!black/{0,050}/63}{
+      \fill[\c] (1.1,\y) circle (0.13);
+      \node[font=\dfont\normalsize\bfseries, anchor=west] at (1.35,\y) {\a};
+      \draw[darrow] (2.75,\y) -- (4.35,\y);
+      \node[font=\dfont\normalsize\bfseries, anchor=west] at (4.5,\y) {\b};}
+    \node[small, fill=white, inner sep=2pt] at (3.5,-6.52) {sRGB};
+    \fill[mcam, rounded corners=6pt] (5.7,-5.7) rectangle ++(4.6,-2.5);
+    \node[font=\dfont\small\bfseries, text=dtext] at (8.0,-6.95) {RGB (245, 138, 63)};
+    \node[chu, anchor=north west, text width=4.5cm, inner sep=0] at (10.7,-5.7)
+      {{\color{hustred}\strut\textbf{Theo mắt người nhìn}}\\[3pt]{\footnotesize Cộng 16 bước sóng theo độ nhạy của mắt (CIE 1931, ánh sáng ban ngày D65), rồi đổi sang thang sRGB của màn hình.}};
+  \end{trang}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Phụ lục C. Thông số kỹ thuật}
+  \begin{trang}
+    \node[anchor=north west, inner sep=0] at (0.8,-1.45) {\footnotesize
+      \renewcommand{\arraystretch}{1.62}
+      \begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
+        \multicolumn{2}{@{}l}{\color{hustred}\small\textbf{Máy pha}} \\ \midrule
+        \color{dmuted}Màu gốc & xanh lơ, hồng, vàng \\
+        \color{dmuted}Cỡ mẻ & 5 đến 300 g \\
+        \color{dmuted}Thời gian khuấy & 45 giây, chỉnh từ 0 đến 30 phút \\
+        \color{dmuted}Điều khiển & ESP32, Arduino Nano \\
+        \color{dmuted}Cân & load cell, HX711 24 bit \\
+        \color{dmuted}Đo mức màu & 3 cảm biến HC-SR04 \\
+        \color{dmuted}Động cơ & 3 bơm và 1 khuấy \\
+        \color{dmuted}Nguồn động cơ & 9\,V \\
+      \end{tabular}};
+    \node[anchor=north west, inner sep=0] at (8.7,-1.45) {\footnotesize
+      \renewcommand{\arraystretch}{1.62}
+      \begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
+        \multicolumn{2}{@{}l}{\color{hustred}\small\textbf{Phần mềm}} \\ \midrule
+        \color{dmuted}Firmware & C++, FreeRTOS \\
+        \color{dmuted}Kết nối & Wi-Fi, MQTT qua TLS \\
+        \color{dmuted}Server & Go, broker MQTT đi kèm \\
+        \color{dmuted}Dữ liệu & SQLite, sao lưu mỗi ngày \\
+        \color{dmuted}Giao diện & React, TypeScript, Three.js \\
+        \color{dmuted}Triển khai & Docker Compose \\
+        \color{dmuted}Kiểm thử & GitHub Actions \\
+        \color{dmuted}Lưu khi mất mạng & 40 mẻ trong flash \\
+      \end{tabular}};
   \end{trang}
 \end{frame}
 
