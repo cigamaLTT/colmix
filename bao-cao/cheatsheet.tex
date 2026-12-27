@@ -34,7 +34,7 @@
 \begin{center}\small\begin{tabular}{@{}lllll@{}}\toprule & \textbf{Phần} & \textbf{Trang slide} & \textbf{Đọc trong báo cáo} & \textbf{Đọc trong giải thích thiết kế}\\ \midrule
 \textbf{Long} & mở đầu, mạng & 1--9 & chương 2, 3 (Wi-Fi, MQTT), 8 & mục 1, 2, 3, 7\\
 \textbf{Tuấn Anh} & thiết bị và màu & 10--23 & chương 3 (cảm biến), 4, 6 & mục 4, 5, 6, 8\\
-\textbf{Trung} & server và web, kết quả, demo & 24--33 & chương 5, 7, 9, 10, 11 & mục 9, 10, 11\\ \bottomrule\end{tabular}\end{center}
+\textbf{Trung} & server và web, kết quả, demo & 24--39 & chương 5, 7, 9, 10, 11 & mục 9, 10, 11\\ \bottomrule\end{tabular}\end{center}
 
 \subsection{Nói đúng mức, đừng nói quá}
 \begin{itemize}
@@ -114,30 +114,38 @@ $K$ là độ hấp thụ, $S$ là độ tán xạ, $c_i$ là số phần của 
 \end{itemize}
 
 \clearpage
-\section{Trung: server và web, kết quả, demo (trang 24–33)}
+\section{Trung: server và web, kết quả, demo (trang 24–39)}
 \begin{trang}
-24 & Mọi dữ liệu qua server & Bốn loại dữ liệu: lệnh đi xuống máy, trạng thái đi lên web, kết quả vào cơ sở dữ liệu, lịch sử từ đó ra web. Chỉ theo mũi tên trên hình.\\
-25 & Dữ liệu của một mẻ & Kể theo mẻ Đỏ 100 g: web gửi ``Đỏ, 100 g, server gắn mã rồi chuyển xuống, máy đổi ra 75 g hồng và 25 g vàng, báo số gam lên liên tục, xong thì server lưu rồi xác nhận.\\
-26 & Bảng điều khiển & Chọn màu, chọn cỡ mẻ, bấm Pha. Số gam, mức màu và hình 3D đổi theo máy.\\
-27 & Bảo mật & Ba lớp: đường truyền mã hóa TLS, mỗi máy một khóa riêng, người dùng phải đăng nhập và chỉ thấy máy được giao.\\
-28 & Độ chính xác của cân & Bốn vật mẫu từ 41 đến 260 g, lệch không quá 0,3\%.\\
-29 & Độ chính xác khi bơm & 7 mẻ, 14 lần bơm, lệch tối đa 0,6 g. Từ 100 g trở lên lệch tổng không quá 0,5\%.\\
-30 & Kiểm tra trên máy & Đọc bảng tình huống và kết quả. 116 dòng số từ Nano không hỏng dòng nào.\\
-31 & Mô hình 3D và máy thật & Chỉ từng số trên hai hình: lọ, bơm, khuấy, khay, mạch.\\
-32 & Bốn màu đã pha & Đỏ, cam, xanh lá, chàm. Hàng trên là ảnh chụp, hàng dưới là màu web tính ra.\\
-33 & Demo & Chiếu video mẻ Đỏ 100 g: cần 75 g hồng và 25 g vàng, máy bơm 74,8 g và 24,9 g.\\
+24 & Cấu trúc server & Server đứng giữa web và máy. Chỉ từng khối: API nhận lệnh từ web, broker nối với máy, phần trực tiếp đẩy số liệu, phần dữ liệu, phần cảnh báo.\\
+25 & Ba cách truyền & REST để ra lệnh và lấy dữ liệu, WebSocket để số gam tự hiện, MQTT để nói chuyện với máy pha.\\
+26 & REST API & Mỗi địa chỉ một việc. Đọc ví dụ mẻ Đỏ: web gửi tỉ lệ 0 : 75 : 25 và 100 g, server trả về mã mẻ.\\
+27 & WebSocket & Nếu chỉ có REST thì web phải hỏi liên tục. WebSocket mở một lần, có gì mới server tự đẩy lên.\\
+28 & Một lần bấm Pha & Đi theo mũi tên: gửi lệnh, máy nhận, báo số gam, gửi kết quả, server lưu rồi xác nhận.\\
+29 & Cơ sở dữ liệu & Bảng chính là mẻ pha. Khóa chính là cặp mã máy và mã mẻ, nên không bị ghi trùng.\\
+30 & Bảng điều khiển & Chọn màu, chọn cỡ mẻ, bấm Pha. Số gam, mức màu và hình 3D đổi theo máy.\\
+31 & Lịch sử, cảnh báo & Cảnh báo tự mở khi có chuyện, tự đóng khi hết. Lịch sử lọc được và xuất CSV.\\
+32 & Phân quyền & Người pha chỉ dùng máy được giao, quản trị viên quản lý máy và tài khoản.\\
+33 & Bảo mật & Chọn 3 dòng để nói: dò mật khẩu, nghe lén, lộ khóa của một máy.\\
+34 & Độ chính xác của cân & Bốn vật mẫu từ 41 đến 260 g, lệch không quá 0,3\%.\\
+35 & Độ chính xác khi bơm & 7 mẻ, 14 lần bơm, lệch tối đa 0,6 g. Từ 100 g trở lên lệch tổng không quá 0,5\%.\\
+36 & Kiểm tra trên máy & Đọc bảng tình huống và kết quả.\\
+37--38 & Máy thật, bốn màu & Chỉ từng số trên hai hình, rồi so ảnh màu thật với màu web tính ra.\\
+39 & Demo & Chiếu video mẻ Đỏ 100 g: cần 75 g hồng và 25 g vàng, máy bơm 74,8 g và 24,9 g.\\
 \end{trang}
 \textbf{Số phải nhớ:} sai mật khẩu 5 lần thì chờ 15 phút · phiên đăng nhập 7 ngày · sao lưu mỗi ngày, giữ 14 bản · cảnh báo sắp hết màu khi còn dưới 150 g · cảnh báo mất liên lạc sau 90 giây · mẻ 30 g lệch tổng tới 2,2\%.
 
 \subsection{Khái niệm phải giải thích được}
 \begin{itemize}
-\item \textbf{HTTP:} web hỏi, server trả lời, dùng khi bấm nút hoặc mở lịch sử. \textbf{WebSocket:} giữ kết nối mở, server tự đẩy số gam lên web. \textbf{MQTT:} giữa server và máy pha.
+\item \textbf{HTTP:} web hỏi, server trả lời, dùng khi bấm nút hoặc mở lịch sử. \textbf{REST API} là các địa chỉ HTTP, mỗi địa chỉ một việc: \texttt{GET} để lấy, \texttt{POST} để tạo hoặc ra lệnh, \texttt{DELETE} để xóa. \textbf{WebSocket:} giữ kết nối mở, server tự đẩy số gam lên web. \textbf{MQTT:} giữa server và máy pha.
 \item \textbf{Không mất:} server lưu xong mới xác nhận, chưa xác nhận thì máy gửi lại. \textbf{Không trùng:} khóa chính là cặp mã máy và mã mẻ, gửi lại thì server bỏ qua.
 \item \textbf{Băm mật khẩu:} chỉ lưu kết quả băm, nên lộ cơ sở dữ liệu cũng khó dò ra mật khẩu.
 \item \textbf{CA riêng:} server tự cấp chứng chỉ, máy giữ sẵn chứng chỉ gốc nên nhận ra đúng server của mình.
 \end{itemize}
 \subsection{Dễ bị hỏi}
 \begin{itemize}
+\hoi{Đã có REST sao còn cần WebSocket?}{Số gam đổi liên tục. Dùng REST thì web phải hỏi vài lần mỗi giây, phần lớn là hỏi thừa.}
+\hoi{Sao web không dùng luôn MQTT?}{Khi đó phải đưa tài khoản MQTT ra trình duyệt, và không kiểm tra quyền từng người được ở server.}
+\hoi{Server trả lỗi thế nào?}{Bằng mã HTTP: 400 sai công thức, 401 chưa đăng nhập, 403 không có quyền, 503 máy ngoại tuyến.}
 \hoi{Viết bằng gì?}{Server viết bằng Go, web dùng React, dữ liệu lưu trong SQLite. Đổi ngôn ngữ khác thì cách dữ liệu đi qua lại vẫn như vậy.}
 \hoi{Sao web không gửi thẳng lệnh cho máy?}{Phải qua server để kiểm tra quyền và lưu lịch sử. Khóa của máy cũng không phải đưa ra trình duyệt.}
 \hoi{Server hỏng thì sao?}{Không điều khiển từ xa được, nhưng mẻ đang pha vẫn chạy đến hết và máy giữ được 40 kết quả. Khôi phục từ bản sao lưu.}

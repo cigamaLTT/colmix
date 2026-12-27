@@ -49,6 +49,7 @@
   n/.default=dline,
   small/.style={font=\dfont\scriptsize, text=dmuted, align=center},
   dlabel/.style={font=\dfont\small, text=dtext},
+  bang/.style={draw=#1, line width=1.2pt, fill=white, rounded corners=4pt, font=\dfont\scriptsize, text=dtext, align=left, inner sep=5pt, text width=3.0cm}, bang/.default=dline,
   chu/.style={font=\dfont\small, text=dtext, align=left},
   darrow/.style={-{Stealth[length=7pt]}, line width=1.3pt, draw=#1},
   darrow/.default=hustred,
@@ -157,12 +158,14 @@
     \node[anchor=west, font=\dfont\large\bfseries, text=hustred, inner sep=0] at (11.55,-1.95) {\strut Server và web};
     \node[anchor=west, small, inner sep=0] at (11.55,-2.5) {\strut Lê Thành Trung};
     \draw[dline!40, line width=0.6pt] (10.90,-2.95) -- ++(4.0,0);
-    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-3.50) {\strut Dữ liệu qua server}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-3.50) {\strut\ref{sv}};
-    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-4.28) {\strut Dữ liệu của một mẻ}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-4.28) {\strut\ref{lenh}};
-    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-5.06) {\strut Bảng điều khiển}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-5.06) {\strut\ref{web}};
-    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-5.84) {\strut Bảo mật}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-5.84) {\strut\ref{bm}};
-    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-6.62) {\strut Kết quả đo và kiểm tra}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-6.62) {\strut\ref{do}};
-    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-7.40) {\strut Máy thật và demo}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-7.40) {\strut\ref{demo}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-3.40) {\strut Cấu trúc server}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-3.40) {\strut\ref{sv}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-4.02) {\strut REST API, WebSocket}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-4.02) {\strut\ref{ba}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-4.64) {\strut Đường đi của lệnh pha}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-4.64) {\strut\ref{lenh}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-5.26) {\strut Cơ sở dữ liệu}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-5.26) {\strut\ref{db}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-5.88) {\strut Điều khiển, cảnh báo}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-5.88) {\strut\ref{web}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-6.50) {\strut Phân quyền, bảo mật}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-6.50) {\strut\ref{quyen}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-7.12) {\strut Kết quả đo và kiểm tra}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-7.12) {\strut\ref{do}};
+    \node[anchor=west, chu, font=\dfont\footnotesize, inner sep=0] at (10.90,-7.74) {\strut Máy thật và demo}; \node[anchor=east, chu, font=\dfont\footnotesize\bfseries, text=hustred, inner sep=0] at (14.90,-7.74) {\strut\ref{demo}};
   \end{trang}
 \end{frame}
 
@@ -648,56 +651,140 @@
 \end{frame}
 
 % ==================== PHẦN 3: SERVER VÀ WEB (TRUNG) ====================
-\trangphan{3}{Server và web}{Lê Thành Trung}{Dữ liệu qua server\\ Bảng điều khiển\\ Bảo mật\\ Kết quả đo, kiểm tra\\ Máy thật và demo}{%
+\trangphan{3}{Server và web}{Lê Thành Trung}{REST API, WebSocket\\ Cơ sở dữ liệu\\ Bảng điều khiển\\ Phân quyền, bảo mật\\ Kết quả đo và demo}{%
     \fill[hustblack, rounded corners=6pt] (9.55,-3.7) rectangle ++(5.9,-2.95); \anh{9.65}{-3.8}{5.7}{2.75}{width=5.75cm}{web.jpg}}
 
-\begin{frame}{Mọi dữ liệu đều đi qua server}\neo{sv}
+\begin{frame}{Cấu trúc server}\neo{sv}
   \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.25) rectangle (15.2,-4.75);
-    \node[n, minimum width=2.3cm, minimum height=1.5cm] (w) at (2.4,-2.3) {\textbf{Web}\\người dùng};
-    \node[n=hustyellow, minimum width=2.3cm, minimum height=1.5cm] (s) at (8.0,-2.3) {\textbf{Server}};
-    \node[n=hustred, minimum width=2.3cm, minimum height=1.5cm] (m) at (13.6,-2.3) {\textbf{Máy pha}\\ESP32};
-    \node[n, minimum width=2.9cm, minimum height=0.8cm] (d) at (8.0,-4.15) {Cơ sở dữ liệu};
-    \draw[darrow] (3.55,-1.95) -- node[small, above, text=hustred]{lệnh pha, lệnh dừng} (6.85,-1.95);
-    \draw[darrow] (9.15,-1.95) -- node[small, above, text=hustred]{lệnh pha, lệnh dừng} (12.45,-1.95);
-    \draw[darrow=dline] (12.45,-2.65) -- node[small, below]{số gam, mức màu} (9.15,-2.65);
-    \draw[darrow=dline] (6.85,-2.65) -- node[small, below]{số gam, mức màu} (3.55,-2.65);
-    \draw[both, draw=dline] (s) -- node[small, right]{kết quả từng mẻ} (d);
-    \node[anchor=north, inner sep=0] at (8,-5.05) {\footnotesize
-      \renewcommand{\arraystretch}{1.42}\setlength{\tabcolsep}{6pt}
-      \begin{tabular}{@{}lL{4.3cm}L{3.0cm}L{4.4cm}@{}}
-        \toprule
-        Dữ liệu & Đường đi & Cách truyền & Khi nào \\ \midrule
-        \textbf{Lệnh} & web $\to$ server $\to$ máy & HTTP, MQTT & người dùng bấm Pha hoặc Dừng \\
-        \textbf{Trạng thái} & máy $\to$ server $\to$ web & MQTT, WebSocket & liên tục, mỗi 0,5 giây khi pha \\
-        \textbf{Kết quả} & máy $\to$ server $\to$ cơ sở dữ liệu & MQTT & một lần khi hết mẻ \\
-        \textbf{Lịch sử} & cơ sở dữ liệu $\to$ server $\to$ web & HTTP & người dùng mở xem \\
-        \bottomrule
-      \end{tabular}};
+    \fill[nen, rounded corners=6pt] (3.3,-1.25) rectangle (12.7,-5.95);
+    \node[chu, anchor=north west] at (3.45,-1.35) {\textbf{Server}};
+    \node[n, minimum width=1.9cm, minimum height=1.3cm] (we) at (1.75,-3.75) {\textbf{Web}};
+    \node[n=hustred, minimum width=1.9cm, minimum height=1.3cm] (es) at (14.25,-2.75) {\textbf{Máy pha}};
+    \node[n, minimum width=2.4cm] (ap) at (4.85,-2.75) {\textbf{API}\\kiểm tra quyền};
+    \node[n, minimum width=2.4cm] (fl) at (8.0,-2.75) {\textbf{Quản lý máy}\\nhận tin, gửi lệnh};
+    \node[n=hustyellow, minimum width=2.2cm] (br) at (11.35,-2.75) {\textbf{Broker}\\kiểm tra khóa};
+    \node[n, minimum width=2.4cm] (hb) at (4.85,-4.95) {\textbf{Trực tiếp}\\đẩy số liệu};
+    \node[n, minimum width=2.4cm] (st) at (8.0,-4.95) {\textbf{Dữ liệu}\\mẻ, máy, tài khoản};
+    \node[n, minimum width=2.2cm] (al) at (11.35,-4.95) {\textbf{Cảnh báo}\\mỗi 10 giây};
+    \draw[both] (es) -- (br); \draw[both] (br) -- (fl); \draw[darrow] (ap) -- (fl); \draw[darrow] (fl) -- (st);
+    \draw[darrow=dline] (fl.south west) -- (hb.north east); \draw[darrow=dline] (al) -- (st);
+    \draw[both] (we.north) |- node[small, above, pos=0.72]{HTTP} (ap.west);
+    \draw[darrow=dline] (hb.west) -| node[small, below, pos=0.28]{WebSocket} (we.south);
+    \node[small, anchor=south] at (14.25,-2.1) {qua MQTT};
+    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (0.8,-6.4) {\strut{\color{hustred}\textbf{Server đứng giữa}}\\[2pt]{\footnotesize Web không nối thẳng tới máy. Mọi lệnh qua server để kiểm tra quyền và ghi lại ai ra lệnh.}};
+    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (5.7,-6.4) {\strut{\color{hustred}\textbf{Mỗi phần một việc}}\\[2pt]{\footnotesize Sửa phần cảnh báo hay giao diện thì không đụng tới phần nói chuyện với máy.}};
+    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (10.6,-6.4) {\strut{\color{hustred}\textbf{Thêm máy là chạy ngay}}\\[2pt]{\footnotesize Broker nằm trong server, thêm hay thu hồi máy có tác dụng tức thì.}};
   \end{trang}
 \end{frame}
 
-\begin{frame}{Dữ liệu của một mẻ Đỏ 100 g đi qua những đâu}\neo{lenh}
+\begin{frame}{Ba cách truyền dữ liệu, mỗi cách một việc}\neo{ba}
   \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.2) rectangle (11.0,-8.5);
-    \foreach \x/\t/\c in {2.1/Web/dline, 5.9/Server/hustyellow, 9.7/{Máy pha}/hustred}{
-      \draw[dashed, dline!70] (\x,-2.2) -- (\x,-8.3);
-      \node[n=\c, minimum width=2.1cm, minimum height=0.7cm] at (\x,-1.75) {\textbf{\t}};}
-    \draw[darrow] (2.1,-2.95) -- node[small, above, text=dtext]{Đỏ, 100 g} (5.9,-2.95);
-    \draw[darrow] (5.9,-3.55) -- node[small, above, text=dtext]{0 : 75 : 25, 100 g, mã mẻ} (9.7,-3.55);
-    \node[small, fill=white, draw=hustred, rounded corners=3pt, inner sep=3pt] at (9.7,-4.15) {bơm và khuấy};
-    \draw[darrow=dline] (9.7,-5.15) -- node[small, above, text=dtext]{đã bơm 53,8 g} (5.9,-5.15);
-    \draw[darrow=dline] (5.9,-5.55) -- node[small, above, text=dtext]{đã bơm 53,8 g} (2.1,-5.55);
-    \draw[darrow=dline] (9.7,-6.55) -- node[small, above, text=dtext]{hồng 74,8 g, vàng 24,9 g} (5.9,-6.55);
-    \node[small, fill=white, draw=hustyellow, rounded corners=3pt, inner sep=3pt] at (5.9,-7.05) {lưu lại};
-    \draw[darrow] (5.9,-7.9) -- node[small, above, text=dtext]{đã lưu} (9.7,-7.9);
+    \foreach \x/\t/\k/\a/\b/\c/\d in {
+      0.8/{REST API}/{Web hỏi, server trả lời}/{web $\leftrightarrow$ server}/{ra lệnh, lấy dữ liệu}/{bấm Pha, xem lịch sử}/{mỗi lần một yêu cầu},
+      5.7/{WebSocket}/{Server tự đẩy lên}/{server $\to$ web}/{số liệu đổi liên tục}/{số gam, mức màu, cảnh báo}/{một kết nối giữ mở},
+      10.6/{MQTT}/{Gửi qua broker}/{server $\leftrightarrow$ máy pha}/{nói chuyện với thiết bị}/{lệnh pha, trạng thái, kết quả}/{chịu được mạng yếu}}{
+      \fill[nen, rounded corners=6pt] (\x,-1.35) rectangle ++(4.6,-5.75);
+      \fill[hustred, rounded corners=1.5pt] (\x+0.3,-1.75) rectangle ++(0.6,-0.08);
+      \node[anchor=west, font=\dfont\Large\bfseries, text=hustred, inner sep=0] at (\x+0.3,-2.35) {\strut\t};
+      \node[anchor=west, chu, inner sep=0] at (\x+0.3,-2.95) {\strut\k};
+      \draw[dline!40, line width=0.6pt] (\x+0.3,-3.35) -- ++(4.0,0);
+      \foreach \y/\n/\v in {-3.6/{Ai với ai}/\a, -4.45/{Dùng cho}/\b, -5.3/{Ví dụ}/\c, -6.15/{Đặc điểm}/\d}
+        \node[chu, anchor=north west, text width=4.1cm, inner sep=0] at (\x+0.3,\y) {{\scriptsize\color{dmuted}\strut\n}\\[-2pt]{\footnotesize\strut\v}};}
+    \node[chu, anchor=north, inner sep=0] at (8,-7.55) {Một lần bấm Pha dùng cả ba: REST gửi lệnh, MQTT tới máy, WebSocket báo lên web.};
+  \end{trang}
+\end{frame}
+
+\begin{frame}{REST API: web ra lệnh và lấy dữ liệu}\neo{rest}
+  \begin{trang}
+    \node[anchor=north west, inner sep=0] at (0.8,-1.3) {\footnotesize
+      \renewcommand{\arraystretch}{1.33}\setlength{\tabcolsep}{5pt}
+      \begin{tabular}{@{}lL{3.5cm}@{}}
+        \toprule
+        Địa chỉ & Việc làm \\ \midrule
+        \texttt{POST /api/login} & đăng nhập \\
+        \texttt{GET /api/devices} & các máy được dùng \\
+        \texttt{POST /api/devices/\{id\}/mix} & ra lệnh pha \\
+        \texttt{POST /api/devices/\{id\}/stop} & dừng mẻ đang pha \\
+        \texttt{POST /api/devices/\{id\}/calibrate} & một bước hiệu chuẩn \\
+        \texttt{GET /api/batches}, \texttt{batches.csv} & lịch sử, xuất CSV \\
+        \texttt{GET, POST, DELETE /api/recipes} & xem, lưu, xóa màu \\
+        \texttt{GET /api/alerts} & cảnh báo \\
+        \texttt{GET, POST, PUT /api/users} & quản lý người dùng \\
+        \bottomrule
+      \end{tabular}};
+    \fill[nen, rounded corners=6pt] (10.45,-1.3) rectangle (15.2,-6.75);
+    \node[chu, anchor=north west, inner sep=0] at (10.7,-1.5) {\strut{\color{hustred}\textbf{Web gửi}}};
+    \node[anchor=north west, inner sep=0, font=\ttfamily\scriptsize, align=left] at (10.7,-2.05) {POST .../may-04/mix\\\{"label": "Do",\\\ "c": 0, "m": 75, "y": 25,\\\ "totalGram": 100\}};
+    \draw[dline!40, line width=0.6pt] (10.7,-3.95) -- (14.95,-3.95);
+    \node[chu, anchor=north west, inner sep=0] at (10.7,-4.1) {\strut{\color{hustred}\textbf{Server trả lời}}};
+    \node[anchor=north west, inner sep=0, font=\ttfamily\scriptsize, align=left] at (10.7,-4.65) {200 OK\\\{"commandId":\\\ "w-95ac423872a15146",\\\ "action": "mix", ...\}};
+    \foreach \x/\k/\g in {0.8/400/{sai công thức}, 4.45/401/{chưa đăng nhập}, 8.1/403/{không có quyền}, 11.75/503/{máy ngoại tuyến}}{
+      \fill[nen, rounded corners=5pt] (\x,-7.3) rectangle ++(3.45,-0.95);
+      \node[font=\dfont\footnotesize, text=dtext] at (\x+1.725,-7.775) {{\color{hustred}\textbf{\k}}\ \ \g};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{WebSocket: số gam tự hiện lên web}\neo{ws}
+  \begin{trang}
+    \foreach \x/\t in {0.8/{Nếu web phải hỏi liên tục}, 5.75/{WebSocket}}{
+      \fill[nen, rounded corners=6pt] (\x,-1.3) rectangle ++(4.7,-5.65);
+      \node[chu, anchor=north] at (\x+2.35,-1.4) {\textbf{\t}};
+      \node[small, text=dtext] at (\x+0.8,-2.25) {Web}; \node[small, text=dtext] at (\x+3.9,-2.25) {Server};
+      \draw[dashed, dline!70] (\x+0.8,-2.5) -- ++(0,-4.2); \draw[dashed, dline!70] (\x+3.9,-2.5) -- ++(0,-4.2);}
+    \foreach \y/\g in {-2.95/{chưa đổi}, -4.2/{chưa đổi}, -5.45/{số gam mới}}{
+      \draw[darrow, line width=1pt] (1.6,\y) -- node[small, above, inner sep=1.5pt]{có gì mới không?} (4.7,\y);
+      \draw[darrow=dline, line width=1pt] (4.7,\y-0.55) -- node[small, above, inner sep=1.5pt]{\g} (1.6,\y-0.55);}
+    \draw[darrow, line width=1pt] (6.55,-2.95) -- node[small, above, inner sep=1.5pt]{mở kênh một lần} (9.65,-2.95);
+    \foreach \y/\g in {-3.7/{số gam mới}, -4.45/{số gam mới}, -5.2/{số gam mới}, -5.95/{số gam mới}}
+      \draw[darrow=dline, line width=1pt] (9.65,\y) -- node[small, above, inner sep=1.5pt]{\g} (6.55,\y);
+    \node[chu, anchor=north west, text width=4.2cm, inner sep=0] at (11.0,-1.35) {\strut{\color{hustred}\textbf{Mở trang là thấy ngay}}\\[2pt]{\footnotesize Server nhớ trạng thái mới nhất của từng máy và gửi luôn cho trang vừa mở.}};
+    \node[chu, anchor=north west, text width=4.2cm, inner sep=0] at (11.0,-3.3) {\strut{\color{hustred}\textbf{Không chờ nhau}}\\[2pt]{\footnotesize Mỗi trang web có hàng đợi riêng, trang chậm không làm trang khác chậm theo.}};
+    \node[chu, anchor=north west, text width=4.2cm, inner sep=0] at (11.0,-5.25) {\strut{\color{hustred}\textbf{Đúng người, đúng máy}}\\[2pt]{\footnotesize Người pha chỉ nhận tin của máy được giao. Rớt mạng thì 2 giây sau tự nối lại.}};
+    \node[chu, anchor=west, font=\dfont\footnotesize\bfseries] at (0.7,-7.77) {Server đẩy lên:};
+    \foreach \x/\t in {3.4/{trạng thái}, 5.8/{số gam}, 8.2/{kết quả}, 10.6/{cảnh báo}, 13.0/{nhật ký}}{
+      \fill[nen, rounded corners=5pt] (\x,-7.4) rectangle ++(2.2,-0.75);
+      \node[font=\dfont\footnotesize, text=dtext] at (\x+1.1,-7.775) {\t};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Một lần bấm Pha: mẻ Đỏ 100 g đi qua những đâu}\neo{lenh}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.2) rectangle (11.4,-8.6);
+    \foreach \x/\t/\c in {2.1/Web/dline, 6.1/Server/hustyellow, 10.1/{Máy pha}/hustred}{
+      \draw[dashed, dline!70] (\x,-2.1) -- (\x,-8.45);
+      \node[n=\c, minimum width=2.1cm, minimum height=0.65cm] at (\x,-1.7) {\textbf{\t}};}
+    \tikzset{g/.style={small, above, text=dtext, inner sep=2pt}, l/.style={small, below, inner sep=2pt}}
+    \draw[darrow] (2.1,-2.75) -- node[g]{Đỏ 0 : 75 : 25, 100 g} node[l]{REST: \texttt{POST /mix}} (6.1,-2.75);
+    \draw[darrow] (6.1,-3.45) -- node[g]{lệnh pha kèm mã mẻ} node[l]{MQTT: \texttt{/cmd}} (10.1,-3.45);
+    \draw[darrow=dline] (10.1,-4.55) -- node[g]{đã nhận lệnh} node[l]{\texttt{/reply}} (6.1,-4.55);
+    \draw[darrow=dline] (10.1,-5.65) -- node[g]{đã bơm 53,8 g} node[l]{\texttt{/telemetry}} (6.1,-5.65);
+    \draw[darrow=dline] (6.1,-5.95) -- node[g]{đã bơm 53,8 g} node[l]{WebSocket} (2.1,-5.95);
+    \draw[darrow=dline] (10.1,-6.8) -- node[g]{hồng 74,8 g, vàng 24,9 g} node[l]{\texttt{/result}} (6.1,-6.8);
+    \node[small, fill=white, draw=hustyellow, rounded corners=3pt, inner sep=3pt, anchor=east] at (5.95,-7.35) {ghi vào cơ sở dữ liệu};
+    \draw[darrow] (6.1,-7.95) -- node[g]{đã lưu} node[l]{\texttt{/cmd}} (10.1,-7.95);
     \foreach \k/\y/\t/\g in {
-      1/-1.35/{Gửi lệnh}/{server kiểm tra quyền rồi gắn mã cho mẻ},
-      2/-3.15/{Máy tự pha}/{đổi tỉ lệ ra 75 g hồng và 25 g vàng},
-      3/-4.95/{Báo tiến độ}/{số gam lên web mỗi 0,5 giây},
-      4/-6.75/{Lưu rồi xác nhận}/{chưa nhận được ``đã lưu'' thì máy gửi lại}}{
-      \node[so] at (11.6,\y-0.22) {\k};
-      \node[chu, anchor=north west, text width=3.3cm, inner sep=0] at (11.95,\y) {\strut\textbf{\t}\\[1pt]{\footnotesize\color{dmuted}\g}};}
+      1/-1.35/{Kiểm tra}/{đúng quyền, đúng công thức thì gửi},
+      2/-3.15/{Máy trả lời}/{nhận hay từ chối, kèm lý do},
+      3/-4.95/{Báo tiến độ}/{mỗi 0,5 giây, hiện ngay lên web},
+      4/-6.75/{Lưu rồi xác nhận}/{chưa thấy ``đã lưu'' thì máy gửi lại}}{
+      \node[so] at (11.9,\y-0.22) {\k};
+      \node[chu, anchor=north west, text width=3.0cm, inner sep=0] at (12.25,\y) {\strut\textbf{\t}\\[1pt]{\footnotesize\color{dmuted}\g}};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Cơ sở dữ liệu: không mất, không trùng}\neo{db}
+  \begin{trang}
+    \fill[nen, rounded corners=6pt] (0.8,-1.25) rectangle (15.2,-5.75);
+    \node[bang] (de) at (2.85,-2.35) {{\footnotesize\textbf{Máy}}\\\underline{mã máy}, tên,\\mã băm của khóa};
+    \node[bang=hustred, text width=3.5cm] (ba) at (8.0,-2.55) {{\footnotesize\textbf{Mẻ pha}}\\\underline{mã máy, mã mẻ}\\tên màu, kết quả, lỗi\\số gam cần, số gam bơm\\giờ kết thúc};
+    \node[bang] (or) at (13.15,-2.35) {{\footnotesize\textbf{Lệnh pha}}\\\underline{mã máy, mã mẻ},\\người ra lệnh};
+    \node[bang] (al) at (2.85,-4.75) {{\footnotesize\textbf{Cảnh báo}}\\loại, chi tiết,\\lúc mở, lúc đóng};
+    \node[bang, text width=3.5cm] (du) at (8.0,-4.9) {{\footnotesize\textbf{Giao máy}}\\\underline{mã máy, người dùng}};
+    \node[bang] (us) at (13.15,-4.75) {{\footnotesize\textbf{Người dùng}}\\tên, vai trò,\\mã băm mật khẩu};
+    \draw[line width=1.1pt, dline] (de) -- (ba) (ba) -- (or) (or) -- (us) (us) -- (du) (de) -- (al) (du.north west) -- (de.south east);
+    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (0.8,-6.2) {\strut{\color{hustred}\textbf{Không mất}}\\[2pt]{\footnotesize Server ghi được rồi mới báo ``đã lưu''. Ghi lỗi thì máy tự gửi lại sau 3 giây.}};
+    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (5.7,-6.2) {\strut{\color{hustred}\textbf{Không trùng}}\\[2pt]{\footnotesize Khóa chính là cặp mã máy và mã mẻ (gạch chân). Gửi lại nhiều lần vẫn chỉ có một dòng.}};
+    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (10.6,-6.2) {\strut{\color{hustred}\textbf{Không lưu số gam liên tục}}\\[2pt]{\footnotesize Số liệu trực tiếp chỉ để xem. Dữ liệu được sao lưu mỗi ngày, giữ 14 bản.}};
   \end{trang}
 \end{frame}
 
@@ -717,18 +804,70 @@
   \end{trang}
 \end{frame}
 
+\begin{frame}{Lịch sử, cảnh báo và quản lý nhiều máy}\neo{cb}
+  \begin{trang}
+    \node[chu, anchor=north west, inner sep=0] at (0.8,-1.3) {\strut{\color{hustred}\textbf{Cảnh báo tự mở, tự đóng}}};
+    \node[anchor=north west, inner sep=0] at (0.8,-1.95) {\footnotesize
+      \renewcommand{\arraystretch}{1.5}
+      \begin{tabular}{@{}L{3.5cm}L{5.0cm}L{4.9cm}@{}}
+        \toprule
+        Cảnh báo & Mở khi & Đóng khi \\ \midrule
+        Sắp hết màu & lọ còn dưới 150 g & lọ có từ 200 g trở lên \\
+        Mất liên lạc & quá 90 giây không có kết nối & máy nối lại \\
+        Hỏng cảm biến mức & máy báo không đo được & đo được trở lại \\
+        Mẻ bị lỗi & nghẹt ống, nhấc khay, mất điện & mẻ sau pha xong \\
+        \bottomrule
+      \end{tabular}};
+    \foreach \x/\t/\g in {
+      0.8/{Lịch sử}/{Lọc theo máy, người pha, kết quả, khoảng ngày. Xuất được ra CSV.},
+      5.7/{Nhiều máy}/{Một trang thấy mọi máy: trực tuyến hay không, đang làm gì, còn bao nhiêu màu.},
+      10.6/{Hiệu chuẩn từ xa}/{Lấy mốc cân, đo khay, bơm thử từng màu, đều làm theo hướng dẫn trên web.}}{
+      \fill[nen, rounded corners=6pt] (\x,-5.75) rectangle ++(4.6,-2.6);
+      \node[chu, anchor=north west, text width=4.0cm, inner sep=0] at (\x+0.3,-6.05) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Tài khoản và phân quyền}\neo{quyen}
+  \begin{trang}
+    \node[anchor=north, inner sep=0] at (8,-1.4) {\small
+      \renewcommand{\arraystretch}{1.38}
+      \begin{tabular}{@{}L{7.6cm}>{\centering\arraybackslash}p{2.8cm}>{\centering\arraybackslash}p{2.8cm}@{}}
+        \toprule
+        & \textbf{Người pha} & \textbf{Quản trị viên} \\ \midrule
+        Pha, dừng, xem lịch sử, xem cảnh báo & máy được giao & mọi máy \\
+        Lưu màu mới & có & có \\
+        Thêm, hiệu chuẩn, thu hồi máy & -- & có \\
+        Tạo tài khoản, giao máy cho từng người & -- & có \\
+        Xem nhật ký quản trị & -- & có \\
+        \bottomrule
+      \end{tabular}};
+    \foreach \x/\t/\g in {
+      0.8/{Kiểm tra ở server}/{Mỗi yêu cầu và mỗi tin đẩy lên đều được xét quyền. Web chỉ ẩn nút cho gọn.},
+      5.7/{Có tác dụng ngay}/{Đổi quyền hay khóa tài khoản thì các trang đang mở bị ngắt và phải nối lại.},
+      10.6/{Phiên đăng nhập}/{Có hạn 7 ngày. Đổi mật khẩu thì phiên cũ mất hiệu lực.}}{
+      \fill[nen, rounded corners=6pt] (\x,-5.95) rectangle ++(4.6,-2.45);
+      \node[chu, anchor=north west, text width=4.0cm, inner sep=0] at (\x+0.3,-6.25) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
+  \end{trang}
+\end{frame}
+
 \begin{frame}{Bảo mật từ thiết bị tới người dùng}\neo{bm}
   \begin{trang}
-    \foreach \x/\t/\a/\b/\c in {
-      0.8/{Đường truyền}/{MQTT mã hóa bằng TLS}/{Máy kiểm tra chứng chỉ của server}/{Server giả mạo không nhận được khóa},
-      5.7/{Thiết bị}/{Mỗi máy một khóa riêng}/{Chỉ đọc và ghi được kênh của chính mình}/{Thu hồi từng máy ngay trên web},
-      10.6/{Người dùng}/{Mật khẩu chỉ lưu dạng băm}/{Quyền được kiểm tra ở mọi yêu cầu}/{Nhập sai 5 lần thì chờ 15 phút}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.35) rectangle ++(4.6,-5.6);
-      \fill[hustred, rounded corners=1.5pt] (\x+0.3,-1.75) rectangle ++(0.6,-0.08);
-      \node[anchor=west, font=\dfont\large\bfseries, text=hustred, inner sep=0] at (\x+0.3,-2.3) {\strut\t};
-      \foreach \y/\s in {-3.0/\a, -4.25/\b, -5.5/\c}
-        \node[anchor=north west, font=\dfont\small, text width=4.0cm, align=left, inner sep=0] at (\x+0.3,\y) {\strut\s};}
-    \node[chu, anchor=north, inner sep=0] at (8,-7.55) {Khóa riêng của từng máy được nạp khi cài đặt, không nằm trong mã nguồn.};
+    \node[anchor=north, inner sep=0] at (8,-1.35) {\footnotesize
+      \renewcommand{\arraystretch}{1.55}
+      \begin{tabular}{@{}L{4.9cm}L{9.0cm}@{}}
+        \toprule
+        Nguy cơ & Cách bảo vệ \\ \midrule
+        \textbf{Người lạ mở web} & phải đăng nhập, mọi API và WebSocket đều kiểm tra \\
+        \textbf{Dò mật khẩu} & chỉ lưu mật khẩu dạng băm, nhập sai 5 lần thì chờ 15 phút \\
+        \textbf{Trang khác lợi dụng phiên đăng nhập} & cookie chỉ gửi trong trang của mình, chặn yêu cầu từ trang khác \\
+        \textbf{Chèn mã vào dữ liệu} & dữ liệu luôn đi qua tham số, không ghép thành câu lệnh \\
+        \textbf{Nghe lén} & MQTT mã hóa bằng TLS, web mở từ Internet đi qua HTTPS \\
+        \textbf{Server giả mạo} & máy kiểm tra chứng chỉ trước, đúng server mới gửi khóa \\
+        \textbf{Thiết bị lạ vào hệ thống} & mỗi máy một khóa riêng, chỉ dùng được kênh của chính mình \\
+        \textbf{Lộ khóa của một máy} & thu hồi đúng máy đó trên web, máy khác không ảnh hưởng \\
+        \bottomrule
+      \end{tabular}};
+    \node[chu, anchor=north, inner sep=0] at (8,-7.95) {Khóa của máy được nạp khi cài đặt, không nằm trong mã nguồn.};
   \end{trang}
 \end{frame}
 
@@ -800,7 +939,7 @@
         Khuấy liên tục 30 giây ở 9\,V & mạch lái không quá tải, ESP32 không khởi động lại \\
         \bottomrule
       \end{tabular}};
-    \nguon{Kiểm tra trên máy thật.}
+    \nguon{Kiểm tra trên máy thật. Server và web còn có bộ kiểm thử tự động, chạy lại mỗi khi sửa mã nguồn.}
   \end{trang}
 \end{frame}
 
