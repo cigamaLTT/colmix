@@ -1,5 +1,5 @@
 % !TeX program = xelatex
-% Tóm tắt để ôn trước khi thuyết trình, khớp số trang của slides/ky-thuat/slides.pdf
+% Tóm tắt để ôn trước khi thuyết trình, khớp 30 trang nội dung của slides/ky-thuat/slides.pdf
 % Biên dịch: latexmk -xelatex cheatsheet.tex
 \documentclass[10pt,a4paper]{article}
 \usepackage[margin=1.5cm,top=1.3cm,bottom=1.3cm]{geometry}
@@ -31,10 +31,10 @@
 \end{itemize}
 \textbf{Số chung:} 7 mẻ, 14 lần bơm, lệch lớn nhất 0,6 g mỗi lần. Mẻ từ 100 g trở lên lệch tổng không quá 0,5\%. Cân lệch không quá 0,3\%. Cỡ mẻ từ 5 đến 300 g.
 
-\begin{center}\small\begin{tabular}{@{}lllll@{}}\toprule & \textbf{Phần} & \textbf{Trang slide} & \textbf{Đọc trong báo cáo} & \textbf{Đọc trong giải thích thiết kế}\\ \midrule
-\textbf{Long} & mở đầu, mạng & 1--9 & chương 2, 3 (Wi-Fi, MQTT), 8 & mục 1, 2, 3, 7\\
-\textbf{Tuấn Anh} & thiết bị và màu & 10--23 & chương 3 (cảm biến), 4, 6 & mục 4, 5, 6, 8\\
-\textbf{Trung} & server và web, kết quả, demo & 24--39 & chương 5, 7, 9, 10, 11 & mục 9, 10, 11\\ \bottomrule\end{tabular}\end{center}
+\begin{center}\small\begin{tabular}{@{}llllll@{}}\toprule & \textbf{Phần thuyết trình} & \textbf{Trang} & \textbf{Phụ lục} & \textbf{Đọc trong báo cáo} & \textbf{Giải thích thiết kế}\\ \midrule
+\textbf{Tuấn Anh} & Mở đầu, Chọn màu, Gửi lệnh & 1--13 & E, I & chương 1, 3 (MQTT), 6, 7 & mục 1, 2, 3, 8, 10\\
+\textbf{Long} & Máy pha, Theo dõi \& lưu lại & 14--21 & B, D, H & chương 2, 3 (thiết bị), 4, 5 & mục 4, 5, 6, 9\\
+\textbf{Trung} & Chạy an toàn, Kết quả \& Demo & 22--30 & A, C, F, G & chương 8, 9, 10, 11, 12 & mục 7, 11, 12\\ \bottomrule\end{tabular}\end{center}
 
 \subsection{Nói đúng mức, đừng nói quá}
 \begin{itemize}
@@ -45,117 +45,105 @@
 \end{itemize}
 
 \clearpage
-\section{Long: mở đầu và mạng (trang 1–9)}
+\section{Tuấn Anh: Mở đầu, Chọn màu và Gửi lệnh (trang 1–13)}
 \begin{trang}
-1--2 & Phân công, mục lục & Giới thiệu ba người, mỗi người một phần. Lướt nhanh mục lục.\\
-3 & Giới thiệu COLMIX & Pha bằng mắt thì khó ra lại đúng màu cũ. Máy lưu màu thành tỉ lệ rồi pha theo số gam.\\
-4 & Kết quả chính & Đọc bốn số lớn: 0,6 g; 0,3\%; 0,5 s; 0,5\%.\\
-5 & Kiến trúc hệ thống & Trình duyệt, server, máy pha. Web nói với server bằng HTTP và WebSocket, server nói với ESP32 bằng MQTT có mã hóa TLS. Một server quản lý nhiều máy.\\
-6 & Bảy kênh MQTT & Chỉ \texttt{/cmd} đi xuống máy, sáu kênh còn lại đi lên. Lệnh dùng QoS 1 vì mất lệnh Dừng là nguy hiểm.\\
-7 & Đưa máy mới vào & Lấy mã cài đặt trên web, vào Wi-Fi do máy phát, mở \texttt{192.168.4.1}, nhập Wi-Fi và dán mã.\\
-8 & Mất mạng, mất điện & Mất mạng: pha tiếp đến hết, giữ kết quả trong flash rồi gửi bù. Mất điện: vừa bắt đầu mẻ đã ghi sẵn ``mất điện'', pha xong mới ghi đè bằng kết quả thật.\\
-9 & Tiết kiệm điện & Lúc chờ: CPU chậm lại, gửi tin thưa hơn, mạch lái động cơ ngủ. Wi-Fi vẫn giữ kết nối. Chuyển lời cho Tuấn Anh.\\
+1 & Vấn đề pha màu & Pha bằng mắt phụ thuộc cảm tính, khó lặp lại đúng màu cũ và gây lãng phí nguyên liệu.\\
+2 & Định nghĩa bài toán & Đầu vào là tỉ lệ 3 màu gốc ($p_i$) và cỡ mẻ $M$ (5--300 g), ra số gam $m_i$. Ba ràng buộc: không rút lại được, một cân, mạng có thể mất.\\
+3 & Kiến trúc 3 phần & Web nói với server bằng HTTP và WebSocket; server nói với ESP32 bằng MQTT qua TLS. Một server quản lý nhiều máy.\\
+4 & Hành trình mẻ màu & Giới thiệu nhanh 6 bước theo hành trình một mẻ Đỏ 100 g để người nghe dễ theo dõi.\\
+5 & Chọn màu trên web & Giao diện trực tiếp (số gam, mức màu), mô hình 3D đổi màu theo máy, khu vực chọn màu và điều khiển.\\
+6 & Từ màu ra số gam & Mỗi điểm trên đĩa màu đã là một tỉ lệ. Nhân cỡ mẻ thì ra gam: cam 150 g là 45 g hồng, 105 g vàng.\\
+7 & Phản xạ ánh sáng & $R$ là phần ánh sáng dội lại. Lọ vàng dội 5\% tím, 89\% đỏ nên mắt thấy vàng. Mỗi lọ lưu 16 số $R$.\\
+8 & Công thức Kubelka--Munk & $R$ không cộng được khi trộn. Đổi sang $K/S$, trộn có trọng số $c_i S_i$, rồi đổi ngược lại ra $R$.\\
+9 & Ví dụ 500 nm & Hồng tán xạ yếu ($S=0{,}211$) nên 30 phần chỉ tính như 6,33. Trộn ra 1,60, đổi ngược thì cam dội 0,20.\\
+10 & Đủ 16 bước sóng & Lam và lục bị hút mạnh (dưới 30\%), đỏ dội hơn 80\%, nên mắt thấy màu cam.\\
+11 & Ra mã RGB & Nhân 16 số $R$ với hệ số chuẩn CIE 1931 rồi qua đường cong sRGB ra RGB (245, 138, 63).\\
+12 & Gửi lệnh qua REST API & Mỗi địa chỉ HTTP một việc. Đọc ví dụ \texttt{POST .../mix} mẻ Đỏ 100 g và 4 mã lỗi 400, 401, 403, 503.\\
+13 & Chuyển lệnh qua MQTT & Chỉ \texttt{/cmd} đi xuống máy (QoS 1), 6 kênh còn lại đi lên. Broker tích hợp sẵn trong server. Chuyển lời cho Long.\\
 \end{trang}
-\textbf{Số phải nhớ:} CPU 240 xuống 80 MHz · gửi trạng thái 0,5 giây khi pha, 5 giây khi chờ · gửi lại kết quả mỗi 3 giây · flash giữ 40 mẻ · thử nối lại MQTT mỗi 2 giây · báo còn sống mỗi 15 giây, mất kết nối thì broker biết sau tối đa khoảng 22 giây.
+\textbf{Số phải nhớ:} 16 bước sóng (400--700 nm, cách 20 nm) · $S$ so với vàng: vàng 1, xanh lơ 0,3, hồng 0,211 · tâm đĩa là xám 64 : 24 : 12 · 7 kênh MQTT · giữ kết nối (keep alive) 15 giây, mất tín hiệu thì broker biết sau tối đa khoảng 22 giây.
 
-\subsection{Khái niệm phải giải thích được}
+\subsection{Công thức trộn màu}
+\[ \frac{K}{S}=\frac{(1-R)^2}{2R}\qquad \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum c_i S_i (K/S)_i}{\sum c_i S_i}\qquad R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}} \]
+$K$ là độ hấp thụ, $S$ là độ tán xạ, $c_i$ là số phần của màu $i$.
+
+\subsection{Khái niệm và câu dễ bị hỏi}
 \begin{itemize}
-\item \textbf{Broker:} trạm trung chuyển. Bên gửi đưa tin vào một kênh (topic), ai đăng ký kênh đó thì nhận được.
-\item \textbf{QoS 0} gửi một lần, có thể mất. \textbf{QoS 1} gửi lại tới khi được xác nhận, có thể tới hai lần.
-\item \textbf{Last Will:} lời nhắn ``offline'' gửi sẵn cho broker lúc kết nối. Máy mất kết nối thì broker phát thay.
-\item \textbf{Retained:} broker giữ tin cuối, ai vào sau cũng biết ngay máy đang trực tuyến hay không.
-\end{itemize}
-\subsection{Dễ bị hỏi}
-\begin{itemize}
-\hoi{Vì sao dùng MQTT, không dùng HTTP?}{Với HTTP, máy phải hỏi server liên tục mới biết có lệnh. MQTT đẩy lệnh xuống ngay, lại có sẵn QoS và Last Will.}
-\hoi{Lệnh pha tới hai lần thì có pha hai lần không?}{Không. Mỗi mẻ có một mã, máy thấy trùng mã với mẻ gần nhất thì bỏ qua.}
-\hoi{Kết quả quan trọng sao lại dùng QoS 0?}{Máy tự gửi lại mỗi 3 giây tới khi server báo đã lưu vào cơ sở dữ liệu. QoS 1 chỉ báo tin đã tới broker.}
-\hoi{Gửi lệnh lúc máy mất mạng thì sao?}{Server báo máy ngoại tuyến, không giữ lệnh lại. Nếu giữ thì vừa có mạng máy sẽ tự bơm khi có thể không ai đứng đó.}
-\hoi{Có điện lại sao không pha tiếp?}{Không biết khay đã bị thay hay đổ đi chưa, nên để người dùng quyết định.}
-\hoi{Sao không dùng deep sleep?}{Chế độ đó tắt Wi-Fi, máy sẽ không nhận được lệnh.}
-\hoi{Tiết kiệm được bao nhiêu điện?}{Nhóm chưa đo dòng, đây là việc sẽ làm tiếp.}
-\end{itemize}
-
-\clearpage
-\section{Tuấn Anh: thiết bị và màu (trang 10–23)}
-\begin{trang}
-10 & Cấu tạo máy & Ba lọ màu, ba bơm nhu động, khay đặt trên cân, động cơ khuấy, khối điều khiển.\\
-11 & Cảm biến, chấp hành & Siêu âm đo mức màu còn lại, cân đo số gam đã bơm. Cân mới là thứ quyết định.\\
-12 & Hai vi điều khiển & Nano chạy 5 V nên nối thẳng cảm biến được. Nó gửi 10 dòng mỗi giây sang ESP32, mỗi dòng có mã kiểm tra.\\
-13 & Quy trình một mẻ & Kiểm tra, trừ bì, bơm lần lượt từng màu, khuấy. Bơm lần lượt vì chỉ có một cân.\\
-14 & Bơm dừng theo cân & \textbf{Trang quan trọng nhất.} Bơm hết công suất, mỗi 20 ms so số cân, tắt sớm $s$ gam vì màu còn chảy thêm. Sau mỗi lần bơm, máy tự chỉnh $s$.\\
-15 & Phần mềm ESP32 & Lõi 1 điều khiển máy, lõi 0 lo mạng. Nối lại mạng có thể mất vài giây, tách ra thì bơm vẫn tắt đúng lúc.\\
-16 & Xử lý sự cố & Mọi kiểm tra chạy trên ESP32, không cần server.\\
-17 & Từ màu ra số gam & Mỗi điểm trên đĩa màu đã là một tỉ lệ. Nhân với cỡ mẻ thì ra gam: cam 150 g là 45 g hồng, 105 g vàng.\\
-18 & Phản xạ ánh sáng & $R$ là phần ánh sáng dội lại. Lọ vàng dội 5\% ánh sáng tím, 89\% ánh sáng đỏ, nên mắt thấy vàng.\\
-19 & Công thức & $R$ không cộng được. Đổi sang $K/S$, trộn theo lượng, đổi ngược lại ra $R$.\\
-20 & Ví dụ 500 nm & Hồng tán xạ yếu nên 30 phần chỉ tính như 6,33. Trộn ra 1,60, đổi ngược thì cam dội 0,20.\\
-21 & Đủ 16 bước sóng & Lam và lục bị hút nhiều, đỏ dội hơn 80\%, nên ra màu cam.\\
-22 & Ra mã RGB & Cộng 16 bước sóng theo chuẩn CIE 1931, đổi sang sRGB thì được 245, 138, 63.\\
-23 & Đổi tỉ lệ & Lấy trung bình RGB thì màu nhạt, kém rực hơn. Chuyển lời cho Trung.\\
-\end{trang}
-\textbf{Số phải nhớ:} so cân mỗi 20 ms · tắt sớm từ 0,3 đến 3 g, bắt đầu từ 1,2 g · chỉ học khi bơm từ 15 g trở lên · chờ 2 giây cho cân đứng yên · khuấy 45 giây, chỉnh được từ 0 đến 30 phút · mất số cân 0,5 giây thì tắt bơm · nghẹt ống sau 10 giây cân tăng không quá 1 g · động cơ quá tải 1 giây · treo 3 giây thì khởi động lại.
-
-\hop{\textbf{Chân nối.} Nano: HX711 ở D2, D3; siêu âm D4--D9; gửi sang ESP32 bằng D10. ESP32: nhận ở 16; bơm xanh lơ 25, hồng 32, vàng 33; khuấy 27; cho driver thức hay ngủ 26; nhận báo quá tải 13.}
-
-\subsection{Ba công thức}
-\[ \frac{K}{S}=\frac{(1-R)^2}{2R}\qquad \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum c_i S_i (K/S)_i}{\sum c_i S_i}\qquad s_{\text{mới}}=\frac{s_{\text{cũ}}+\text{lượng chảy thêm}}{2} \]
-$K$ là độ hấp thụ, $S$ là độ tán xạ, $c_i$ là số phần của màu $i$. $S$ so với vàng: vàng 1, xanh lơ 0,3, hồng 0,211.
-
-\subsection{Dễ bị hỏi}
-\begin{itemize}
-\hoi{Vì sao cần cả Nano lẫn ESP32?}{HC-SR04 và HX711 chạy 5 V, còn chân ESP32 chỉ chịu khoảng 3,6 V. Nano nối thẳng được, ESP32 chỉ cần nhận một dây qua cầu chia áp.}
-\hoi{Vì sao không bơm chậm lại lúc gần đủ?}{Bơm nhu động nhỏ không đủ lực quay ở công suất thấp. Tắt sớm rồi để máy tự học thì đơn giản hơn, và vẫn lệch không quá 0,6 g.}
-\hoi{Vì sao không dùng PID?}{Bơm chỉ thêm được, không rút lại được, nên quan trọng là không bơm vượt.}
-\hoi{Vì sao chỉ dịch điểm tắt nửa đường?}{Để một mẻ bất thường không kéo lệch hẳn các mẻ sau.}
-\hoi{Vì sao không lấy trung bình RGB?}{RGB tả ánh sáng phát ra, còn màu vẽ hút bớt ánh sáng. Xanh lơ và vàng 60 : 40, trung bình ra (102, 173, 127), cách của nhóm ra (104, 174, 84) rực hơn.}
+\hoi{Vì sao không lấy trung bình RGB?}{RGB tả ánh sáng phát ra, còn màu vẽ hút bớt ánh sáng. Xanh lơ và vàng 60 : 40, trung bình ra (102, 173, 127), Kubelka--Munk ra (104, 174, 84) rực hơn (xem Phụ lục I).}
 \hoi{Màu trên web có đúng màu thật không?}{Gần đúng. Phổ và độ tán xạ của ba lọ là ước lượng. Số gam bơm không phụ thuộc vào ước lượng đó.}
-\hoi{Pha được mọi màu không?}{Không, chỉ những màu trộn được từ ba lọ này. Đĩa màu chỉ hiện các màu đó.}
+\hoi{Pha được mọi màu không?}{Không, chỉ những màu trộn được từ ba lọ này. Đĩa màu chỉ hiện các màu pha được.}
+\hoi{Vì sao dùng MQTT thay vì HTTP cho máy pha?}{Với HTTP, ESP32 phải hỏi liên tục mới biết có lệnh. MQTT đẩy lệnh xuống ngay, lại có sẵn QoS và Last Will.}
+\hoi{Sao web không gửi thẳng MQTT cho máy?}{Phải qua server để kiểm tra quyền, lưu lịch sử, và không đưa khóa MQTT của máy ra trình duyệt.}
+\hoi{Lệnh pha dùng QoS 1 tới hai lần thì có pha hai lần không?}{Không. Mỗi mẻ có một \texttt{commandId}, máy thấy trùng mã gần nhất thì bỏ qua.}
+\hoi{Kết quả quan trọng sao lại gửi QoS 0?}{Máy tự gửi lại mỗi 3 giây tới khi server báo đã lưu vào cơ sở dữ liệu (\texttt{ack}). QoS 1 chỉ báo tin đã tới broker.}
 \end{itemize}
 
 \clearpage
-\section{Trung: server và web, kết quả, demo (trang 24–39)}
+\section{Long: Máy pha, Theo dõi và Lưu lại (trang 14–21)}
 \begin{trang}
-24 & Cấu trúc server & Server đứng giữa web và máy. Chỉ từng khối: API nhận lệnh từ web, broker nối với máy, phần trực tiếp đẩy số liệu, phần dữ liệu, phần cảnh báo.\\
-25 & Ba cách truyền & REST để ra lệnh và lấy dữ liệu, WebSocket để số gam tự hiện, MQTT để nói chuyện với máy pha.\\
-26 & REST API & Mỗi địa chỉ một việc. Đọc ví dụ mẻ Đỏ: web gửi tỉ lệ 0 : 75 : 25 và 100 g, server trả về mã mẻ.\\
-27 & WebSocket & Nếu chỉ có REST thì web phải hỏi liên tục. WebSocket mở một lần, có gì mới server tự đẩy lên.\\
-28 & Một lần bấm Pha & Đi theo mũi tên: gửi lệnh, máy nhận, báo số gam, gửi kết quả, server lưu rồi xác nhận.\\
-29 & Cơ sở dữ liệu & Bảng chính là mẻ pha. Khóa chính là cặp mã máy và mã mẻ, nên không bị ghi trùng.\\
-30 & Bảng điều khiển & Chọn màu, chọn cỡ mẻ, bấm Pha. Số gam, mức màu và hình 3D đổi theo máy.\\
-31 & Lịch sử, cảnh báo & Cảnh báo tự mở khi có chuyện, tự đóng khi hết. Lịch sử lọc được và xuất CSV.\\
-32 & Phân quyền & Người pha chỉ dùng máy được giao, quản trị viên quản lý máy và tài khoản.\\
-33 & Bảo mật & Chọn 3 dòng để nói: dò mật khẩu, nghe lén, lộ khóa của một máy.\\
-34 & Độ chính xác của cân & Bốn vật mẫu từ 41 đến 260 g, lệch không quá 0,3\%.\\
-35 & Độ chính xác khi bơm & 7 mẻ, 14 lần bơm, lệch tối đa 0,6 g. Từ 100 g trở lên lệch tổng không quá 0,5\%.\\
-36 & Kiểm tra trên máy & Đọc bảng tình huống và kết quả.\\
-37--38 & Máy thật, bốn màu & Chỉ từng số trên hai hình, rồi so ảnh màu thật với màu web tính ra.\\
-39 & Demo & Chiếu video mẻ Đỏ 100 g: cần 75 g hồng và 25 g vàng, máy bơm 74,8 g và 24,9 g.\\
+14 & Cấu tạo máy & Chỉ 6 cụm trên hình 3D: 3 lọ màu, 3 bơm nhu động, động cơ khuấy, khay trên cân, khối điều khiển, vỏ carton.\\
+15 & Hai vi điều khiển & Nano chạy 5 V nối thẳng 3 HC-SR04 và HX711, gửi 10 dòng/giây qua UART có mã kiểm tra XOR sang ESP32 (3,3 V). ESP32 lái 2 DRV8833.\\
+16 & Quy trình 6 bước & Kiểm tra, trừ bì, bơm lần lượt C, M, Y, rồi khuấy 45 giây. Bơm lần lượt vì cả máy chỉ có một cân.\\
+17 & Bơm dừng theo cân & \textbf{Trang quan trọng nhất.} Bơm hết công suất, mỗi 20 ms so số cân, tắt sớm $s$ gam vì màu còn chảy thêm. Sau mỗi lần bơm máy tự học $s$.\\
+18 & Phần mềm ESP32 & FreeRTOS 2 lõi: lõi 1 chạy \texttt{controlTask} (ưu tiên cao nhất) và \texttt{sensorTask}; lõi 0 chạy \texttt{mqttTask}. Nối mạng chậm không làm trễ lúc tắt bơm.\\
+19 & Theo dõi qua WebSocket & Không để web hỏi liên tục. WebSocket mở một lần, server tự đẩy trạng thái, số gam, kết quả, cảnh báo. Mỗi trang có hàng đợi riêng.\\
+20 & Lưu trữ SQLite & 6 bảng chính, trung tâm là bảng Mẻ pha với khóa chính (mã máy, mã mẻ) nên không bị ghi trùng. Lưu xong mới gửi xác nhận nên không mất.\\
+21 & Luồng mẻ Đỏ 100 g & Đi lại đủ 4 nhịp từ lúc bấm Pha (REST) $\to$ MQTT \texttt{/cmd} $\to$ tiến độ \texttt{/telemetry} + WebSocket $\to$ \texttt{/result} ghi DB rồi \texttt{ack}. Chuyển lời cho Trung.\\
 \end{trang}
-\textbf{Số phải nhớ:} sai mật khẩu 5 lần thì chờ 15 phút · phiên đăng nhập 7 ngày · sao lưu mỗi ngày, giữ 14 bản · cảnh báo sắp hết màu khi còn dưới 150 g · cảnh báo mất liên lạc sau 90 giây · mẻ 30 g lệch tổng tới 2,2\%.
+\textbf{Số phải nhớ:} đọc cân 10 lần/giây · so cân mỗi 20 ms · tắt sớm $s$ từ 0,3 đến 3 g (bắt đầu 1,2 g), chỉ học khi bơm từ 15 g trở lên · chờ 2 giây cho cân đứng yên · khuấy 45 giây (chỉnh 0--30 phút) · sao lưu cơ sở dữ liệu mỗi ngày, giữ 14 bản · WebSocket mất mạng thì tự nối lại sau 2 giây.
+
+\hop{\textbf{Chân nối.} Nano: HX711 ở D2, D3; siêu âm D4--D9; UART gửi sang ESP32 ở D10 (qua cầu chia áp 1 k$\Omega$/2 k$\Omega$). ESP32: nhận ở GPIO 16; bơm C/M/Y ở 25, 32, 33; khuấy 27; chân thức/ngủ DRV8833 ở 26; báo quá tải ở 13.}
+
+\subsection{Công thức tự học điểm tắt sớm}
+\[ s_{\text{mới}} = \frac{s_{\text{cũ}} + \text{lượng chảy thêm}}{2} \]
+Giá trị $s$ lưu riêng cho từng bơm trong flash, nên không mất khi tắt máy.
+
+\subsection{Dễ bị hỏi}
+\begin{itemize}
+\hoi{Vì sao cần cả Nano lẫn ESP32?}{HC-SR04 và HX711 chạy 5 V, còn chân ESP32 chỉ chịu khoảng 3,6 V. Nano nối thẳng cảm biến được, ESP32 chỉ cần nhận một dây UART qua cầu chia áp.}
+\hoi{Vì sao không bơm chậm lại lúc gần đủ?}{Bơm nhu động nhỏ không đủ lực quay ở PWM thấp. Bơm hết công suất rồi tắt sớm để máy tự học thì đơn giản hơn mà vẫn lệch không quá 0,6 g.}
+\hoi{Vì sao không dùng PID?}{Bơm chỉ thêm được chứ không rút lại được, nên quan trọng nhất là không bơm vượt.}
+\hoi{Vì sao chỉ dịch điểm tắt nửa đường?}{Để một mẻ bất thường không kéo lệch hẳn các mẻ tiếp theo.}
+\hoi{Đã có REST sao còn cần WebSocket?}{Số gam đổi liên tục mỗi 0,5 giây. Dùng REST thì web phải hỏi lặp lại liên tục, phần lớn là hỏi thừa.}
+\hoi{Vì sao chọn SQLite và không lưu telemetry?}{SQLite gọn trong một file, chỉ ghi lúc kết thúc mẻ nên rất nhẹ. Số liệu trực tiếp chỉ để xem, lưu sẽ làm phình dữ liệu.}
+\hoi{Server viết bằng gì?}{Go (nhúng sẵn broker MQTT), web dùng React/TypeScript, lưu bằng SQLite (xem Phụ lục D, H).}
+\end{itemize}
+
+\clearpage
+\section{Trung: Chạy an toàn, Kết quả và Demo (trang 22–30)}
+\begin{trang}
+22 & Tự dừng khi sự cố & 6 tình huống đều kiểm tra ngay trên ESP32, không cần server: mất cân 0,5 s, nhấc khay, bấm Dừng, quá tải 1 s, nghẹt ống 10 s, watchdog treo 3 s.\\
+23 & Mất mạng, mất điện & Mất mạng: pha tiếp đến hết, giữ kết quả trong flash (40 mẻ) và gửi lại mỗi 3 giây. Mất điện: vừa bắt đầu đã ghi sẵn ``đang chạy'', có điện lại báo mẻ bị ngắt.\\
+24 & Bảo mật toàn tuyến & Chọn 3--4 điểm chính: phân quyền ở server, bcrypt + khóa sau 5 lần sai, MQTT qua TLS với CA riêng, lộ khóa máy nào thu hồi đúng máy đó.\\
+25 & Tiết kiệm điện khi chờ & CPU 240 xuống 80 MHz, gửi trạng thái 0,5 xuống 5 giây, DRV8833 ngủ, Wi-Fi modem sleep nhưng vẫn giữ kết nối nhận lệnh.\\
+26 & Độ chính xác của cân & 4 vật mẫu từ 41 đến 260 g, lệch không quá 0,3\% (0,8 g). Hiệu chuẩn từng bước ngay trên web, lưu hệ số trong flash.\\
+27 & Độ chính xác khi bơm & 4 mẻ tiêu biểu (7 mẻ tổng cộng, 14 lần bơm): mỗi lần bơm lệch tối đa 0,6 g; từ 100 g trở lên lệch tổng không quá 0,5\%.\\
+28 & Kiểm tra trên máy thật & Đọc 5 tình huống đã thử thực tế: bơm không tăng cân, bấm Dừng, nhấc khay lúc khuấy, mất mạng khi đang pha, khuấy 30 s ở 9 V.\\
+29 & Bốn màu thật vs web & So sánh ảnh chụp 4 màu (Đỏ, Cam, Xanh lá, Chàm) trong khay với màu web tính theo Kubelka--Munk.\\
+30 & Demo mẻ Đỏ 100 g & Chiếu video máy thật: cần 75 g hồng và 25 g vàng, máy bơm 74,8 g và 24,9 g (tổng 99,7 g, lệch $-$0,3\%).\\
+\end{trang}
+\textbf{Số phải nhớ:} mất cân 0,5 s · quá tải 1 s · treo 3 s · nghẹt 10 s (tăng $\le 1$ g) · flash giữ 40 mẻ · gửi bù mỗi 3 s · CPU 240 $\to$ 80 MHz · sai mật khẩu 5 lần khóa 15 phút · phiên 7 ngày · cảnh báo sắp hết màu $< 150$ g (tắt $\ge 200$ g) · mất liên lạc $> 90$ s · mẻ 30 g lệch tổng tới 2,2\%.
 
 \subsection{Khái niệm phải giải thích được}
 \begin{itemize}
-\item \textbf{HTTP:} web hỏi, server trả lời, dùng khi bấm nút hoặc mở lịch sử. \textbf{REST API} là các địa chỉ HTTP, mỗi địa chỉ một việc: \texttt{GET} để lấy, \texttt{POST} để tạo hoặc ra lệnh, \texttt{DELETE} để xóa. \textbf{WebSocket:} giữ kết nối mở, server tự đẩy số gam lên web. \textbf{MQTT:} giữa server và máy pha.
-\item \textbf{Không mất:} server lưu xong mới xác nhận, chưa xác nhận thì máy gửi lại. \textbf{Không trùng:} khóa chính là cặp mã máy và mã mẻ, gửi lại thì server bỏ qua.
-\item \textbf{Băm mật khẩu:} chỉ lưu kết quả băm, nên lộ cơ sở dữ liệu cũng khó dò ra mật khẩu.
-\item \textbf{CA riêng:} server tự cấp chứng chỉ, máy giữ sẵn chứng chỉ gốc nên nhận ra đúng server của mình.
+\item \textbf{Ghi trước, sửa sau:} mất điện thì chip tắt ngay không kịp ghi, nên bắt đầu mẻ ghi sẵn trạng thái dở, pha xong mới ghi đè kết quả thật.
+\item \textbf{Băm mật khẩu (bcrypt):} chỉ lưu mã băm cố ý chậm, lộ cơ sở dữ liệu cũng khó dò mật khẩu.
+\item \textbf{CA riêng:} server tự cấp chứng chỉ; máy giữ chứng chỉ gốc từ mã cài đặt nên nhận ra đúng server của mình.
+\item \textbf{Cảnh báo tự mở, tự đóng:} kiểm tra mỗi 10 giây, dùng hai ngưỡng (150 g và 200 g) để tránh báo chập chờn (Phụ lục F).
 \end{itemize}
+
 \subsection{Dễ bị hỏi}
 \begin{itemize}
-\hoi{Đã có REST sao còn cần WebSocket?}{Số gam đổi liên tục. Dùng REST thì web phải hỏi vài lần mỗi giây, phần lớn là hỏi thừa.}
-\hoi{Sao web không dùng luôn MQTT?}{Khi đó phải đưa tài khoản MQTT ra trình duyệt, và không kiểm tra quyền từng người được ở server.}
-\hoi{Server trả lỗi thế nào?}{Bằng mã HTTP: 400 sai công thức, 401 chưa đăng nhập, 403 không có quyền, 503 máy ngoại tuyến.}
-\hoi{Viết bằng gì?}{Server viết bằng Go, web dùng React, dữ liệu lưu trong SQLite. Đổi ngôn ngữ khác thì cách dữ liệu đi qua lại vẫn như vậy.}
-\hoi{Sao web không gửi thẳng lệnh cho máy?}{Phải qua server để kiểm tra quyền và lưu lịch sử. Khóa của máy cũng không phải đưa ra trình duyệt.}
-\hoi{Server hỏng thì sao?}{Không điều khiển từ xa được, nhưng mẻ đang pha vẫn chạy đến hết và máy giữ được 40 kết quả. Khôi phục từ bản sao lưu.}
-\hoi{Lộ khóa của một máy thì sao?}{Thu hồi đúng máy đó trên web. Khóa đó chỉ dùng được kênh của chính máy đó.}
-\hoi{Phân quyền làm ở đâu?}{Ở server, cho mọi yêu cầu. Web chỉ ẩn nút cho gọn.}
-\hoi{0,6 g có tin được không?}{Đó là số cân của chính máy sau khi bơm dừng 2 giây. Cân đã đối chiếu với bốn vật mẫu.}
-\hoi{Vì sao mẻ 30 g lệch nhiều hơn?}{Sai lệch sinh ra lúc tắt bơm và gần như cố định, nên mẻ càng nhỏ thì phần trăm càng lớn.}
-\hoi{Sao lịch sử có mẻ ``đã dừng'' và ``khay bị nhấc ra''?}{Cam 200 g được bấm Dừng, Xanh lá 30 g lúc 19:43 bị nhấc khay, đều trong lúc khuấy, sau khi đã bơm đủ. Số gam trong bảng là số thật.}
-\hoi{Khay trong mô hình 3D tròn, sao máy thật vuông?}{Mô hình là bản vẽ thiết kế, còn khay thật là hộp vuông. Máy trừ bì theo khay thật nên hình dạng khay không ảnh hưởng.}
-\hoi{Sao không demo trực tiếp?}{Máy phải ở cùng mạng với server, đổi phòng là phải cài lại, nên nhóm quay video trước.}
-\hoi{Dừng khẩn cấp thế nào?}{Bấm Dừng trên web. Mất mạng thì phải cắt điện. Nhóm sẽ thêm nút cắt nguồn động cơ.}
+\hoi{Có điện lại sao không tự pha tiếp?}{Không biết khay đã bị thay hay đổ đi chưa, nên báo mẻ bị ngắt để người dùng quyết định.}
+\hoi{Gửi lệnh lúc máy mất mạng thì sao?}{Server trả lỗi 503 và không giữ lệnh lại. Nếu giữ thì vừa có mạng máy sẽ tự bơm khi không ai đứng cạnh.}
+\hoi{Sao không dùng deep sleep?}{Chế độ đó tắt Wi-Fi, máy sẽ không nhận được lệnh từ web.}
+\hoi{Tiết kiệm được bao nhiêu điện?}{Nhóm chưa đo dòng tiêu thụ thực tế, đây là việc sẽ đo tiếp.}
+\hoi{Lộ khóa của một máy thì sao?}{Thu hồi đúng máy đó trên web (Phụ lục G). Khóa đó chỉ dùng được kênh của chính máy đó.}
+\hoi{Phân quyền làm ở đâu?}{Ở server cho mọi API và WebSocket. Web chỉ ẩn nút cho gọn.}
+\hoi{0,6 g có tin được không?}{Đó là số đo từ cân của chính máy sau khi bơm dừng 2 giây, và cân đã đối chiếu với 4 vật mẫu lệch không quá 0,3\%.}
+\hoi{Vì sao mẻ 30 g lệch phần trăm nhiều hơn?}{Sai lệch sinh ra lúc tắt bơm gần như cố định vài phần mười gam, nên mẻ càng nhỏ phần trăm càng lớn.}
+\hoi{Khay trong mô hình 3D tròn, sao máy thật vuông?}{Mô hình là bản vẽ thiết kế, còn khay thật là hộp vuông. Máy trừ bì theo khay thật nên hình dạng không ảnh hưởng.}
+\hoi{Dừng khẩn cấp thế nào khi mất mạng?}{Mất mạng phải cắt nguồn điện. Nhóm sẽ bổ sung nút ngắt nguồn động cơ trực tiếp.}
+\hoi{Sao không demo trực tiếp tại lớp?}{Máy cần chung mạng Wi-Fi với server (đổi phòng phải cài lại Wi-Fi qua \texttt{192.168.4.1}, xem Phụ lục C), nên nhóm quay video trước.}
 \end{itemize}
 \end{document}

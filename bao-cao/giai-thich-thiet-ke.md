@@ -35,7 +35,7 @@ Tài liệu ôn để trả lời câu hỏi. Cần đọc nhanh trước giờ 
 
 ---
 
-## 3. Mạng (Long)
+## 3. Mạng và giao tiếp lệnh (Tuấn Anh)
 
 ### MQTT
 
@@ -81,7 +81,7 @@ Tài liệu ôn để trả lời câu hỏi. Cần đọc nhanh trước giờ 
 
 ---
 
-## 4. Phần cứng (Tuấn Anh)
+## 4. Phần cứng (Long)
 
 ### Chọn linh kiện
 
@@ -152,7 +152,7 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 ---
 
-## 5. Firmware (Tuấn Anh)
+## 5. Firmware (Long)
 
 ### Chia task
 
@@ -212,7 +212,7 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 ---
 
-## 6. Bơm đúng số gam: phần hay bị hỏi nhất
+## 6. Bơm đúng số gam: phần hay bị hỏi nhất (Long)
 
 **Ý tưởng:** vòng điều khiển kín. Vừa bơm vừa cân, dùng số cân để quyết định bước tiếp.
 
@@ -238,7 +238,7 @@ Mỗi máy lắp một khác nên phải đo. Trang Cài đặt trên web hướ
 
 ---
 
-## 7. Mất điện và tiết kiệm điện (Long)
+## 7. Mất điện và tiết kiệm điện (Trung)
 
 ### Ghi trước, sửa sau
 
@@ -306,7 +306,7 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 
 ---
 
-## 9. Server (Trung)
+## 9. Server: dữ liệu và WebSocket (Long)
 
 | Quyết định | Vì sao |
 |---|---|
@@ -351,7 +351,7 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 
 ---
 
-## 10. Dashboard (Trung)
+## 10. Dashboard (Tuấn Anh)
 
 | Quyết định | Vì sao |
 |---|---|
