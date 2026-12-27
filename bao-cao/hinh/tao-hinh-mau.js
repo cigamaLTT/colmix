@@ -1,7 +1,7 @@
-// Tạo hình minh họa phần trộn màu cho slides và báo cáo, lấy số từ chính code của web.
+// Tạo hình minh họa phần trộn màu cho báo cáo, lấy số từ chính code của web.
 // Chạy lại sau khi sửa pha-mau.js:  node tao-hinh-mau.js
 const fs = require('fs'), path = require('path');
-const code = fs.readFileSync(path.join(__dirname, '../simulation/server/web/pha-mau.js'), 'utf8');
+const code = fs.readFileSync(path.join(__dirname, '../../simulation/server/web/pha-mau.js'), 'utf8');
 const { PAINTS, REFLECTANCE: R, SCATTER: S, TO_RGB, K_OVER_S: KS, mixColor } =
   new Function(code + ';return { PAINTS, REFLECTANCE, SCATTER, TO_RGB, K_OVER_S, mixColor }')();
 
@@ -21,11 +21,9 @@ const strip = (a, b, how) => Array.from({ length: 11 }, (_, i) => {
   const m = [0, 0, 0]; m[a] = 100 - 10 * i; m[b] = 10 * i;
   return `\\fill[${'fill=' + rgb(how(m))}] (${i},0) rectangle ++(1.01,1);`;
 }).join('\n');
-const tex = '% Tạo bởi slides/tao-hinh-mau.js, đừng sửa tay\n' +
+const tex = '% Tạo bởi tao-hinh-mau.js, đừng sửa tay\n' +
   Object.entries({ MY: [1, 2, mixColor], CY: [0, 2, mixColor], CM: [0, 1, mixColor], CYtb: [0, 2, average] })
     .map(([name, a]) => `\\newcommand{\\dai${name}}{${strip(...a)}}`).join('\n') + '\n';
 
-for (const dir of ['.', '../bao-cao/hinh']) {
-  fs.writeFileSync(path.join(__dirname, dir, 'tron-mau.dat'), dat);
-  fs.writeFileSync(path.join(__dirname, dir, 'dai-mau.tex'), tex);
-}
+fs.writeFileSync(path.join(__dirname, 'tron-mau.dat'), dat);
+fs.writeFileSync(path.join(__dirname, 'dai-mau.tex'), tex);
