@@ -18,6 +18,7 @@ const STEP = { size: [900, 900], eye: [600, -640, 430], look: [143, -45, 84], fo
 const PART = { size: [1100, 850], level: LEVEL };
 const VIEWS = {
   '3d-may': { size: [1500, 1400], eye: [640, -760, 520], look: [146, -50, 90], fov: 23, level: LEVEL, gram: 220, mix: [0, 30, 70], hoses: [0, 1, 2] },
+  '3d-do': { size: [1500, 1400], eye: [640, -760, 520], look: [146, -50, 90], fov: 23, level: LEVEL, gram: 220, mix: [0, 75, 25], hoses: [0, 1, 2] },
   '3d-cau-tao': { size: [1500, 1400], eye: [700, -640, 560], look: [152, -50, 94], fov: 25, level: LEVEL, gram: 220, mix: [60, 0, 40], hoses: [0, 1, 2] },
   '3d-ket-qua': { size: [1400, 1400], eye: [400, -900, 430], look: [134, -50, 90], fov: 21.5, level: LEVEL, gram: 220, mix: [85, 15, 0], hoses: [0, 1, 2] },
   '3d-buoc-1': { ...STEP, eye: [480, -480, 620], look: [142, -6, 90], fov: 30 },
