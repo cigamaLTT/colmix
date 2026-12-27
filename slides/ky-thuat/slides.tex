@@ -133,6 +133,19 @@
 \end{frame}
 
 % ==================== PHẦN CỨNG ====================
+\begin{frame}{Một mẻ Đỏ 100 g, quay trên máy thật}
+  \begin{trang}
+    \foreach \x/\y/\f/\t in {0.8/-1.3/web-bom/{Giây 8: bơm hồng}, 6.35/-1.3/bom-vang/{Giây 20: bơm vàng}, 0.8/-4.75/khuay/{Giây 93: khuấy}, 6.35/-4.75/web-khuay/{Giây 104: khuấy, đã bơm đủ}}{
+      \anh{\x}{\y}{5.35}{3.1}{width=5.4cm}{\f.jpg}
+      \node[fill=hustred, text=white, rounded corners=2pt, inner xsep=5pt, inner ysep=2.5pt, font=\dfont\scriptsize\bfseries, anchor=south east] at (\x+5.23,\y-2.98) {\strut\t};}
+    \foreach \y/\s/\t/\g in {-1.3/{74,8 g}/{Hồng}/{cần 75 g}, -3.6/{24,9 g}/{Vàng}/{cần 25 g}, -5.9/{99,7 g}/{Tổng}/{cần 100 g}}{
+      \fill[nen, rounded corners=6pt] (12.05,\y) rectangle ++(3.15,-1.95);
+      \node[anchor=west, font=\dfont\LARGE\bfseries, text=hustred, inner sep=0] at (12.3,\y-0.65) {\strut\s};
+      \node[anchor=west, font=\dfont\footnotesize, text=dtext, inner sep=0] at (12.3,\y-1.4) {\strut\textbf{\t}, \g};}
+    \nguon{Khung hình từ video quay liền một mẻ, ngày 26/12/2026. Số gam lấy từ lịch sử mẻ trên server.}
+  \end{trang}
+\end{frame}
+
 \begin{frame}{Cấu tạo máy}
   \begin{trang}
     \anh{0.8}{-1.25}{7.6}{7.05}{width=7.65cm}{may.jpg}
@@ -280,21 +293,21 @@
   \begin{trang}
     \node[anchor=north, inner sep=0] at (8,-1.35) {\small
       \renewcommand{\arraystretch}{1.5}\setlength{\tabcolsep}{9pt}
-      \begin{tabular}{@{}c@{\hspace{8pt}}lrrrrr@{}}
+      \begin{tabular}{@{}c@{\hspace{8pt}}lcrrrrr@{}}
         \toprule
-        \multicolumn{2}{@{}l}{Mẻ} & \multicolumn{1}{c}{Xanh lơ} & \multicolumn{1}{c}{Hồng} & \multicolumn{1}{c}{Vàng} & \multicolumn{1}{c}{Tổng} & Lệch tổng \\ \midrule
-        \mau{mcam} & Cam 200 g & -- & 60,0 / 60 & 139,4 / 140 & 199,4 g & $-$0,3\% \\
-        \mau{mdo} & Đỏ 100 g & -- & 74,8 / 75 & 24,9 / 25 & 99,7 g & $-$0,3\% \\
-        \mau{mcham} & Chàm 100 g & 84,8 / 85 & 14,7 / 15 & -- & 99,5 g & $-$0,5\% \\
-        \mau{mxanh} & Xanh lá 100 g & 60,0 / 60 & -- & 39,9 / 40 & 100,0 g & 0,0\% \\
-        \mau{mxanh} & Xanh lá 30 g & 18,3 / 18 & -- & 11,5 / 12 & 29,8 g & $-$0,7\% \\
-        \mau{mxanh} & Xanh lá 30 g & 17,8 / 18 & -- & 11,7 / 12 & 29,5 g & $-$1,6\% \\
-        \mau{mxanh} & Xanh lá 30 g & 17,7 / 18 & -- & 11,6 / 12 & 29,3 g & $-$2,2\% \\
+        \multicolumn{2}{@{}l}{Mẻ} & Xong lúc & \multicolumn{1}{c}{Xanh lơ} & \multicolumn{1}{c}{Hồng} & \multicolumn{1}{c}{Vàng} & \multicolumn{1}{c}{Tổng} & Lệch tổng \\ \midrule
+        \mau{mcam} & Cam 200 g & 19:59 & -- & 60,0 / 60 & 139,4 / 140 & 199,4 g & $-$0,3\% \\
+        \mau{mdo} & Đỏ 100 g & 20:13 & -- & 74,8 / 75 & 24,9 / 25 & 99,7 g & $-$0,3\% \\
+        \mau{mcham} & Chàm 100 g & 20:18 & 84,8 / 85 & 14,7 / 15 & -- & 99,5 g & $-$0,5\% \\
+        \mau{mxanh} & Xanh lá 100 g & 20:24 & 60,0 / 60 & -- & 39,9 / 40 & 100,0 g & 0,0\% \\
+        \mau{mxanh} & Xanh lá 30 g & 19:53 & 18,3 / 18 & -- & 11,5 / 12 & 29,8 g & $-$0,7\% \\
+        \mau{mxanh} & Xanh lá 30 g & 19:43 & 17,8 / 18 & -- & 11,7 / 12 & 29,5 g & $-$1,6\% \\
+        \mau{mxanh} & Xanh lá 30 g & 19:38 & 17,7 / 18 & -- & 11,6 / 12 & 29,3 g & $-$2,2\% \\
         \bottomrule
       \end{tabular}};
     \node[chu, anchor=north, text width=14.2cm, align=center, inner sep=0] at (8,-7.55)
       {Từ 100 g trở lên, tổng khối lượng lệch không quá \textbf{0,5\%}.};
-    \nguon{Số gam đo được / số gam cần. Đo bằng cân của máy, ngày 26/12/2026.}
+    \nguon{Số gam đo được / số gam cần. Nguồn: lịch sử mẻ trên server, đo bằng cân của máy, ngày 26/12/2026.}
   \end{trang}
 \end{frame}
 
@@ -412,10 +425,11 @@
         Bơm chạy mà cân không tăng & máy tự tắt bơm và báo lỗi trên web \\
         Bấm Dừng trên web & máy dừng, mẻ được ghi vào lịch sử \\
         Nhấc khay khi đang khuấy & động cơ tắt, web báo khay bị nhấc ra \\
+        Mất mạng khi đang pha & ESP32 tự pha tiếp đến hết mẻ \\
         Khuấy liên tục 30 giây ở 9\,V & mạch lái không quá tải, ESP32 không khởi động lại \\
         \bottomrule
       \end{tabular}};
-    \nguon{Kiểm tra trên máy thật, ngày 26/12/2026.}
+    \nguon{Kiểm tra trên máy thật.}
   \end{trang}
 \end{frame}
 
