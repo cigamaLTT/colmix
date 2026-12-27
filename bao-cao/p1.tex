@@ -18,7 +18,7 @@ Ba màu gốc là C, M, Y (cyan, magenta, yellow), tức xanh lơ, hồng, vàng
 \toprule Mã & Yêu cầu & Trình bày ở \\ \midrule\endhead
 \multicolumn{3}{@{}l}{\textbf{Chức năng}}\\
 C1 & Chọn màu bất kỳ mà máy pha được, hoặc chọn màu đã lưu & Chương 6, 7\\
-C2 & Pha tự động theo khối lượng, mỗi mẻ từ 30 đến 300 g & Chương 4\\
+C2 & Pha tự động theo khối lượng, mỗi mẻ từ 5 đến 300 g & Chương 4\\
 C3 & Xem trạng thái, số gam, mức màu còn lại theo thời gian thực & Chương 5, 7\\
 C4 & Dừng mẻ bất cứ lúc nào từ web & Chương 4\\
 C5 & Lưu và xem lại lịch sử các mẻ & Chương 5\\
@@ -46,7 +46,7 @@ Một hệ thống IoT thường được chia thành các tầng để mỗi ph
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}
-\node[n,minimum width=2.5cm](w) at (0,0){\textbf{Dashboard}\\HTML, CSS, JS};
+\node[n,minimum width=2.5cm](w) at (0,0){\textbf{Dashboard}\\React};
 \node[n,minimum width=2.1cm](s) at (4.3,0){\textbf{Server}\\Go};
 \node[n,minimum width=2.1cm](b) at (8.1,0){\textbf{Broker}\\MQTT};
 \node[n=hust,minimum width=2.4cm](e) at (12.4,0){\textbf{ESP32}\\C++, FreeRTOS};
@@ -65,7 +65,7 @@ Một hệ thống IoT thường được chia thành các tầng để mỗi ph
 \item \textbf{Application:} phần người dùng thao tác, là dashboard trên trình duyệt.
 \end{itemize}
 
-ESP32 và server không cần biết địa chỉ của nhau và không cần ở cùng mạng. Cả hai chỉ cần nối tới broker.
+Broker chạy ngay trong server, nên thêm hay thu hồi một máy có tác dụng ngay. ESP32 chủ động nối tới server; server không cần biết địa chỉ của máy.
 
 \section{Các công nghệ sử dụng}
 \begin{longtable}{@{}L{2.5cm}L{4.6cm}L{7.9cm}@{}}
@@ -76,18 +76,16 @@ Thiết bị & C++, Arduino core cho ESP32 và Nano & viết firmware\\
  & ArduinoJson & đọc và tạo JSON\\
  & Preferences (NVS) & lưu kết quả vào bộ nhớ flash\\
  & UART 38400 baud & Nano gửi số đo sang ESP32\\
-Mạng & Wi-Fi, TCP, MQTT 3.1.1 & trao đổi giữa ESP32 và server\\
- & mochi-mqtt 2.7.9 & MQTT broker của nhóm\\
+Mạng & Wi-Fi, TLS, MQTT 3.1.1 & trao đổi giữa ESP32 và server\\
+ & mochi-mqtt 2.7.9 & MQTT broker, nằm trong server\\
 Server & Go, \code{net/http} & REST API và phục vụ trang web\\
- & paho.mqtt.golang 1.5.2 & kết nối MQTT từ server\\
  & gorilla/websocket 1.5.3 & đẩy dữ liệu trực tiếp lên web\\
  & SQLite (modernc.org/sqlite) & lưu công thức và lịch sử\\
-Web & HTML, CSS, JavaScript thuần & giao diện, không dùng framework\\
+Web & React, TypeScript, Vite & giao diện\\
  & Canvas, SVG & vẽ đĩa màu, vẽ biểu đồ khối lượng\\
  & Three.js r170 (WebGL) & hình máy 3D\\
 Màu sắc & Kubelka--Munk, CIE 1931, sRGB & ước lượng màu sau khi trộn\\
-Triển khai & Caddy, HTTPS, SSH reverse tunnel & đưa web lên Internet\\
-Mô phỏng & phần cứng giả lập bằng C++ & chạy firmware khi không có mạch\\
+Triển khai & Docker, Caddy, SSH reverse tunnel & chạy server, đưa web lên Internet\\
 \bottomrule
 \end{longtable}
 
@@ -95,7 +93,7 @@ Mô phỏng & phần cứng giả lập bằng C++ & chạy firmware khi không 
 \begin{figure}[H]\centering
 \begin{tikzpicture}[y=0.78cm]
 \foreach \x/\t in {0/Trình duyệt,4.2/Server,8.4/Broker,12.6/ESP32}{\node[n,minimum width=2.2cm,minimum height=0.7cm] at (\x,0){\textbf{\t}};\draw[black!35,dashed](\x,-0.6)--(\x,-9.6);}
-\draw[m](0,-1.3)--node[c,above]{POST /api/mix}(4.2,-1.3);
+\draw[m](0,-1.3)--node[c,above]{POST .../mix}(4.2,-1.3);
 \draw[m](4.2,-2.1)--node[c,above]{/cmd (mix)}(8.4,-2.1);
 \draw[m](8.4,-2.9)--node[c,above]{/cmd (mix)}(12.6,-2.9);
 \node[c,anchor=east] at (12.4,-3.55){kiểm tra, trừ bì, bơm, khuấy};
@@ -116,7 +114,10 @@ Mô phỏng & phần cứng giả lập bằng C++ & chạy firmware khi không 
 \item Pha xong, ESP32 gửi kết quả. Server ghi vào SQLite rồi gửi xác nhận (\code{ack}). Nhận được xác nhận, ESP32 mới xóa kết quả khỏi flash.
 \end{enumerate}
 
-\section{Thiết kế phần cứng}
+\section{Phần cứng}
+\begin{figure}[H]\centering\includegraphics[width=0.72\textwidth]{\anhmay/may.jpg}
+\caption{Máy đã lắp: ba lọ màu, ba ống dẫn vào khay đặt trên cân, động cơ khuấy và khối điều khiển}\end{figure}
+
 \begin{figure}[H]\centering
 \begin{minipage}{0.47\textwidth}\centering
 \begin{tikzpicture}\node[inner sep=0,anchor=south west](a) at (0,0){\includegraphics[width=6.6cm]{hinh/may.png}};
@@ -126,11 +127,11 @@ Mô phỏng & phần cứng giả lập bằng C++ & chạy firmware khi không 
 \begin{minipage}{0.5\textwidth}\small
 \begin{tabular}{@{}cL{3.1cm}L{3.5cm}@{}}\toprule & Bộ phận & Vai trò\\ \midrule
 1 & 3 HC-SR04 & đo mức màu còn lại\\2 & 3 chai màu & xanh lơ, hồng, vàng\\3 & 3 bơm nhu động & hút màu xuống khay\\4 & Khay, load cell, HX711 & cân màu, nhận biết khay\\5 & Động cơ khuấy & trộn đều màu\\6 & ESP32 & lái động cơ, nối Wi-Fi\\ & Arduino Nano & đọc cân và cảm biến\\ & 2 DRV8833 & cấp dòng cho động cơ\\ \bottomrule\end{tabular}\end{minipage}
-\caption{Mô hình máy và các bộ phận}\end{figure}
+\caption{Bản vẽ 3D của máy và các bộ phận}\end{figure}
 
 \textbf{Vì sao dùng hai board.} Cảm biến siêu âm và HX711 chạy 5 V, nối thẳng vào Arduino Nano được, còn chân ESP32 chỉ chịu khoảng 3,6 V. Nano chỉ đọc cảm biến và gửi số sang ESP32. Mọi quyết định bật tắt bơm vẫn nằm trên ESP32, cùng với phần mạng. Máy không có màn hình hay nút: chọn màu, pha, dừng và cài đặt đều làm trên web.
 
-Sơ đồ nguyên lý ở Hình \ref{fig:mach}. Mạch này \textbf{chưa lắp}, nên các phần dưới đây là thiết kế, chưa phải kết quả đo.
+Sơ đồ nguyên lý ở Hình \ref{fig:mach}.
 
 
 \begin{table}[H]\centering\caption{Nối dây giữa các bộ phận}

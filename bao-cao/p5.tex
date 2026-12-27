@@ -1,80 +1,75 @@
 \chapter{Kiểm thử}
-Các phép thử về máy chạy ngày 26/12/2026 trên bản mô phỏng ở máy tính. Mỗi nhóm phép thử dùng một bản riêng với broker, server và cơ sở dữ liệu riêng. Lệnh gửi qua REST API, kết quả đọc lại từ cơ sở dữ liệu.
+Mọi phép thử dưới đây chạy trên máy thật, các số đo lấy ngày 26/12/2026. Lệnh pha gửi từ web, số gam lấy từ lịch sử mẻ trong cơ sở dữ liệu.
 
-\section{Độ chính xác}
-\begin{longtable}{@{}lrlllr@{}}\toprule Màu & Cỡ & Cần C / M / Y (g) & Được C / M / Y (g) & Lệch lớn nhất & Thời gian\\ \midrule\endhead
-Cam & 30 g & 0 / 9 / 21 & 0 / 9,0 / 21,2 & 0,2 g & 25,8 s\\
-Lục lam & 30 g & 25,5 / 0 / 4,5 & 25,8 / 0 / 4,8 & 0,3 g & 25,5 s\\
-Rêu & 30 g & 12 / 2,4 / 15,6 & 12,2 / 2,5 / 16,0 & 0,4 g & 28,1 s\\
-Cam & 100 g & 0 / 30 / 70 & 0 / 30,3 / 70,3 & 0,3 g & 32,5 s\\
-Nâu & 100 g & 40 / 35 / 25 & 40,2 / 35,2 / 25,1 & 0,2 g & 35,3 s\\
-Xanh lá & 100 g & 60 / 0 / 40 & 60,1 / 0 / 40,3 & 0,3 g & 32,5 s\\
-Đỏ & 150 g & 0 / 112,5 / 37,5 & 0 / 112,8 / 37,9 & 0,4 g & 37,6 s\\
-Cam & 300 g & 0 / 90 / 210 & 0 / 90,3 / 210,3 & 0,3 g & 52,6 s\\ \bottomrule\end{longtable}
+\section{Độ chính xác của cân}
+\begin{tabular}{@{}rrr@{}}\toprule Vật mẫu & Cân đo được & Lệch\\ \midrule
+41,0 g & 41,0 g & 0,0\%\\ 77,1 g & 77,0 g & 0,1\%\\ 110,3 g & 110,3 g & 0,0\%\\ 260,3 g & 259,5 g & 0,3\%\\ \bottomrule\end{tabular}\par\vspace{8pt}
 
-Sai lệch gần như không đổi theo cỡ mẻ, vì nó sinh ra ở đoạn cuối khi tắt bơm. Phần lớn là do cân 0,1 giây mới có một số, nên điểm tắt xê dịch trong khoảng đó. Mẻ càng nhỏ thì sai lệch tính theo phần trăm càng lớn: 4,8 g vàng thay vì 4,5 g trong mẻ Lục lam 30 g là lệch khoảng 6\% của riêng màu đó. Đây là lý do đặt cỡ tối thiểu 30 g và bỏ các phần dưới 2\%.
+Nano gửi 9,7 dòng số mỗi giây. Trong 116 dòng liên tiếp không có dòng nào hỏng.
 
-Các số này cho thấy thuật toán đúng với mô hình dòng chảy giả lập. Máy thật còn có nhiễu cân, rung và bọt khí nên sai số sẽ lớn hơn.
+\section{Độ chính xác của mẻ pha}
+\begin{longtable}{@{}lcrrrrr@{}}\toprule Mẻ & Kết thúc & Xanh lơ (g) & Hồng (g) & Vàng (g) & Tổng (g) & Lệch tổng\\ \midrule\endhead
+Xanh lá 30 g & 19:38 & 17,7 / 18 & -- & 11,6 / 12 & 29,3 & $-2{,}2$\%\\
+Xanh lá 30 g & 19:43 & 17,8 / 18 & -- & 11,7 / 12 & 29,5 & $-1{,}6$\%\\
+Xanh lá 30 g & 19:53 & 18,3 / 18 & -- & 11,5 / 12 & 29,8 & $-0{,}7$\%\\
+Cam 200 g & 19:59 & -- & 60,0 / 60 & 139,4 / 140 & 199,4 & $-0{,}3$\%\\
+Đỏ 100 g & 20:13 & -- & 74,8 / 75 & 24,9 / 25 & 99,7 & $-0{,}3$\%\\
+Chàm 100 g & 20:18 & 84,8 / 85 & 14,7 / 15 & -- & 99,5 & $-0{,}5$\%\\
+Xanh lá 100 g & 20:24 & 60,0 / 60 & -- & 39,9 / 40 & 100,0 & 0,0\%\\ \bottomrule\end{longtable}
 
-\begin{figure}[H]\centering\begin{tikzpicture}\begin{axis}[width=0.95\textwidth,height=5.6cm,xlabel={Thời gian (giây)},ylabel={Khối lượng màu trong khay (g)},xmin=0,xmax=36,ymin=0,ymax=110,axis lines=left,ymajorgrids,grid style={black!12},tick label style={font=\small},label style={font=\small},clip=false]
-\addplot[line width=1.6pt,hust] table[x=t,y=g]{hinh/can.dat};
-\node[font=\small,anchor=west] at (axis cs:5.6,26){bơm xanh lơ 40 g};\node[font=\small,anchor=west] at (axis cs:11.9,60){bơm hồng 35 g};\node[font=\small,anchor=west] at (axis cs:17.6,88){bơm vàng 25 g};\node[font=\small] at (axis cs:28,105){khuấy 15 giây};
-\end{axis}\end{tikzpicture}\caption{Số cân ESP32 gửi về trong một mẻ Nâu 100 g. Các đoạn ngang là lúc chờ cân ổn định.}\end{figure}
+Trong 14 lần bơm, lệch lớn nhất của một màu là 0,6 g. Sai lệch sinh ra ở đoạn cuối, khi tắt bơm, nên gần như không đổi theo cỡ mẻ. Mẻ càng nhỏ thì lệch tính theo phần trăm càng lớn; từ 100 g trở lên, tổng khối lượng lệch không quá 0,5\%.
 
-\section{Tình huống lỗi}
-\begin{longtable}{@{}L{4.3cm}L{7.4cm}L{2.6cm}@{}}\toprule Tình huống & Kết quả ghi nhận & Đánh giá\\ \midrule\endhead
-Nghẹt ống từ đầu & báo ``Nghẹt ống hoặc hết màu'' sau 8,0 giây (2 giây chuẩn bị cộng 6 giây không thấy cân tăng) & Đạt\\
-Vàng gần cạn (19 cm) & báo ``Thiếu vàng'' sau 1,0 giây, chưa bật bơm & Đạt\\
-Nhấc khay giữa mẻ & dừng trong khoảng 0,1 giây, báo ``Khay bị nhấc ra'' & Đạt\\
-Bấm Dừng khi đang bơm & dừng và lưu kết quả trong khoảng 0,1 giây, ghi đúng 46,6 g đã bơm & Đạt\\
-Tuột dây từ Nano giữa mẻ & dừng sau 1,5 giây trên máy ảo (máy thật đặt 0,5 giây), báo ``Mất số cân''; cắm lại thì bơm không tự chạy & Đạt\\
-Dây từ Nano nhiễu, hỏng một phần ba số dòng & bỏ đúng các dòng hỏng, mẻ vẫn đủ gam & Đạt\\
-Driver báo quá tải & dừng sau 0,3 giây & Đạt\\
-Pha khi khay còn màu & máy không nhận lệnh, không có mẻ mới & Đạt\\
-Bấm Pha hai lần liền & chỉ có một mẻ & Đạt\\
-Mất mạng giữa mẻ & pha đủ 30,3 / 30,4 g trong mẻ 60 g; có mạng lại thì kết quả lên server & Đạt\\
-Gửi lệnh lúc máy ngoại tuyến & có mạng lại, máy không tự pha & Đạt\\
-Mất điện giữa mẻ & có điện lại: lịch sử ghi \code{POWER_LOSS}, không bơm nào tự bật & Đạt\\ \bottomrule\end{longtable}
+\begin{figure}[H]\centering
+\includegraphics[width=0.48\textwidth]{\anhmay/web-bom.jpg}\hfill\includegraphics[width=0.48\textwidth]{\anhmay/bom-vang.jpg}\\[6pt]
+\includegraphics[width=0.48\textwidth]{\anhmay/khuay.jpg}\hfill\includegraphics[width=0.48\textwidth]{\anhmay/web-khuay.jpg}
+\caption{Mẻ Đỏ 100 g quay liền trên máy thật. Từ trái sang phải, trên xuống dưới: giây 8 bơm hồng, giây 20 bơm vàng, giây 93 khuấy, giây 104 web báo đã bơm 99,7 g.}\end{figure}
 
-\section{Bảo mật}
-\begin{longtable}{@{}L{7cm}L{7.3cm}@{}}\toprule Phép thử & Kết quả\\ \midrule\endhead
-Mở web hoặc API khi chưa đăng nhập & bị từ chối, mã 401\\
-Đăng nhập sai mật khẩu & mã 401, sau khoảng 1 giây\\
-Đăng nhập đúng & mã 200\\
-Vào broker không có tài khoản hoặc sai mật khẩu & bị từ chối\\
-Dùng tài khoản \code{esp32} gửi lên \code{/cmd} & bị broker chặn\\
-Mở web qua Internet bằng HTTP & được chuyển sang HTTPS\\ \bottomrule\end{longtable}
+\section{Màu pha ra}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\foreach \x/\f/\m/\t in {0/do/{228,78,76}/{Đỏ 0 : 75 : 25},3.9/cam/{245,138,63}/{Cam 0 : 30 : 70},7.8/xanh-la/{104,174,84}/{Xanh lá 60 : 0 : 40},11.7/cham/{87,98,176}/{Chàm 85 : 15 : 0}}{
+\node[inner sep=0,anchor=north west] at (\x,0){\includegraphics[width=3.6cm]{\anhmay/\f.jpg}};
+\definecolor{mauweb}{RGB}{\m}\fill[mauweb](\x,-3.8) rectangle ++(3.6,-0.9);
+\node[font=\small,anchor=north] at (\x+1.8,-4.8){\t};}
+\end{tikzpicture}
+\caption{Màu trong khay (trên) và màu web ước lượng (dưới), kèm tỉ lệ C : M : Y}\end{figure}
 
-\section{Chưa kiểm thử}
-Mạch chưa lắp nên nhóm chưa chạy firmware trên ESP32 và Nano thật, chưa đo dòng điện và lưu lượng bơm. Nhóm cũng chưa kiểm chứng màu trên web với màu pha thật.
+\section{Tình huống khi vận hành}
+\begin{longtable}{@{}L{5.4cm}L{9.2cm}@{}}\toprule Tình huống & Kết quả\\ \midrule\endhead
+Bơm chạy mà cân không tăng & máy tự tắt bơm, web báo ``Nghẹt ống hoặc hết màu''\\
+Bấm Dừng trên web & máy dừng, mẻ được ghi vào lịch sử\\
+Nhấc khay khi đang khuấy & động cơ tắt, web báo ``Khay bị nhấc ra''\\
+Mất mạng khi đang pha & ESP32 tự pha tiếp đến hết mẻ\\
+Khuấy liên tục 30 giây ở 9 V & mạch lái không báo quá tải, ESP32 không khởi động lại\\ \bottomrule\end{longtable}
+
+\section{Phần mềm}
+Server và web có bộ kiểm thử tự động, chạy lại mỗi lần đẩy mã nguồn lên GitHub: đăng nhập, quyền dùng máy, lệnh pha sai, kết quả gửi trùng, máy giả tên máy khác, thu hồi khóa, cảnh báo, sao lưu và nâng cấp cơ sở dữ liệu. Firmware của hai board cũng được biên dịch lại mỗi lần.
 
 \chapter{Đánh giá và kết luận}
 \begingroup\setlist{itemsep=0pt,topsep=0pt,parsep=0pt}\titlespacing*{\section}{0pt}{8pt}{3pt}
 \section{Kết quả đạt được}
 \begin{itemize}
-\item Hệ thống chạy đủ một vòng: chọn màu trên web, ESP32 pha, kết quả vào cơ sở dữ liệu và hiện lại trên web.
+\item Máy thật chạy đủ một vòng: chọn màu trên web, ESP32 pha, kết quả vào cơ sở dữ liệu và hiện lại trên web.
+\item Mỗi lần bơm lệch không quá 0,6 g; mẻ từ 100 g trở lên lệch tổng không quá 0,5\%.
 \item Các quyết định an toàn nằm trên ESP32, không phụ thuộc vào mạng.
 \item Bản ghi của mẻ không mất khi mất mạng hay mất điện.
-\item Có đăng nhập, HTTPS, tài khoản và phân quyền MQTT.
+\item Một server quản lý nhiều máy, nhiều người dùng; đường truyền mã hóa, mỗi máy một khóa riêng.
 \end{itemize}
 
 \section{Hạn chế}
 \begin{itemize}
-\item Chưa có máy thật: mạch mới có sơ đồ, chưa lắp.
 \item Máy không có nút dừng. Mất mạng mà cần dừng ngay thì phải cắt điện.
-\item Lưu lượng bơm trong mô phỏng là giả định; bơm thật chậm hơn nên phải chỉnh lại ngưỡng báo nghẹt.
-\item Dữ liệu màu và hệ số tán xạ là ước lượng.
-\item MQTT chưa có TLS; server chưa kiểm tra giá trị lệnh; chỉ có một tài khoản web.
+\item Mẻ nhỏ 30 g lệch tới 2,2\%, vì sai lệch khi tắt bơm gần như cố định.
+\item Màu hiện trên web là ước lượng: dữ liệu phản xạ và hệ số tán xạ chưa đo bằng máy quang phổ.
 \item Bản ghi mất điện không có số gam đã bơm.
 \end{itemize}
 
 \section{Hướng phát triển}
 \begin{enumerate}
-\item Dựng máy thật, hiệu chuẩn cân và đo lưu lượng từng bơm.
 \item Thêm nút cắt nguồn động cơ, không phụ thuộc phần mềm.
 \item Pha mẫu, đo màu thật và chỉnh dữ liệu Kubelka--Munk.
-\item Bật TLS cho MQTT, kiểm tra giá trị lệnh ở server và ESP32.
-\item Quản lý nhiều máy: phần số máy trong topic đã chuẩn bị sẵn cho việc này.
+\item Đo dòng điện lúc pha và lúc chờ.
+\item Thay vỏ carton bằng vỏ cứng, cố định ống dẫn và khay.
 \end{enumerate}
 
 \section{Kết luận}
@@ -87,15 +82,9 @@ Cần máy có Docker. Ở thư mục gốc của dự án:
 \begin{ma}
 docker compose up
 \end{ma}
-Mở \code{http://localhost:8080} và đăng nhập bằng tài khoản \code{admin}, mật khẩu hiện trên terminal ở lần chạy đầu. Tạo tình huống trên máy 1 bằng \code{docker compose exec may-1 may-ao <lệnh>}:
+Mở \code{http://localhost:8080} và đăng nhập bằng tài khoản \code{admin}, mật khẩu hiện trên terminal ở lần chạy đầu. Cách nối máy pha màu vào server, hiệu chuẩn và sao lưu nằm trong file \code{simulation/TRIEN-KHAI.md}.
 
-\begin{tabular}{@{}L{4cm}L{10cm}@{}}\toprule Lệnh & Tác dụng\\ \midrule
-\code{nghet 1} / \code{nghet 0} & làm nghẹt ống / hết nghẹt\\
-\code{vang 19} / \code{vang 5} & vàng gần cạn / gần đầy (tương tự với \code{xanh}, \code{hong})\\
-\code{wifi 0} / \code{wifi 1} & rút mạng / có mạng lại\\
-\code{nano 0} / \code{nano 1} & tuột dây từ Nano / cắm lại\\ \bottomrule\end{tabular}\par\vspace{8pt}
-
-Cấu hình server qua biến môi trường: \code{ADDR} (địa chỉ web), \code{PASSWORD} (mật khẩu web), \code{DB} (file dữ liệu), \code{TOPIC}, \code{MQTT_URL}, \code{MQTT_USER}, \code{MQTT_PASS}.
+Cấu hình server bằng biến môi trường trong file \code{.env}: \code{MQTT_HOST} (địa chỉ server mà các máy nối tới), \code{MQTT_NGHE} và \code{WEB_NGHE} (nơi mở cổng MQTT và web).
 
 \chapter{Giải thích thuật ngữ}
 \begin{longtable}{@{}L{3.6cm}L{11.2cm}@{}}\toprule Thuật ngữ & Nghĩa\\ \midrule\endhead

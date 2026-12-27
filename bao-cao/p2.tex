@@ -31,7 +31,7 @@ Firmware viết bằng C++ trên \textbf{Arduino core cho ESP32}. Đây là lớ
 \section{GPIO, PWM và điện trở kéo lên}
 \textbf{GPIO} là các chân vào ra số. Ngõ ra có hai mức: cao (3,3 V trên ESP32, 5 V trên Nano) và thấp (0 V).
 
-\textbf{PWM} (điều chế độ rộng xung) là cách tạo ra công suất trung gian bằng cách bật tắt rất nhanh. Tỉ lệ thời gian bật càng lớn thì động cơ quay càng nhanh. Firmware dùng thang 0 đến 255: khi còn nhiều màu phải bơm thì đặt 255, gần đủ thì đặt 100.
+\textbf{PWM} (điều chế độ rộng xung) là cách tạo ra công suất trung gian bằng cách bật tắt rất nhanh. Tỉ lệ thời gian bật càng lớn thì động cơ quay càng nhanh. Firmware dùng thang 0 đến 255 và cho bơm chạy hết công suất, vì bơm nhu động nhỏ không đủ lực quay ở mức thấp.
 
 \textbf{Điện trở kéo lên} giữ ngõ vào ở mức cao khi không có gì kéo nó xuống. Mạch dùng loại có sẵn trong chip ở hai chỗ. Chân DT của HX711: đứt dây thì chân ở mức cao, tức là ``chưa có số mới'', nên không đọc ra số giả. Chân báo lỗi của DRV8833: bình thường ở mức cao, driver quá tải thì kéo xuống thấp.
 
@@ -71,7 +71,7 @@ Cảm biến gắn trên nắp, nhìn xuống mặt màu. Nano gửi xung 10 µs
 Trong chai của máy, 3 cm là đầy và 20 cm là cạn:
 \[ \text{mức} = \frac{20-d}{17}\times 100\% \]
 
-Ở khoảng cách 5 cm, mức là $15/17 \approx 88\%$, đúng bằng số hiển thị khi máy vừa bật. Mỗi ô rộng $68\times68$ mm, cao 17 cm, tương ứng khoảng 780 g nếu coi 1 cm³ màu nặng 1 g; vậy 1\% là khoảng 7,8 g.
+Ví dụ ở khoảng cách 5 cm, mức là $15/17 \approx 88\%$. Mỗi ô rộng $68\times68$ mm, cao 17 cm, tương ứng khoảng 780 g nếu coi 1 cm³ màu nặng 1 g; vậy 1\% là khoảng 7,8 g.
 
 Mỗi lượt Nano đo một cảm biến, lần lượt chứ không cùng lúc, để sóng của cảm biến này không lọt vào cảm biến kia.
 
@@ -131,13 +131,15 @@ CoAP & rất nhẹ, chạy trên UDP & hợp mạng yếu, ít công cụ và th
 \textbf{MQTT} & nhẹ, hai chiều, có broker & \textbf{lệnh tới ngay, có sẵn QoS, Last Will, phân quyền}\\ \bottomrule\end{tabular}\par\vspace{8pt}
 
 \subsection{Topic của hệ thống}
-Mọi topic có tiền tố \code{phamau-k7q2x9/01}, trong đó \code{01} là số của máy.
+Mọi topic có tiền tố \code{colmix/<mã máy>}, ví dụ \code{colmix/may-04}. Server lấy mã máy từ topic chứ không tin nội dung tin.
 
 \begin{longtable}{@{}L{2.3cm}L{3.2cm}L{2.2cm}L{7.2cm}@{}}\toprule Topic & Hướng & QoS & Nội dung\\ \midrule\endhead
 \code{/cmd} & server → ESP32 & 1 & lệnh pha, dừng, xác nhận đã lưu\\
 \code{/telemetry} & ESP32 → server & 0 & trạng thái, số gam, mức màu\\
 \code{/result} & ESP32 → server & 0, tự gửi lại & kết quả khi mẻ kết thúc\\
 \code{/status} & ESP32 hoặc broker → server & 0 / 1, retained & \code{online} do ESP32 gửi, \code{offline} do broker gửi (Last Will, QoS 1)\\
+\code{/reply} & ESP32 → server & 0 & nhận hay từ chối lệnh, kèm lý do\\
+\code{/config} & ESP32 → server & 0 & phiên bản firmware và hệ số hiệu chuẩn\\
 \code{/log} & ESP32 → server & 0 & nhật ký dạng chữ, để theo dõi\\ \bottomrule\end{longtable}
 
 Lý do chọn QoS:
@@ -152,24 +154,24 @@ ESP32 kết nối với phiên sạch (clean session), nên lệnh gửi lúc n�
 \subsection{Nội dung các tin}
 Lệnh pha:
 \begin{ma}
-{"commandId":"web-1a2aa802f07","action":"mix","label":"Cam","c":0,"m":30,"y":70,"totalGram":100}
+{"commandId":"w-95ac423872a15146","action":"mix","label":"Do","c":0,"m":75,"y":25,"totalGram":100}
 \end{ma}
 Dừng và xác nhận:
 \begin{ma}
 {"action":"stop"}
-{"action":"ack","commandId":"web-1a2aab4ed8e"}
+{"action":"ack","commandId":"w-95ac423872a15146"}
 \end{ma}
 Trạng thái (telemetry):
 \begin{ma}
-{"commandId":"web-1a2aa815e1f","label":"Cam","state":"IDLE","error":"","tray":"CLEAN","trayGram":0,"weight":0,"gram":[0,0,0],"target":[0,30,70],"level":[88,80,70]}
+{"commandId":"w-95ac423872a15146","label":"Do","state":"STIR","error":"","tray":"DIRTY","trayGram":99.2,"weight":99.7,"gram":[0,74.8,24.9],"target":[0,75,25],"level":[86,71,79]}
 \end{ma}
 \code{c}, \code{m}, \code{y} là phần trăm xanh lơ, hồng, vàng. Các mảng ba số luôn theo thứ tự này. \code{tray} là \code{MISSING} (không có khay), \code{DIRTY} (khay còn màu) hoặc \code{CLEAN} (khay trống).
 
 \section{MQTT broker của nhóm}
-Broker viết bằng Go trên thư viện \textbf{mochi-mqtt}, chỉ 45 dòng. Nhóm dùng broker riêng thay cho broker công cộng vì ba lý do: đặt được tài khoản, phân quyền được theo topic, và chạy được khi không có Internet. Phần phân quyền được trình bày ở Chương 9.
+Broker chạy ngay trong server, dùng thư viện \textbf{mochi-mqtt}. Nhóm dùng broker riêng thay cho broker công cộng vì ba lý do: mỗi máy có khóa riêng, phân quyền được theo topic, và chạy được khi không có Internet. Phần phân quyền được trình bày ở Chương 9.
 
 \chapter{Firmware ESP32}
-Firmware của ESP32 nằm trong \code{esp32/sketch.ino}, khoảng 1050 dòng kể cả chú thích. Firmware của Nano nằm trong \code{nano/nano.ino}, chưa tới 100 dòng, chỉ đọc cảm biến rồi gửi đi như đã nói ở Chương 3.
+Firmware của ESP32 nằm trong \code{esp32/sketch.ino}, khoảng 1240 dòng kể cả chú thích. Firmware của Nano nằm trong \code{nano/nano.ino}, chưa tới 100 dòng, chỉ đọc cảm biến rồi gửi đi như đã nói ở Chương 3.
 
 \section{Chia việc thành các task}
 \begin{tabular}{@{}L{2.7cm}cccL{6.6cm}@{}}\toprule Task & Lõi & Ưu tiên & Ngăn xếp & Công việc\\ \midrule
@@ -205,11 +207,11 @@ Firmware của ESP32 nằm trong \code{esp32/sketch.ino}, khoảng 1050 dòng k�
 \end{tikzpicture}\caption{Các trạng thái của một mẻ}\end{figure}
 
 \begin{longtable}{@{}L{2.2cm}L{12.8cm}@{}}\toprule Bước & Máy làm gì\\ \midrule\endhead
-CHECK & Chờ 1 giây để đo lại đủ ba chai. Mỗi màu cần dùng phải còn ít nhất số gam cần cộng 50 g dự trữ, để ống không hút phải không khí. Thiếu thì báo lỗi.\\
+CHECK & Chờ 1 giây để đo lại đủ ba chai. Có thể không đủ màu thì ghi lời nhắc vào nhật ký rồi vẫn pha, vì cân mới là thứ quyết định.\\
 TARE & Chờ 1 giây, ghi số cân hiện tại.\\
 PUMP\_C, M, Y & Bơm từng màu đến khi đủ gam. Màu có tỉ lệ 0 thì bỏ qua.\\
 SETTLE & Sau mỗi màu, chờ 2 giây cho màu chảy hết và cân đứng yên, rồi ghi số gam thực tế.\\
-STIR & Khuấy 15 giây. Khuấy sau cùng vì rung làm cân đọc sai.\\
+STIR & Khuấy 45 giây, chỉnh được trên web từ 0 đến 30 phút. Khuấy sau cùng vì rung làm cân đọc sai.\\
 DONE & Tắt động cơ, lưu kết quả.\\ \bottomrule\end{longtable}
 
 Phải bơm lần lượt từng màu vì máy chỉ có một cân; bơm cùng lúc thì không biết mỗi màu đã được bao nhiêu gam.
@@ -217,10 +219,9 @@ Phải bơm lần lượt từng màu vì máy chỉ có một cân; bơm cùng 
 \section{Bơm đến đúng số gam}
 Đây là phần quan trọng nhất của firmware (hàm \code{pumpColor}). Nó là một \textbf{vòng điều khiển kín}: đo kết quả rồi dùng chính kết quả đó để quyết định bước tiếp theo.
 \begin{ma}
+setPump(color, FULL_SPEED);
 while (pumped[color] < target - stopEarly) {
   if (mustStop()) return false;
-  float left = target - pumped[color];
-  setPump(color, left > SLOW_WHEN_LEFT ? FAST_SPEED : SLOW_SPEED);
   vTaskDelay(pdMS_TO_TICKS(20));
   if (trayMissing()) continue;
   pumped[color] = weight - startWeight;
@@ -229,30 +230,27 @@ while (pumped[color] < target - stopEarly) {
 setPump(color, 0);
 \end{ma}
 \begin{enumerate}
-\item Còn hơn 8 g thì bơm nhanh (PWM 255), từ 8 g trở xuống thì bơm chậm (PWM 100).
-\item Tắt bơm \textbf{sớm một chút}, ban đầu là 1,2 g, vì sau khi tắt màu vẫn chảy thêm.
-\item Lượng rất nhỏ thì khoảng tắt sớm là 60\% số gam cần, để không tắt ngay khi vừa bật.
+\item Bơm chạy hết công suất. Cứ 20 mili giây ESP32 so lượng đã bơm với lượng cần.
+\item Tắt bơm \textbf{sớm một chút}, vì sau khi tắt màu trong ống vẫn chảy thêm.
+\item Lượng rất nhỏ thì khoảng tắt sớm không quá 60\% số gam cần, để không tắt ngay khi vừa bật.
 \end{enumerate}
 
-\textbf{Vì sao là 1,2 g.} Trong bản mô phỏng, PWM 255 cho 10 g/s nên PWM 100 cho $100/255\times10 \approx 3{,}9$ g/s. Dòng chảy giảm dần với hằng số thời gian 0,3 giây, nên sau khi tắt màu chảy thêm khoảng $3{,}9\times0{,}3\approx1{,}2$ g. 
-
-\textbf{Máy tự chỉnh.} 1,2 g chỉ đúng với bơm giả lập ban đầu. Sau mỗi mẻ, máy đo lượng chảy thêm thật rồi dịch điểm tắt nửa đường tới số đó, trong giới hạn 0,3 đến 3 g, và lưu riêng cho từng bơm vào flash.
-
-\textbf{Giới hạn của cân.} Cân 0,1 giây mới có một số. Bơm chậm trong mô phỏng ra 3,9 g/s, nên riêng khoảng cách giữa hai lần đo đã làm điểm tắt xê dịch tới 0,4 g. Bơm nhu động nhỏ ngoài đời chảy chậm hơn nhiều nên phần sai này sẽ nhỏ hơn.
+\textbf{Máy tự học điểm tắt.} Sau mỗi lần bơm từ 15 g trở lên, máy đo lượng chảy thêm rồi dịch điểm tắt nửa đường tới số đó:
+\[ s_{\text{mới}}=\frac{s_{\text{cũ}}+\text{lượng chảy thêm}}{2} \]
+Chỉ dịch nửa đường để một mẻ bất thường không kéo lệch hẳn. $s$ nằm trong khoảng 0,3 đến 3 g, bắt đầu từ 1,2 g, và lưu riêng cho từng bơm trong flash.
 
 \textbf{Vì sao không bơm theo thời gian.} Lưu lượng bơm thay đổi theo độ đặc của màu, độ mòn ống và mức màu trong chai. Bơm theo cân thì các thay đổi đó không làm sai kết quả.
 
 \section{Phát hiện lỗi và dừng}
 \begin{longtable}{@{}L{3.7cm}L{5.8cm}L{5.4cm}@{}}\toprule Tình huống & Cách phát hiện & Phản ứng\\ \midrule\endhead
-Thiếu màu & cảm biến mức, trước khi bơm & báo lỗi, không bật bơm\\
-Nghẹt ống hoặc hết màu & bơm 6 giây mà cân không tăng quá 1 g & tắt bơm, báo lỗi\\
-Nhấc khay khi đang pha & số cân nhẹ hơn nửa khay rỗng & tắt bơm, báo lỗi\\
+Nghẹt ống hoặc hết màu & bơm 10 giây mà cân không tăng quá 1 g & tắt bơm, báo lỗi\\
+Nhấc khay khi đang pha & số cân nhẹ hơn nửa khay rỗng & tắt động cơ, báo lỗi\\
 Mất số cân & quá 0,5 giây không có dòng đúng từ Nano & tắt bơm, báo lỗi; lúc rảnh thì không nhận lệnh pha\\
-Động cơ kẹt & DRV8833 báo quá tải suốt 0,3 giây & tắt bơm, báo lỗi\\
+Động cơ quá tải & DRV8833 báo lỗi suốt 1 giây, không tính giây đầu khi động cơ mới quay & tắt động cơ, báo lỗi\\
 Phần điều khiển bị treo & watchdog không được báo trong 3 giây & ESP32 khởi động lại, driver ngủ\\
-Bấm Dừng & cờ từ web & tắt bơm\\
-Khay còn màu & nặng hơn khay rỗng quá 3 g & không nhận lệnh pha\\
-Bấm Pha khi đang pha & cờ \code{busy} & bỏ qua lệnh sau\\ \bottomrule\end{longtable}
+Bấm Dừng & cờ từ web & tắt động cơ\\
+Khay còn màu & nặng hơn khay rỗng quá 3 g & web nhắc; vẫn pha tiếp được nếu tổng không quá 500 g\\
+Bấm Pha khi đang pha & cờ \code{busy} & từ chối lệnh sau\\ \bottomrule\end{longtable}
 Sau mọi kết cục, \code{controlTask} đều gọi \code{allMotorsOff()}, nên không có đường nào kết thúc mẻ mà động cơ còn chạy.
 
 \section{Cài đặt lần đầu}

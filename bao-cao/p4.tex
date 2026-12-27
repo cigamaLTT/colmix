@@ -30,78 +30,55 @@ Xung nhịp CPU & 240 MHz & 80 MHz\\ Chu kỳ gửi trạng thái & 0,5 giây & 
 \begin{itemize}
 \item \textbf{Giảm xung nhịp:} CPU chạy chậm thì tốn ít điện hơn. 80 MHz là mức thấp nhất mà Wi-Fi còn hoạt động.
 \item \textbf{Modem sleep:} phần thu phát sóng ngủ giữa các lần router phát tín hiệu báo hiệu (beacon). Kết nối vẫn giữ nên vẫn nhận được lệnh, chỉ trễ hơn một chút.
-\item \textbf{Gửi thưa hơn:} đo trên bản mô phỏng, lưu lượng từ ESP32 tới broker khoảng 490--500 byte/s khi pha và 35--39 byte/s khi rảnh.
+\item \textbf{Gửi thưa hơn:} lúc rảnh, máy gửi trạng thái 5 giây một lần thay cho 0,5 giây.
 \item \textbf{Đổi trạng thái thì gửi ngay}, không đợi hết chu kỳ, nên gửi thưa không làm web chậm biết thay đổi.
 \end{itemize}
 
 \textbf{Vì sao không dùng deep sleep.} Deep sleep tiết kiệm hơn nhiều nhưng tắt cả Wi-Fi, máy sẽ không nhận được lệnh từ web.
 
-Nhóm chưa đo dòng điện, vì bản mô phỏng không có điện thật.
-
 \chapter{Bảo mật}
 \section{Các lớp bảo vệ}
 \begin{longtable}{@{}L{4.4cm}L{10.4cm}@{}}\toprule Nguy cơ & Cách bảo vệ\\ \midrule\endhead
-Người lạ mở web & phải đăng nhập; mọi trang, API và WebSocket đều kiểm tra\\
-Dò mật khẩu & nhập sai thì chờ 1 giây mới trả lời; so sánh bằng hàm có thời gian không đổi\\
-Nghe lén trên Internet & web đi qua HTTPS\\
-Thiết bị lạ vào broker & phải có tài khoản MQTT\\
-Lộ tài khoản của ESP32 & tài khoản này chỉ đọc được \code{/cmd}, không gửi lệnh được\\
-Trang web khác lợi dụng phiên đăng nhập & cookie \code{SameSite=Strict}; WebSocket chỉ nhận kết nối cùng tên miền\\
-Chèn mã vào tên màu & tên được chèn dưới dạng chữ (\code{textContent}), SQL dùng tham số\\ \bottomrule\end{longtable}
+Người lạ mở web & phải đăng nhập; mọi API và WebSocket đều kiểm tra quyền\\
+Dò mật khẩu & mật khẩu băm bằng bcrypt; sai 5 lần thì chờ 15 phút\\
+Người pha dùng máy không được giao & quyền theo từng máy, kiểm tra ở server\\
+Nghe lén & web đi qua HTTPS, MQTT đi qua TLS\\
+Thiết bị lạ vào broker & mỗi máy một khóa riêng, thu hồi được từng máy\\
+Server giả mạo & máy kiểm tra chứng chỉ của server trước khi gửi khóa\\
+Trang web khác lợi dụng phiên đăng nhập & cookie \code{SameSite=Strict}; chặn yêu cầu từ trang khác\\
+Chèn mã & React chèn dữ liệu dưới dạng chữ, SQL dùng tham số\\ \bottomrule\end{longtable}
 
-\section{Đăng nhập}
-Trình duyệt gửi tài khoản theo chuẩn \textbf{HTTP Basic}. Đúng thì server phát một \textbf{cookie} chứa mã phiên ngẫu nhiên; các yêu cầu sau dùng cookie này. Cookie cần thiết vì có trình duyệt không gửi lại tài khoản khi mở WebSocket.
+\section{Đăng nhập và phân quyền}
+Có hai vai trò. \textbf{Quản trị viên} thêm máy, hiệu chuẩn, quản lý người dùng. \textbf{Người pha} chỉ thấy, điều khiển và đọc lịch sử các máy được giao. Quyền được kiểm tra ở server cho mọi yêu cầu.
 
-Cookie có ba thuộc tính: \code{HttpOnly} (JavaScript không đọc được), \code{SameSite=Strict} (trang khác không dùng được), và \code{Secure} khi truy cập qua HTTPS. Mã phiên đổi mỗi lần server khởi động.
+Đăng nhập đúng thì server phát một \textbf{cookie} chứa mã phiên ngẫu nhiên, có hạn 7 ngày. Cookie có ba thuộc tính: \code{HttpOnly} (JavaScript không đọc được), \code{SameSite=Strict} (trang khác không dùng được), và \code{Secure} khi truy cập qua HTTPS. Database chỉ lưu mã băm của mã phiên. Đổi mật khẩu hay khóa tài khoản thì phiên mất hiệu lực ngay.
 
-So sánh mật khẩu bằng \code{subtle.ConstantTimeCompare}: thời gian so sánh không phụ thuộc vào số ký tự đúng, nên không đoán được mật khẩu bằng cách đo thời gian.
+\section{Khóa và phân quyền MQTT}
+Mỗi máy có mã và khóa ngẫu nhiên riêng, nằm trong \textbf{mã cài đặt} dán vào máy một lần, không nằm trong mã nguồn. Server chỉ giữ mã băm của khóa.
 
-\section{Tài khoản và phân quyền MQTT}
-\textbf{ACL} (danh sách kiểm soát truy cập) quy định tài khoản nào được làm gì trên topic nào.
-
-\begin{tabular}{@{}L{3.4cm}L{4cm}L{4cm}@{}}\toprule Topic & Tài khoản \code{esp32} & Tài khoản \code{server}\\ \midrule
-\code{/cmd} & chỉ nhận & chỉ gửi\\ \code{/telemetry} & chỉ gửi & chỉ nhận\\ \code{/result} & chỉ gửi & chỉ nhận\\ \code{/status} & chỉ gửi & chỉ nhận\\ \code{/log} & chỉ gửi & chỉ nhận\\ \bottomrule\end{tabular}\par\vspace{8pt}
-
-Đây là nguyên tắc \textbf{đặc quyền tối thiểu}: mỗi bên chỉ có đúng quyền cần dùng. Mật khẩu MQTT sinh ngẫu nhiên 128 bit mỗi lần chạy, không nằm trong mã nguồn.
+\textbf{ACL} (danh sách kiểm soát truy cập) quy định ai được làm gì trên topic nào. Một máy chỉ nghe được \code{/cmd} của chính nó và chỉ gửi được vào các topic còn lại của chính nó. Đây là nguyên tắc \textbf{đặc quyền tối thiểu}: mỗi bên chỉ có đúng quyền cần dùng.
 
 \section{HTTPS và TLS}
-\textbf{TLS} mã hóa dữ liệu trên đường truyền và dùng chứng chỉ để chứng minh trình duyệt đang nói chuyện đúng server. HTTPS là HTTP chạy trong TLS. Trên Internet, Caddy nhận kết nối HTTPS, tự xin và gia hạn chứng chỉ.
-
-\section{Những điểm còn yếu}
+\textbf{TLS} mã hóa dữ liệu trên đường truyền và dùng chứng chỉ để chứng minh đang nói chuyện đúng server. Hệ thống dùng TLS ở hai chỗ:
 \begin{itemize}
-\item \textbf{MQTT chưa có TLS.} Broker chỉ nghe ở địa chỉ nội bộ \code{127.0.0.1} nên hiện không lộ ra ngoài. Khi ESP32 thật ở nơi khác, bắt buộc phải bật TLS (\code{WiFiClientSecure} trên ESP32).
-\item \textbf{Chỉ có một tài khoản web}, chưa phân quyền người dùng, và bản demo dùng mật khẩu đơn giản. Khi dùng thật phải đổi qua biến môi trường \code{PASSWORD}.
-\item \textbf{Server chưa kiểm tra giá trị lệnh.} Giới hạn 30--300 g chỉ có ở web; người đã đăng nhập gọi thẳng API có thể gửi số khác. ESP32 chỉ chặn khi không đủ màu.
+\item \textbf{Web:} Caddy nhận kết nối HTTPS, tự xin và gia hạn chứng chỉ.
+\item \textbf{MQTT:} server tự lập một nơi cấp chứng chỉ (CA) riêng. Chứng chỉ CA nằm trong mã cài đặt, nên máy nhận ra đúng server của mình.
 \end{itemize}
 
-\chapter{Mô phỏng và triển khai}
-\section{Vì sao mô phỏng}
-Mô phỏng cho phép kiểm tra logic, giao thức và cách xử lý lỗi trước khi mua linh kiện, và tạo được những tình huống khó tạo trên máy thật như nghẹt ống hay mất điện đúng lúc đang bơm.
+\chapter{Triển khai}
+\section{Chạy server}
+Server, broker, cơ sở dữ liệu và giao diện nằm trong một chương trình, đóng gói bằng \textbf{Docker}. Máy đặt server chỉ cần Docker và một lệnh \code{docker compose up}. ESP32 nối tới server qua cổng 8883 trong mạng nội bộ.
 
-\section{Máy ảo chạy trên máy tính}
-Máy ảo (thư mục \code{may-ao}) là bản dùng để demo và kiểm thử. Nó biên dịch cùng file \code{sketch.ino}, nhưng các thư viện của ESP32 được thay bằng bản giả lập cùng tên hàm:
-
-\begin{longtable}{@{}L{4.6cm}L{10.2cm}@{}}\toprule Trên ESP32 & Trong bản giả lập\\ \midrule\endhead
-\code{digitalWrite}, \code{analogWrite} & ghi vào một mảng lưu mức điện từng chân\\
-\code{Serial1} (dây UART) & Nano giả, gửi dòng số đúng định dạng của Nano thật\\
-Task, queue, mutex & \code{std::thread}, \code{std::condition_variable}, \code{std::mutex}\\
-\code{WiFiClient} & socket TCP thật của Linux\\
-\code{Preferences} (flash) & file trên ổ đĩa\\ \bottomrule\end{longtable}
-
-\textbf{Khối lượng giả lập.} Nano giả tính lưu lượng từ PWM (tối đa 10 g/s), cho lưu lượng tăng giảm dần rồi cộng dồn thành khối lượng trong khay. Mặt màu trong chai cũng tụt đúng theo lượng đã bơm. Phần giả lập nằm hết trong máy ảo; firmware của ESP32 không biết số đang nhận là thật hay giả.
-
-\begin{tabular}{@{}L{7.2cm}L{7.4cm}@{}}\toprule Chạy thật & Giả lập\\ \midrule
-logic firmware, MQTT, phân quyền, server, cơ sở dữ liệu, web & Arduino Nano, cân, cảm biến mức, bơm, động cơ, xung nhịp, chia lõi và ưu tiên của task\\ \bottomrule\end{tabular}\par\vspace{8pt}
-
-Vì bản giả lập dùng luồng của Linux, việc gắn lõi và độ ưu tiên có trong firmware nhưng chưa được kiểm chứng trên chip thật.
+\section{Thêm một máy}
+Quản trị viên bấm \textbf{Thêm máy} trên web để lấy mã cài đặt, vào Wi-Fi của máy, chọn Wi-Fi nơi đặt máy rồi dán mã. Máy khởi động lại và hiện Trực tuyến trên web. Sau đó hiệu chuẩn ngay trên web: lấy mốc 0, đặt một vật đã biết khối lượng, rồi cân khay rỗng. Mọi máy dùng chung một bản firmware, vì các hệ số riêng nằm trong flash.
 
 \section{Đưa web lên Internet}
-Máy chạy demo nằm sau router nên từ Internet không gọi thẳng vào được.
+Máy đặt server nằm sau router nên từ Internet không gọi thẳng vào được.
 
 \begin{figure}[H]\centering\begin{tikzpicture}
-\node[n,minimum width=2.3cm](a) at (0,0){Trình duyệt};\node[n,minimum width=3cm](b) at (5.2,0){Máy chủ thuê\\\textbf{Caddy}};\node[n=hust,minimum width=4cm](c) at (11.4,0){Máy chạy demo\\server, broker, ESP32};
-\draw[mm](a)--node[c,above]{HTTPS}(b);\draw[mm](b)--node[c,above]{đường hầm\\SSH}(c);\end{tikzpicture}\caption{Đường đi từ Internet tới máy chạy demo}\end{figure}
+\node[n,minimum width=2.3cm](a) at (0,0){Trình duyệt};\node[n,minimum width=3cm](b) at (5.2,0){Máy chủ thuê\\\textbf{Caddy}};\node[n=hust,minimum width=4cm](c) at (11.4,0){Mạng nội bộ\\server, ESP32};
+\draw[mm](a)--node[c,above]{HTTPS}(b);\draw[mm](b)--node[c,above]{đường hầm\\SSH}(c);\end{tikzpicture}\caption{Đường đi từ Internet tới server}\end{figure}
 \begin{itemize}
-\item \textbf{SSH reverse tunnel:} máy demo chủ động nối ra máy chủ thuê và nhờ nó chuyển ngược kết nối về. Nối từ trong ra nên không cần mở cổng trên router, và dữ liệu đi trong SSH được mã hóa. Rớt mạng thì tự nối lại sau 3 giây.
+\item \textbf{SSH reverse tunnel:} máy đặt server chủ động nối ra máy chủ thuê và nhờ nó chuyển ngược kết nối về. Nối từ trong ra nên không cần mở cổng trên router, và dữ liệu đi trong SSH được mã hóa. Rớt mạng thì tự nối lại.
 \item \textbf{Caddy} là web server làm \textbf{reverse proxy}: nhận yêu cầu HTTPS từ người dùng rồi chuyển vào đường hầm.
 \end{itemize}

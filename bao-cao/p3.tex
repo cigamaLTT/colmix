@@ -15,28 +15,32 @@ Go biên dịch ra một file chạy duy nhất, không cần cài thêm môi tr
 \item \textbf{Thư viện chuẩn có sẵn} HTTP server, JSON, nén gzip và mã băm, nên ít phụ thuộc bên ngoài.
 \end{itemize}
 
-\begin{tabular}{@{}L{2.6cm}rL{10cm}@{}}\toprule File & Dòng & Nhiệm vụ\\ \midrule
-\code{main.go} & 41 & đọc cấu hình, nối các phần với nhau\\
-\code{mqtt.go} & 109 & nhận tin từ ESP32, gửi lệnh xuống\\
-\code{api.go} & 104 & các địa chỉ REST và đăng nhập\\
-\code{hub.go} & 90 & đẩy dữ liệu qua WebSocket\\
-\code{store.go} & 154 & đọc ghi SQLite\\
-\code{web.go} & 69 & trả giao diện, quản lý cache\\ \bottomrule\end{tabular}\par\vspace{8pt}
+\begin{tabular}{@{}L{3.4cm}L{11.4cm}@{}}\toprule File & Nhiệm vụ\\ \midrule
+\code{main.go} & đọc cấu hình, nối các phần với nhau\\
+\code{broker.go} & MQTT broker: máy nào được nối vào, dùng được topic nào\\
+\code{fleet.go} & nhận tin từ các máy, gửi lệnh xuống đúng máy\\
+\code{alerts.go} & cảnh báo sắp hết màu, mất liên lạc, mẻ lỗi\\
+\code{tls.go} & mã hóa đường MQTT, tạo mã cài đặt cho máy\\
+\code{auth.go}, \code{users.go} & đăng nhập, người dùng, quyền dùng máy\\
+\code{api.go}, \code{hub.go} & REST API; đẩy dữ liệu qua WebSocket\\
+\code{store.go}, \code{backup.go} & đọc ghi SQLite, sao lưu mỗi ngày\\
+\code{web.go} & trả giao diện, quản lý cache\\ \bottomrule\end{tabular}\par\vspace{8pt}
 
 \section{HTTP và REST API}
 \textbf{HTTP} là giao thức hỏi và đáp: trình duyệt gửi yêu cầu, server trả lời. \textbf{REST} là cách tổ chức API trên HTTP, trong đó mỗi địa chỉ là một tài nguyên và phương thức cho biết hành động: \code{GET} để đọc, \code{POST} để tạo hoặc ra lệnh, \code{DELETE} để xóa.
 
 \begin{longtable}{@{}L{5.6cm}L{9.3cm}@{}}\toprule Địa chỉ & Việc làm\\ \midrule\endhead
-\code{GET /api/recipes} & lấy danh sách màu đã lưu\\
-\code{POST /api/recipes} & lưu màu; trùng tên thì cập nhật\\
-\code{DELETE /api/recipes/{id}} & xóa một màu\\
-\code{GET /api/batches} & lấy 50 mẻ gần nhất\\
-\code{POST /api/mix} & ra lệnh pha\\
-\code{POST /api/stop} & ra lệnh dừng\\
-\code{POST /api/tray} & nhấc, đổ, đặt khay; chỉ có trong mô phỏng\\
+\code{GET /api/recipes}, \code{POST}, \code{DELETE} & xem, lưu, xóa màu đã lưu\\
+\code{GET /api/batches}, \code{/api/batches.csv} & lịch sử các mẻ, xuất CSV\\
+\code{GET /api/alerts} & cảnh báo của các máy\\
+\code{POST /api/devices/{id}/mix} & ra lệnh pha\\
+\code{POST /api/devices/{id}/stop} & ra lệnh dừng\\
+\code{POST /api/devices/{id}/calibrate} & một bước hiệu chuẩn (quản trị viên)\\
+\code{POST /api/devices/{id}/motor} & quay thử một động cơ (quản trị viên)\\
+\code{/api/devices}, \code{/api/users}, \code{/api/audit} & quản lý máy, người dùng, nhật ký quản trị\\
 \code{GET /ws} & mở kênh WebSocket\\ \bottomrule\end{longtable}
 
-Khi nhận \code{POST /api/mix}, server tạo mã mẻ từ thời gian hiện tại (dạng \code{web-1a2aa802f07}) rồi gửi lệnh qua MQTT. Mã này đi theo mẻ từ lệnh, trạng thái đến bản ghi trong cơ sở dữ liệu. Nếu server chưa nối được broker, API trả mã 503.
+Khi nhận lệnh pha, server kiểm tra quyền và công thức, tạo mã mẻ ngẫu nhiên (dạng \code{w-95ac423872a15146}) rồi gửi lệnh qua MQTT. Mã này đi theo mẻ từ lệnh, trạng thái đến bản ghi trong cơ sở dữ liệu. Nếu máy ngoại tuyến, API trả mã 503.
 
 \section{WebSocket: dữ liệu thời gian thực}
 Với REST, trình duyệt phải hỏi thì mới có câu trả lời. Số gam đổi liên tục nên nếu dùng REST thì phải hỏi vài lần mỗi giây. \textbf{WebSocket} giải quyết việc này: nó bắt đầu bằng một yêu cầu HTTP xin nâng cấp, sau đó kết nối được giữ mở và server chủ động gửi bất cứ lúc nào.
@@ -47,31 +51,25 @@ Hệ thống dùng cả hai, mỗi thứ một việc:
 \item \textbf{WebSocket} cho dữ liệu chảy liên tục từ máy lên web.
 \end{itemize}
 
-\code{hub.go} giữ danh sách trình duyệt đang mở. Trình duyệt vừa kết nối nhận ngay trạng thái mới nhất và tối đa 100 dòng gần nhất của mỗi khung nhật ký, không phải đợi tin kế tiếp. Mỗi lần gửi có hạn 2 giây; trình duyệt nào quá hạn thì bị ngắt để không làm chậm các trình duyệt khác. Phía web, nếu mất kết nối thì 2 giây sau tự nối lại.
+\code{hub.go} giữ danh sách trình duyệt đang mở. Trình duyệt vừa kết nối nhận ngay trạng thái mới nhất và tối đa 100 dòng gần nhất của mỗi khung nhật ký, không phải đợi tin kế tiếp. Mỗi trình duyệt có hàng đợi riêng, nên trình duyệt chậm không làm chậm các trình duyệt khác. Người pha chỉ nhận tin của máy được giao. Phía web, nếu mất kết nối thì 2 giây sau tự nối lại.
 
 \section{SQLite}
-SQLite là cơ sở dữ liệu quan hệ nằm trong một file, không cần chạy dịch vụ riêng. Với một máy pha và vài người dùng, SQLite đủ dùng và dễ sao lưu. Nếu có nhiều máy ghi đồng thời thì nên chuyển sang PostgreSQL.
+SQLite là cơ sở dữ liệu quan hệ nằm trong một file, không cần chạy dịch vụ riêng. Server chỉ ghi khi có mẻ xong hoặc có người thao tác, nên SQLite đủ dùng và dễ sao lưu. Server tự sao lưu mỗi ngày và giữ 14 bản.
 
 \begin{minipage}[t]{0.42\textwidth}\small\textbf{Bảng \code{recipes}}\par
 \begin{tabular}{@{}L{1.6cm}L{4.2cm}@{}}\toprule Cột & Ý nghĩa\\ \midrule \code{id} & khóa chính\\\code{name} & tên màu, không trùng\\\code{c, m, y} & phần trăm ba màu\\ \bottomrule\end{tabular}\end{minipage}\hfill
 \begin{minipage}[t]{0.54\textwidth}\small\textbf{Bảng \code{batches}}\par
-\begin{tabular}{@{}L{3.1cm}L{4.4cm}@{}}\toprule Cột & Ý nghĩa\\ \midrule \code{command_id} & mã mẻ, khóa chính\\\code{label} & tên màu\\\code{state, error} & kết quả và lỗi\\\code{target_c, _m, _y} & số gam cần\\\code{gram_c, _m, _y} & số gam thực tế\\\code{finished_at} & thời điểm kết thúc\\ \bottomrule\end{tabular}\end{minipage}
+\begin{tabular}{@{}L{3.1cm}L{4.4cm}@{}}\toprule Cột & Ý nghĩa\\ \midrule \code{device_id, command_id} & mã máy và mã mẻ, khóa chính\\\code{label} & tên màu\\\code{state, error} & kết quả và lỗi\\\code{target_c, _m, _y} & số gam cần\\\code{gram_c, _m, _y} & số gam thực tế\\\code{finished_at} & thời điểm kết thúc\\ \bottomrule\end{tabular}\end{minipage}
 
 \vspace{8pt}
-\textbf{Chống ghi trùng.} ESP32 có thể gửi cùng một kết quả nhiều lần. \code{command_id} là khóa chính và câu lệnh là \code{INSERT OR IGNORE}, nên gửi lại bao nhiêu lần cũng chỉ có một dòng. Tính chất này gọi là \textbf{idempotent}. Nếu ghi lỗi, server không gửi \code{ack}, ESP32 sẽ gửi lại sau.
+\textbf{Chống ghi trùng.} ESP32 có thể gửi cùng một kết quả nhiều lần. Cặp mã máy và mã mẻ là khóa chính, và câu lệnh ghi bỏ qua dòng đã có (\code{ON CONFLICT DO NOTHING}), nên gửi lại bao nhiêu lần cũng chỉ có một dòng. Tính chất này gọi là \textbf{idempotent}. Nếu ghi lỗi, server không gửi \code{ack}, ESP32 sẽ gửi lại sau.
 
 \textbf{Chống chèn mã SQL.} Mọi giá trị được truyền qua tham số \code{?}, không ghép chuỗi vào câu lệnh.
 
 \section{Trả giao diện và quản lý cache}
 Các file HTML, CSS, JavaScript được nhúng thẳng vào file chạy bằng \code{go:embed}. Server nén sẵn bằng \textbf{gzip} lúc khởi động để gửi nhanh hơn.
 
-Trình duyệt nên giữ lại file đã tải để lần sau mở nhanh, nhưng khi có bản mới thì phải tải lại. Cách làm:
-\begin{enumerate}
-\item Server tính mã băm \textbf{SHA-256} từ nội dung tất cả file, lấy phần đầu làm mã phiên bản. Mã băm là chuỗi ngắn tính từ nội dung; nội dung đổi một ký tự thì mã đổi hẳn.
-\item Địa chỉ file chứa mã đó: \code{/v/<mã>/app.js}, cho phép trình duyệt giữ một năm.
-\item Riêng trang chủ luôn phải hỏi lại server (\code{no-cache}), vì nó chứa mã phiên bản hiện tại.
-\end{enumerate}
-Khi sửa bất kỳ file nào, mã đổi, địa chỉ đổi, trình duyệt buộc phải tải bản mới.
+Trình duyệt nên giữ lại file đã tải để lần sau mở nhanh, nhưng khi có bản mới thì phải tải lại. Tên mỗi file chứa mã băm tính từ nội dung, ví dụ \code{index-CzU15Ge0.js}, nên trình duyệt được giữ file một năm. Riêng trang chủ luôn phải hỏi lại server (\code{no-cache}), vì nó chứa tên các file hiện tại. Sửa giao diện thì tên file đổi, trình duyệt phải tải bản mới.
 
 \chapter{Từ màu ra số gam}
 \section{Màu nào máy pha được}
@@ -229,34 +227,31 @@ Khi có màu thật, cần làm các bước sau:
 
 \chapter{Dashboard}
 \section{Giao diện}
-\begin{figure}[H]\centering\includegraphics[width=\textwidth]{hinh/chon-mau.png}\caption{Lúc rảnh: chọn màu, chọn cỡ, bấm Pha}\end{figure}
-\begin{figure}[H]\centering\includegraphics[width=\textwidth]{hinh/dang-bom.png}\caption{Đang bơm: tiến độ, số cân, mức màu, biểu đồ, nhật ký ESP32 và tin MQTT hai chiều}\end{figure}
-\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{hinh/bieu-do.png}\caption{Số gam từng màu và biểu đồ khối lượng trong khay của một mẻ Nâu 100 g}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.86\textwidth]{\anhmay/web-bom.jpg}\caption{Máy đang bơm hồng trong mẻ Đỏ 100 g: tiến độ, số cân, mức màu và hình máy 3D}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.86\textwidth]{\anhmay/web.jpg}\caption{Máy vừa pha xong 100 g màu Chàm}\end{figure}
+
+Ngoài trang điều khiển, dashboard có lịch sử và xuất CSV, cảnh báo, hiệu chuẩn máy, quản lý người dùng. Trên điện thoại, bố cục tự xếp lại thành một cột.
 
 \section{Công nghệ}
-Dashboard viết bằng HTML, CSS và JavaScript thuần, không dùng framework, nên không cần bước đóng gói và mở là chạy.
+Dashboard viết bằng \textbf{React} và \textbf{TypeScript}, chia thành các component dùng lại được. TypeScript báo ngay khi web và server hiểu khác nhau về một loại tin.
 
 \begin{itemize}
-\item \textbf{HTML} mô tả nội dung, \textbf{CSS} mô tả cách trình bày. \textbf{Media query} đổi bố cục theo bề rộng màn hình, nên dùng được trên điện thoại (Hình \ref{fig:dt}).
-\item \textbf{Canvas} là vùng vẽ theo từng điểm ảnh. Đĩa màu $270\times270$ được tô bằng cách tính Kubelka--Munk cho mỗi điểm.
+\item \textbf{Canvas} là vùng vẽ theo từng điểm ảnh. Đĩa màu được tô bằng cách tính Kubelka--Munk cho mỗi điểm.
 \item \textbf{SVG} là hình vẽ bằng đường nét, phóng to không vỡ. Biểu đồ khối lượng dùng SVG và tô nền theo màu đang bơm.
 \item \textbf{Three.js} là thư viện 3D chạy trên \textbf{WebGL}, giao diện cho phép trình duyệt vẽ bằng card đồ họa. Hình máy dựng theo kích thước bản vẽ; mức màu, dòng chảy và khay thay đổi theo telemetry.
 \item \textbf{Fetch} gọi REST API, \textbf{WebSocket} nhận dữ liệu trực tiếp.
 \end{itemize}
 
 \section{Cập nhật màn hình}
-Toàn bộ trạng thái nằm trong vài biến: màu đang chọn, số gam, trạng thái máy. Mỗi khi có thay đổi, hàm \code{render()} vẽ lại các phần từ những biến này. Cách làm này giữ cho các phần của màn hình không mâu thuẫn nhau.
+Trạng thái của một máy được ghép từ các tin nhận qua WebSocket bằng một hàm duy nhất. Mỗi khi có tin mới, React vẽ lại các phần liên quan từ trạng thái đó, nên các phần của màn hình không mâu thuẫn nhau.
 
-\begin{minipage}{0.62\textwidth}
 Trước khi cho bấm Pha, hàm \code{findProblem()} kiểm tra lần lượt:
 \begin{enumerate}
 \item còn kết nối với server và máy không;
-\item đã có khay và khay trống chưa;
-\item khối lượng có trong khoảng 30 đến 300 g không;
-\item mỗi màu có đủ cho mẻ này không.
+\item máy đã hiệu chuẩn và đang nhận được số cân chưa;
+\item đã có khay chưa;
+\item khối lượng có trong khoảng 5 đến 300 g không.
 \end{enumerate}
-Có vấn đề thì nút Pha bị khóa và lý do hiện ngay phía trên nút. Nếu bấm Pha mà 8 giây máy chưa bắt đầu, web báo để bấm lại.
+Có vấn đề thì nút Pha bị khóa và lý do hiện ngay phía trên nút. Khay còn màu hoặc có thể thiếu màu thì web chỉ nhắc. Nếu bấm Pha mà 8 giây máy chưa bắt đầu, web báo để bấm lại.
 
-Web kiểm tra để người dùng biết sớm. ESP32 vẫn tự kiểm tra khay và mức màu, vì nó là nơi quyết định cuối cùng.
-\end{minipage}\hfill
-\begin{minipage}{0.32\textwidth}\centering\includegraphics[width=0.92\linewidth]{hinh/dien-thoai.png}\captionof{figure}{Trên điện thoại}\label{fig:dt}\end{minipage}
+Web kiểm tra để người dùng biết sớm. ESP32 vẫn tự kiểm tra lại, vì nó là nơi quyết định cuối cùng.
