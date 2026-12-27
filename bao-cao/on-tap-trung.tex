@@ -1,0 +1,464 @@
+% !TeX program = xelatex
+% Tài liệu ôn chi tiết cho phần Chạy an toàn, Kết quả và Demo (trang 22-30 của slides/ky-thuat/slides.pdf)
+% Biên dịch: latexmk -xelatex on-tap-trung.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm,top=1.9cm,bottom=1.9cm]{geometry}
+\usepackage{amsmath,fontspec}
+\setmainfont{Liberation Sans}\setmonofont[Scale=0.86]{DejaVu Sans Mono}
+\usepackage{polyglossia}\setmainlanguage{vietnamese}
+\usepackage{graphicx,xcolor,booktabs,array,longtable,enumitem,titlesec,fancyhdr,needspace,float}
+\usepackage{tikz}\usetikzlibrary{arrows.meta}
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={COLMIX: tài liệu ôn phần An toàn, Kết quả và Demo}}
+\definecolor{hust}{HTML}{B5121B}\definecolor{nen}{HTML}{F5F1F0}\definecolor{xam}{HTML}{6B6B6B}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setlength{\emergencystretch}{4em}
+\linespread{1.08}
+\setlist{itemsep=2.5pt,topsep=3pt,leftmargin=1.5em}
+\renewcommand{\arraystretch}{1.28}\setlength{\LTpre}{4pt}\setlength{\LTpost}{6pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\titleformat{\section}{\Large\bfseries\color{hust}}{\thesection.}{0.4em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{hust}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{4pt}{5pt}\titlespacing*{\subsection}{0pt}{9pt}{1pt}
+\setcounter{tocdepth}{1}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\color{xam}COLMIX: tài liệu ôn, trang 22--30}
+\fancyfoot[C]{\thepage}\setlength{\headheight}{15pt}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+% \trang{số trang trên slide}: chèn ảnh trang đó. Trang bìa không đánh số nên trang PDF lớn hơn một
+\newcommand{\trang}[1]{\begin{center}\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+  \fcolorbox{black!30}{white}{\includegraphics[page=\the\numexpr#1+1\relax,width=0.68\linewidth]{../slides/ky-thuat/slides.pdf}}\end{center}}
+\newcommand{\noi}[1]{\par\vspace{3pt}\setlength{\fboxsep}{7pt}\colorbox{nen}{\parbox{\dimexpr\linewidth-14pt}{\setlength{\parskip}{4pt}\textbf{\color{hust}Lời nói mẫu.} #1}}\par\vspace{3pt}}
+\newcommand{\hoi}[2]{\par\needspace{3\baselineskip}\textbf{Hỏi: #1}\\#2\par}
+\tikzset{n/.style={draw=black!55,line width=0.9pt,fill=white,rounded corners=3pt,align=center,font=\small,inner sep=5pt,minimum height=0.95cm},
+  d/.style={n,draw=hust},m/.style={-{Stealth[length=6pt]},line width=0.9pt,draw=hust},c/.style={font=\footnotesize,text=black!70,align=center}}
+
+\begin{document}
+{\LARGE\bfseries\color{hust} COLMIX: tài liệu ôn trước khi thuyết trình\par}
+{\large Phần Chạy an toàn, Kết quả và Demo (trang 22--30), dành cho Lê Thành Trung\par}
+\vspace{6pt}
+Mỗi trang slide có một mục riêng, gồm: ảnh trang slide, lời nói mẫu, phần giải thích để hiểu, và các câu có thể bị hỏi kèm câu trả lời. Lời nói mẫu để nắm ý, nên nói lại bằng lời của mình. Các con số đã được đối chiếu với code và báo cáo.
+
+\textbf{Nên đọc theo thứ tự:} mục 1 để nắm nền, mục 2 và 3 vì dễ bị hỏi sâu nhất, mục 4 về bảo mật, rồi mới tới số liệu ở mục 6--10. Mục 13 là các điểm yếu thật của máy, đọc kỹ. Cuối cùng tự trả lời các câu ở mục 15 mà không nhìn tài liệu.
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\section{Kiến thức nền: máy chạy thế nào}
+Phần của bạn nói về lúc \emph{có sự cố}, nên phải nắm lúc \emph{bình thường} máy chạy ra sao. Đây cũng là nội dung trang 16, 17 và 21 của Long.
+
+\subsection{Ba phần của hệ thống}
+\begin{itemize}
+\item \textbf{Web:} người dùng chọn màu, cỡ mẻ, bấm Pha, xem số gam.
+\item \textbf{Server:} kiểm tra quyền, chuyển lệnh, lưu lịch sử. Broker MQTT chạy ngay trong server.
+\item \textbf{Máy pha:} Arduino Nano đọc cân và cảm biến mức, gửi số sang ESP32 khoảng 10 lần mỗi giây. ESP32 bật tắt bơm và nối mạng.
+\end{itemize}
+\textbf{Ý quan trọng nhất của cả bài: ESP32 tự quyết định lúc tắt bơm, không phải server.} Server chỉ gửi tỉ lệ và khối lượng. Vì vậy mạng chậm hay đứt thì bơm vẫn tắt đúng lúc. Gần như mọi câu trả lời trong phần của bạn đều quay về ý này.
+
+\subsection{Một mẻ Đỏ 100 g đi qua những đâu}
+\begin{enumerate}
+\item Web gửi \code{POST /api/devices/may-04/mix} kèm tỉ lệ 0 : 75 : 25 và 100 g.
+\item Server kiểm tra quyền và công thức, tạo mã mẻ ngẫu nhiên, gửi lệnh xuống kênh \code{/cmd} của máy.
+\item ESP32 kiểm tra lại lần nữa rồi trả lời nhận hay từ chối.
+\item Máy trừ bì, bơm hồng tới gần 75 g, bơm vàng tới gần 25 g, rồi khuấy 45 giây. Trong lúc đó gửi trạng thái mỗi 0,5 giây.
+\item Xong mẻ, máy gửi kết quả. Server ghi vào cơ sở dữ liệu rồi mới trả lời ``đã lưu''. Nhận được câu đó, máy mới xóa kết quả khỏi flash.
+\end{enumerate}
+
+\subsection{Vì sao bơm từng màu, và tắt sớm}
+Cả máy chỉ có một cân, nên phải bơm lần lượt thì mới biết mỗi màu bao nhiêu gam. Tắt bơm rồi màu trong ống vẫn chảy thêm một chút, nên ESP32 tắt sớm $s$ gam. Sau mỗi lần bơm từ 15 g trở lên, máy đo lượng thực sự chảy thêm và chỉnh $s$ dịch nửa đường về phía số vừa đo:
+\[ s_{\text{mới}}=\frac{s_{\text{cũ}}+\text{lượng chảy thêm}}{2},\qquad 0{,}3\le s\le 3\ \text{g} \]
+Đây là lý do mỗi lần bơm chỉ lệch vài phần mười gam (trang 27).
+
+\subsection{Vài từ hay dùng}
+\begin{tabular}{@{}L{2.6cm}L{13.3cm}@{}}\toprule
+Flash & bộ nhớ của ESP32 không mất dữ liệu khi mất điện, nhưng có số lần ghi giới hạn\\
+RAM & bộ nhớ chạy, mất điện là mất hết\\
+Watchdog & bộ đếm giờ trong chip, chương trình không báo ``còn sống'' đúng hạn thì chip tự khởi động lại\\
+Trừ bì & lấy khối lượng hiện tại làm mốc 0, để chỉ tính phần màu bơm thêm\\
+QoS & mức bảo đảm của MQTT: QoS 0 gửi một lần, QoS 1 gửi lại tới khi bên kia xác nhận\\
+Last Will & lời nhắn gửi sẵn cho broker, broker phát thay khi máy mất kết nối\\ \bottomrule\end{tabular}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 22: Máy tự dừng khi có sự cố}
+\trang{22}
+\noi{Máy bơm chất lỏng nên khi có chuyện thì việc đầu tiên là phải tắt được động cơ. Nhóm em kiểm tra sáu tình huống. Mất tín hiệu cân quá nửa giây, khay bị nhấc ra, hoặc người dùng bấm Dừng thì máy dừng. Động cơ quá tải một giây, hoặc bơm mười giây mà cân không tăng, máy cũng tắt và báo lỗi. Nếu chính chương trình bị treo thì sau ba giây ESP32 tự khởi động lại. Tất cả đều kiểm tra ngay trên ESP32, nên mất mạng thì vẫn hoạt động.}
+
+\subsection{Máy kiểm tra như thế nào}
+Trong lúc pha, cứ khoảng \textbf{20 ms} ESP32 gọi hàm \code{mustStop()} một lần. Hàm này xét lần lượt: mất số cân, động cơ quá tải, khay bị nhấc, cờ dừng. Gặp một điều kiện đúng là thoát khỏi mẻ, tắt hết động cơ và cho mạch lái ngủ.
+
+\begin{longtable}{@{}L{2.8cm}L{2.0cm}L{11.4cm}@{}}\toprule Sự cố & Ngưỡng & Phát hiện ra sao, vì sao chọn vậy\\ \midrule\endhead
+Mất tín hiệu cân & 0,5 giây & Nano gửi khoảng 10 dòng mỗi giây, nên 0,5 giây là khoảng 5 dòng liền không có hoặc bị hỏng. Mỗi dòng có mã kiểm tra XOR, dòng sai bị bỏ. Không còn số cân thì không biết đã bơm bao nhiêu, nên phải dừng.\\
+Khay bị nhấc & ngay & Số cân nhẹ hơn \textbf{nửa khối lượng khay rỗng}. Khay của nhóm nặng 55,8 g nên ngưỡng khoảng 28 g. Bơm tiếp là đổ ra bàn.\\
+Bấm Dừng & ngay & Lệnh Dừng bật một cờ trong ESP32, vòng điều khiển xem cờ này mỗi 20 ms. Thời gian thật còn cộng thêm độ trễ mạng.\\
+Động cơ quá tải & 1 giây & Mạch DRV8833 báo quá dòng hoặc quá nóng qua chân ULT. Bỏ qua \textbf{giây đầu} vì động cơ vừa quay thì dòng vọt lên là bình thường. Sau đó báo lỗi liền 1 giây mới dừng.\\
+Nghẹt ống, hết màu & 10 giây & Bơm đang chạy mà cân không tăng thêm quá 1 g trong 10 giây. Chờ 10 giây vì ống có thể còn rỗng, màu cần thời gian để đi hết ống.\\
+Chương trình treo & 3 giây & Tác vụ điều khiển phải báo ``còn sống'' với watchdog. Quá 3 giây không báo thì ESP32 khởi động lại. Lúc khởi động, mạch lái ngủ nên động cơ tắt.\\ \bottomrule\end{longtable}
+
+\subsection{Sau khi dừng thì sao}
+\begin{itemize}
+\item Số gam đã bơm được ghi vào flash rồi gửi lên lịch sử, trạng thái là \textbf{lỗi} hoặc \textbf{đã dừng}.
+\item Lỗi thì web mở cảnh báo. Người dùng tự bấm Dừng thì không tính là lỗi, nên không có cảnh báo.
+\item Máy không tự chạy tiếp. Muốn pha lại thì gửi lệnh mới.
+\end{itemize}
+
+\subsection{Kiểm tra trước khi bơm}
+Ngoài sáu tình huống trên, máy còn \textbf{từ chối ngay từ đầu} nếu: chưa hiệu chuẩn, không có số cân, chưa đặt khay, cỡ mẻ ngoài 5--300 g, ba tỉ lệ không cộng thành 100, màu cũ cộng mẻ mới quá 500 g, đang pha mẻ khác, hoặc flash đã đầy 40 mẻ. Mức màu trong lọ thấp thì chỉ nhắc chứ không chặn, vì cảm biến siêu âm hay sai trong lọ hẹp; hết màu thật thì cân sẽ phát hiện.
+
+Server cũng đã kiểm tra cỡ mẻ và tỉ lệ. ESP32 vẫn kiểm tra lại vì đó là nơi cuối cùng trước khi bơm.
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Sao không để server ra lệnh dừng khi có lỗi?}{Lệnh từ server phải đi qua mạng. Mạng chậm hay đứt đúng lúc đó thì bơm không tắt. Đặt ở ESP32 thì không phụ thuộc mạng.}
+\hoi{Vì sao nhấc khay dùng ngưỡng nửa khay, không phải bằng 0?}{Số cân luôn dao động một chút và khay có thể còn màu. Nửa khay là mốc nằm giữa ``có khay'' và ``không có khay'' nên khó nhầm.}
+\hoi{Watchdog khởi động lại giữa mẻ thì mẻ đó ra sao?}{Động cơ tắt, máy không bơm tiếp. Trong flash còn bản ghi viết sẵn lúc bắt đầu, nên lịch sử hiện là mẻ bị ngắt, giống như mất điện.}
+\hoi{Đã thử hết sáu tình huống chưa?}{Đã thử trên máy thật: cân không tăng, bấm Dừng, nhấc khay. Mất số cân giữa mẻ và chương trình treo thì có trong firmware nhưng chưa thử trên máy. Quá tải: đã khuấy liền 30 giây mà mạch lái không báo lỗi, còn trường hợp kẹt động cơ thật thì báo cáo không ghi kết quả thử.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 23: Mất mạng, mất điện}
+\trang{23}
+\noi{Khi mất mạng, mẻ đang pha vẫn chạy đến hết, vì việc bơm do ESP32 tự lo. Kết quả nằm trong flash và được gửi bù khi có mạng lại. Mất điện khó hơn, vì chip tắt ngay, không kịp ghi gì. Nên nhóm em ghi trước: vừa bắt đầu mẻ, máy đã ghi sẵn là mẻ này bị ngắt. Pha xong thì ghi đè kết quả thật. Nếu mất điện giữa chừng, bản ghi sẵn còn nguyên và có điện lại máy sẽ báo lên. Máy không tự bơm tiếp, vì không biết khay còn như cũ không.}
+
+\subsection{Vòng đời một bản ghi}
+\begin{center}\begin{tikzpicture}
+\node[n](a) at (0,0){Bắt đầu mẻ};\node[d](b) at (3.5,0){Ghi sẵn\\``mất điện''};\node[d](c) at (7.3,0){Ghi đè bằng\\kết quả thật};\node[n](e) at (11,0){Gửi lại\\mỗi 3 giây};\node[n](f) at (14.4,0){Xóa khỏi\\flash};
+\draw[m](a)--(b);\draw[m](b)--node[c,above]{xong}(c);\draw[m](c)--(e);\draw[m](e)--node[c,above]{đã lưu}(f);
+\draw[m,draw=black!50,dashed](b.south)--++(0,-0.7)node[c,below]{mất điện: bản ghi này còn lại, có điện thì gửi đi};
+\end{tikzpicture}\end{center}
+
+\subsection{Mất mạng}
+\begin{itemize}
+\item \textbf{Mẻ đang pha:} chạy tới hết. Đã thử trên máy thật.
+\item \textbf{Mẻ mới:} không bắt đầu được, vì máy không có nút, mọi lệnh đều đến từ web.
+\item \textbf{Kết quả:} flash giữ tối đa \textbf{40 mẻ} chưa gửi. Đầy thì máy \textbf{không nhận mẻ mới}, thay vì xóa mẻ cũ, vì xóa là mất kết quả.
+\item \textbf{Nối lại:} Wi-Fi tự kết nối, MQTT thử lại mỗi 2 giây.
+\item \textbf{Server biết máy mất mạng:} máy báo còn sống mỗi 15 giây. Quá 1,5 lần, tức khoảng 22 giây, broker phát Last Will ``offline'' thay máy. Kết nối bị đóng hẳn thì broker biết ngay.
+\end{itemize}
+
+\subsection{Mất điện}
+\begin{itemize}
+\item Lịch sử ghi ``Mất điện giữa mẻ'', số gam hiện dấu ``?''. Số đã bơm chỉ nằm trong RAM nên mất.
+\item Không ghi số gam liên tục vào flash, vì flash có số lần ghi giới hạn. Mỗi mẻ hiện chỉ động tới flash 3 lần: bắt đầu, kết thúc, xóa khi đã lưu.
+\item Mỗi mẻ nằm ở một ô riêng, nên mất điện đúng lúc đang ghi thì nhiều nhất hỏng một ô.
+\end{itemize}
+
+\subsection{Không mất, không trùng}
+\textbf{Không mất:} máy gửi lại mỗi 3 giây tới khi server báo đã lưu. Server chỉ báo sau khi ghi được vào cơ sở dữ liệu; ghi lỗi thì im lặng để máy gửi lại.
+
+\textbf{Không trùng:} nếu câu ``đã lưu'' bị rớt trên đường, máy sẽ gửi lại một mẻ server đã có. Bảng lịch sử có khóa chính là cặp \textbf{(mã máy, mã mẻ)}, nên lần ghi thứ hai bị bỏ qua. Server vẫn trả lời ``đã lưu'', nếu không máy sẽ gửi mãi. Tính chất làm nhiều lần vẫn ra một kết quả gọi là \textbf{idempotent}.
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Có điện lại sao không pha tiếp cho đủ?}{Trong lúc mất điện khay có thể đã bị thay, bị đổ hoặc thêm thứ khác. Máy không biết được nên để người dùng quyết định.}
+\hoi{Kết quả quan trọng sao lại gửi bằng QoS 0?}{QoS 1 chỉ bảo đảm tin tới broker, không bảo đảm đã ghi vào cơ sở dữ liệu. Nhóm tự làm bước xác nhận riêng: server ghi xong mới báo, nên chắc hơn.}
+\hoi{Gửi lệnh pha lúc máy đang mất mạng thì sao?}{Server trả lỗi 503 và không giữ lệnh lại. Nếu giữ, lúc có mạng máy sẽ tự bơm khi có thể không ai đứng cạnh.}
+\hoi{Server hỏng hẳn thì sao?}{Với máy thì giống mất mạng: pha nốt mẻ dở và giữ kết quả. Server có bản sao lưu mỗi ngày, giữ 14 bản. Khôi phục xong các máy tự nối lại.}
+\hoi{Đã thử mất điện chưa?}{Chưa thử trên máy thật. Nói: ``máy được thiết kế để báo mẻ bị ngắt khi có điện lại, phần này nhóm em chưa thử trên máy thật''.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 24: Bảo mật từ thiết bị tới người dùng}
+\trang{24}
+\noi{Máy này điều khiển được từ xa nên phải chặn người lạ. Em xin nói ba điểm chính. Thứ nhất, mọi yêu cầu đều được server kiểm tra quyền, người pha chỉ dùng được máy được giao. Thứ hai, đường truyền giữa máy và server được mã hóa bằng TLS, và máy kiểm tra đúng server rồi mới gửi khóa. Thứ ba, mỗi máy có một khóa riêng, nên lộ khóa máy nào thì chỉ thu hồi máy đó, các máy khác không ảnh hưởng.}
+Bảng có 9 dòng, chỉ nên nói 3 đến 4 dòng. Phần dưới để hiểu cả 9 dòng khi bị hỏi.
+
+\subsection{Đăng nhập và phiên}
+\begin{enumerate}
+\item Người dùng gửi tên và mật khẩu. Server so với \textbf{mã băm bcrypt}, không lưu mật khẩu gốc.
+\item Đúng thì server tạo \textbf{mã phiên} ngẫu nhiên, đưa cho trình duyệt trong cookie, hạn 7 ngày. Cơ sở dữ liệu chỉ giữ mã băm của mã phiên.
+\item Mọi yêu cầu sau đó đều kèm cookie. Server tra ra người dùng rồi xét quyền.
+\end{enumerate}
+\textbf{Băm} là biến đổi một chiều: từ mật khẩu ra mã băm thì dễ, từ mã băm về mật khẩu thì không tính ngược được, chỉ có thể đoán thử từng cái. \textbf{bcrypt cố ý chậm}, nên thử hàng triệu mật khẩu rất lâu.
+
+\textbf{Vì sao khóa của máy lại dùng SHA-256?} Mật khẩu do người đặt thường ngắn, dễ đoán, nên cần cách băm chậm. Khóa máy dài 32 ký tự ngẫu nhiên, đoán không nổi, nên băm nhanh vẫn an toàn.
+
+\textbf{Chống dò mật khẩu:} sai 5 lần với cùng một tên từ cùng một địa chỉ mạng thì phải chờ, tính trong 15 phút. Kẻ dò ở nơi khác không khóa được tài khoản của mình. Ngoài ra mỗi địa chỉ mạng chỉ được thử 100 lần trong 15 phút cho mọi tên.
+
+\subsection{Phân quyền}
+\begin{tabular}{@{}L{5.6cm}L{4.8cm}L{4.8cm}@{}}\toprule & Người pha & Quản trị viên\\ \midrule
+Pha, dừng, xem lịch sử, cảnh báo & máy được giao & mọi máy\\
+Lưu màu mới & có & có\\
+Thêm, hiệu chuẩn, thu hồi máy & không & có\\
+Tạo tài khoản, giao máy & không & có\\ \bottomrule\end{tabular}
+
+\textbf{Kiểm tra ở server, không phải ở web.} Web có ẩn nút, nhưng ai cũng có thể tự gọi thẳng API, nên ẩn nút không phải là bảo vệ. Chưa đăng nhập thì server trả \textbf{401}, đăng nhập rồi mà không có quyền thì trả \textbf{403}. WebSocket cũng lọc theo quyền. Đổi quyền thì server ngắt các trang người đó đang mở, nên có tác dụng ngay.
+
+\subsection{Trang khác lợi dụng phiên, và chèn mã}
+\begin{itemize}
+\item \textbf{CSRF:} bạn đang đăng nhập COLMIX, mở một trang xấu, trang đó lén gửi lệnh pha bằng cookie của bạn. Chặn bằng cookie \code{SameSite=Strict} (trang khác gọi sang thì cookie không đi theo), và server từ chối yêu cầu ghi đến từ trang khác.
+\item \textbf{Cookie \code{HttpOnly}:} JavaScript không đọc được, nên lỡ có mã lạ trong trang cũng không lấy được mã phiên.
+\item \textbf{SQL injection:} dữ liệu người dùng luôn được truyền riêng qua tham số \code{?}, không ghép vào câu lệnh SQL.
+\item \textbf{XSS:} React hiện dữ liệu dưới dạng chữ, và trình duyệt chỉ được chạy mã của chính server này (Content-Security-Policy).
+\end{itemize}
+
+\subsection{TLS và CA riêng}
+\textbf{TLS} làm hai việc: mã hóa đường truyền để không nghe lén được, và dùng \textbf{chứng chỉ} để chứng minh đang nói chuyện đúng server.
+
+Chứng chỉ phải do một nơi đáng tin ký, gọi là \textbf{CA}. Chỉ các máy của nhóm nối vào kênh MQTT, nên server \textbf{tự lập một CA riêng}, không cần mua:
+\begin{enumerate}
+\item Server tạo CA đúng một lần và lưu lại.
+\item Chứng chỉ của CA nằm trong \textbf{mã cài đặt} dán vào máy lúc lắp đặt.
+\item Mỗi lần kết nối, server đưa chứng chỉ của nó ra. Máy kiểm tra có phải do CA kia ký không. Đúng thì mới gửi khóa, sai thì ngắt.
+\end{enumerate}
+Vì thế một server giả trong cùng mạng Wi-Fi cũng không lấy được khóa của máy.
+
+\subsection{Mỗi máy một khóa}
+Broker chỉ cho máy \textbf{nghe} kênh \code{/cmd} của chính nó và \textbf{gửi} vào các kênh còn lại của chính nó. Máy A không nghe được lệnh của máy B, cũng không giả làm máy B. Đây là nguyên tắc \textbf{đặc quyền tối thiểu}. Khi thu hồi, server xóa khóa trước rồi mới ngắt kết nối, nên máy không kịp nối lại.
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Web có HTTPS không?}{Mở từ Internet thì có, nhờ Caddy đứng trước server. Bản thân server chạy HTTP và mặc định chỉ mở trên chính máy đặt server. Riêng MQTT luôn qua TLS.}
+\hoi{Cầm được board thì có lấy được khóa không?}{Có. Flash chưa mã hóa nên cắm USB là đọc được. Muốn chặn phải bật Flash Encryption, việc này ghi vĩnh viễn vào chip, không quay lại được, nên nhóm không làm. Mất máy thì thu hồi khóa trên web.}
+\hoi{Lộ khóa một máy thì kẻ xấu làm được gì?}{Giả làm đúng máy đó cho tới khi bị thu hồi, ví dụ gửi kết quả giả. Không điều khiển được máy khác.}
+\hoi{Lộ cơ sở dữ liệu thì sao?}{Mật khẩu, mã phiên và khóa máy đều chỉ có mã băm. Nhưng khóa bí mật của CA cũng nằm trong đó, nên file này và các bản sao lưu phải giữ kín.}
+\hoi{Quên mật khẩu admin?}{Chạy một lệnh trên chính máy đặt server để đặt lại. Không có mật khẩu mặc định: lần chạy đầu, server sinh mật khẩu ngẫu nhiên và bắt đổi.}
+\hoi{Chứng chỉ hết hạn thì sao?}{Chứng chỉ có hạn 20 năm.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 25: Tiết kiệm điện khi máy chờ}
+\trang{25}
+\noi{Phần lớn thời gian máy chỉ đứng chờ lệnh, nên lúc rảnh nhóm em giảm hoạt động. CPU hạ từ 240 xuống 80 MHz, là mức thấp nhất mà Wi-Fi còn chạy. Trạng thái gửi thưa hơn, 5 giây một lần. Mạch lái động cơ được cho ngủ. Wi-Fi cũng ngủ ngắn giữa các lần router phát tín hiệu, nhưng kết nối vẫn giữ nên có lệnh là máy nhận được và tăng tốc trở lại.}
+
+\subsection{Giải thích}
+\begin{itemize}
+\item \textbf{Hạ xung nhịp CPU:} chip chạy chậm thì tốn ít điện hơn. Lúc chờ không cần tính toán gì nhiều.
+\item \textbf{Modem sleep:} router phát tín hiệu báo hiệu (beacon) đều đặn. Phần thu phát Wi-Fi của ESP32 ngủ giữa hai lần đó và dậy để hỏi có tin không. Đổi lại lệnh tới trễ hơn một chút.
+\item \textbf{Gửi thưa nhưng không chậm biết:} có thay đổi trạng thái là gửi ngay, không chờ hết 5 giây.
+\item \textbf{Mạch lái ngủ:} ngoài đỡ tốn điện còn an toàn hơn, vì ngủ thì động cơ chắc chắn không quay.
+\end{itemize}
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Tiết kiệm được bao nhiêu phần trăm?}{Nhóm chưa đo dòng điện. Cách đo: mắc đồng hồ đo dòng vào đường 5 V của ESP32, so lúc chờ với lúc pha. \textbf{Đừng tự nói ra một con số.}}
+\hoi{Sao không dùng deep sleep, tiết kiệm hơn nhiều?}{Deep sleep tắt cả Wi-Fi. Máy sẽ không nhận được lệnh từ web, mà máy lại không có nút bấm.}
+\hoi{Máy cắm điện lưới thì cần tiết kiệm làm gì?}{Máy bật cả ngày nhưng chỉ pha vài phút, nên phần chờ chiếm gần hết thời gian. Phần này làm bằng phần mềm, không tốn thêm linh kiện.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 26: Độ chính xác của cân}
+\trang{26}
+\noi{Mọi việc bơm đều dựa vào cân, nên nhóm em kiểm tra cân trước. Bốn vật mẫu từ 41 đến 260 g, cân lệch nhiều nhất 0,3\%, tức là 0,8 g ở vật nặng nhất. Các điểm đo gần như nằm trên đường chéo, là đường số đo bằng khối lượng thật. Việc hiệu chuẩn làm ngay trên web và hệ số được lưu trong máy.}
+
+\subsection{Hiệu chuẩn hoạt động thế nào}
+Load cell biến lực thành điện áp rất nhỏ, HX711 khuếch đại và đổi thành một số nguyên 24 bit. Số đó chưa phải gam. Cần hai phép đo:
+\[ k=\frac{\text{số đo khi có vật}-\text{số đo khi trống}}{\text{khối lượng vật}},\qquad \text{gam}=\frac{\text{số đo}-\text{số đo khi trống}}{k} \]
+\begin{enumerate}
+\item Bàn cân trống: lấy mốc 0.
+\item Đặt vật đã biết khối lượng: tính ra $k$. Trong lần thử cân của nhóm, $k\approx 1002$ đơn vị mỗi gam.
+\item Đặt khay rỗng: nhớ khối lượng khay, dùng để biết có khay hay không.
+\end{enumerate}
+Sau đó có thể làm thêm: nhập sức chứa mỗi lọ, và bơm thử 30 g để đo lượng chảy thêm. Máy từ chối nếu cân đang rung hoặc số không đổi (đứt dây, chưa đặt vật).
+
+\subsection{Cách tính phần trăm lệch}
+Vật 260,3 g, cân ra 259,5 g: lệch $0{,}8/260{,}3\approx 0{,}31\%$, làm tròn 0,3\%.
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Vì sao vật nặng lệch nhiều hơn?}{Sai số nhỏ ở hệ số $k$ nhân với khối lượng, nên vật càng nặng thì số gam lệch càng lớn. Có thể giảm bằng cách hiệu chuẩn với vật nặng hơn.}
+\hoi{Bốn mẫu có đủ không?}{Đủ để thấy cân gần tuyến tính trong khoảng 41--260 g. Muốn đánh giá kỹ hơn cần quả cân chuẩn và đo lặp lại nhiều lần, nhóm chưa làm.}
+\hoi{Vì sao khuấy sau cùng?}{Khuấy làm rung cân, số đo sẽ sai. Bơm đủ hết rồi mới khuấy.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 27: Độ chính xác khi bơm}
+\trang{27}
+\noi{Đây là kết quả của bốn mẻ từ 100 g trở lên. Mỗi ô là số gam đo được trên số gam cần. Lệch lớn nhất của một lần bơm là 0,6 g, ở màu vàng của mẻ Cam 200 g. Tính cả mẻ thì tổng lệch không quá 0,5\%. Số liệu lấy từ lịch sử mẻ trên server.}
+
+\subsection{Đủ cả bảy mẻ}
+Slide chỉ có 4 mẻ. Báo cáo ghi lại \textbf{7 mẻ, 14 lần bơm} (mỗi mẻ hai màu), đo ngày 26/12/2026:
+
+\begin{tabular}{@{}lcrrrrr@{}}\toprule Mẻ & Kết thúc & Xanh lơ & Hồng & Vàng & Tổng & Lệch tổng\\ \midrule
+Xanh lá 30 g & 19:38 & 17,7 / 18 & -- & 11,6 / 12 & 29,3 g & $-2{,}2$\%\\
+Xanh lá 30 g & 19:43 & 17,8 / 18 & -- & 11,7 / 12 & 29,5 g & $-1{,}6$\%\\
+Xanh lá 30 g & 19:53 & 18,3 / 18 & -- & 11,5 / 12 & 29,8 g & $-0{,}7$\%\\
+Cam 200 g & 19:59 & -- & 60,0 / 60 & 139,4 / 140 & 199,4 g & $-0{,}3$\%\\
+Đỏ 100 g & 20:13 & -- & 74,8 / 75 & 24,9 / 25 & 99,7 g & $-0{,}3$\%\\
+Chàm 100 g & 20:18 & 84,8 / 85 & 14,7 / 15 & -- & 99,5 g & $-0{,}5$\%\\
+Xanh lá 100 g & 20:24 & 60,0 / 60 & -- & 39,9 / 40 & 100,0 g & 0,0\%\\ \bottomrule\end{tabular}
+
+Vài mẻ cộng tay lệch 0,1 g hay 0,1\% so với bảng, vì các số đã được làm tròn khi hiển thị.
+
+\subsection{Hiểu con số}
+\begin{itemize}
+\item \textbf{Vì sao mẻ nhỏ lệch phần trăm lớn hơn:} sai lệch sinh ra lúc tắt bơm, gần như cố định vài phần mười gam. 0,3 g trên 100 g là 0,3\%, nhưng trên 12 g là 2,5\%.
+\item \textbf{Phần lớn mẻ hụt nhẹ chứ không dư.} Hụt thì còn chấp nhận được, dư thì không rút lại được.
+\end{itemize}
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Sao slide không có các mẻ 30 g?}{Trang này nêu các mẻ từ 100 g trở lên, đúng như dòng ghi phía dưới. Ba mẻ 30 g lệch tổng tới 2,2\%, có ghi đủ trong báo cáo. \textbf{Bị hỏi thì nói thẳng, đừng né.}}
+\hoi{Đo bằng chính cân của máy thì có khách quan không?}{Đó là hạn chế. Bù lại cân đã đối chiếu với bốn vật mẫu, lệch không quá 0,3\%. Tốt hơn thì cân lại khay bằng một cân khác.}
+\hoi{Lệch 0,6 g có làm màu khác đi không?}{0,6 g trong mẻ 200 g làm tỉ lệ đổi khoảng 0,1 điểm phần trăm (từ 30 : 70 thành khoảng 30,1 : 69,9). Nhóm chưa đo khác biệt màu bằng máy.}
+\hoi{Vì sao không bơm chậm lại lúc gần đủ?}{Bơm nhu động nhỏ không đủ lực quay ở mức thấp, có lúc đứng im. Nên bơm hết công suất rồi tắt sớm.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 28: Kết quả kiểm tra trên máy}
+\trang{28}
+\noi{Nhóm em thử năm tình huống trên máy thật. Bơm chạy mà cân không tăng thì máy tự tắt và báo lỗi. Bấm Dừng thì máy dừng và mẻ vẫn vào lịch sử. Nhấc khay lúc đang khuấy thì động cơ tắt. Mất mạng khi đang pha thì ESP32 pha tiếp đến hết mẻ. Khuấy liên tục 30 giây thì mạch lái không quá tải. Ngoài ra server và web có bộ kiểm thử tự động, chạy lại mỗi khi sửa mã nguồn.}
+
+\subsection{Hai loại kiểm thử}
+\begin{tabular}{@{}L{3.4cm}L{12.9cm}@{}}\toprule
+Thử tay trên máy & năm tình huống trên slide, cùng số đo cân và 7 mẻ\\
+Tự động & 28 bài test cho server, 6 bài cho web, chạy trên GitHub Actions mỗi lần đẩy mã nguồn\\
+Chỉ biên dịch & firmware ESP32 và Nano được biên dịch lại tự động, nhưng \textbf{không có test tự động}\\ \bottomrule\end{tabular}
+
+Test của server mở một server thật trên cổng tạm rồi thử như trình duyệt và như máy pha. Một số bài đáng kể ra:
+\begin{itemize}
+\item Người pha gọi thẳng API của máy không được giao: bị từ chối.
+\item Dò mật khẩu hàng loạt: bị chặn, và người khác vẫn đăng nhập được.
+\item Cùng một kết quả gửi ba lần: chỉ lưu một dòng.
+\item Máy A gửi vào kênh của máy B, hoặc nghe trộm lệnh của B: bị từ chối.
+\item Kết nối MQTT không mã hóa: bị từ chối.
+\item Sao lưu lúc server đang chạy rồi mở bản sao: dùng được.
+\end{itemize}
+
+\textbf{CI} (GitHub Actions) là máy của GitHub tự chạy các bước trên mỗi khi có mã mới: test web, test server, biên dịch firmware, và dựng thử cả server bằng Docker.
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Vì sao khuấy thử 30 giây mà mặc định là 45 giây?}{30 giây là phép thử riêng cho mạch lái và nguồn, làm trước khi pha màu. 45 giây là thời gian khuấy mặc định trong mẻ, chỉnh được trên web từ 0 đến 30 phút.}
+\hoi{Firmware không có test tự động thì làm sao biết sửa không hỏng?}{Biên dịch tự động chỉ bắt được lỗi cú pháp. Sửa xong phải thử lại trên máy. Đây là chỗ còn thiếu.}
+\hoi{Mỗi tình huống thử mấy lần?}{Báo cáo không ghi số lần, nên đừng nói con số. Trả lời: ``nhóm em thử để xác nhận máy phản ứng đúng, chưa thống kê qua nhiều lần''.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 29: Bốn màu đã pha}
+\trang{29}
+\noi{Đây là bốn màu máy đã pha. Hàng trên là ảnh chụp màu thật trong khay, hàng dưới là màu web tính trước khi pha. Nhìn chung cùng tông màu. Không giống hoàn toàn vì ảnh còn phụ thuộc ánh sáng và máy ảnh, và dữ liệu màu của ba lọ trong mô hình là ước lượng.}
+
+\subsection{Cần biết về mô hình màu}
+Phần này của Tuấn Anh (trang 7--11), chỉ cần nắm ý:
+\begin{itemize}
+\item Mỗi lọ màu được mô tả bằng 16 số phản xạ, cho ánh sáng từ 400 đến 700 nm.
+\item Phản xạ không cộng thẳng khi trộn. Công thức \textbf{Kubelka--Munk} đổi nó sang tỉ số hấp thụ trên tán xạ $K/S$, trộn theo lượng, rồi đổi ngược lại và ra mã RGB.
+\item Không lấy trung bình RGB, vì RGB mô tả ánh sáng phát ra, còn màu vẽ hút bớt ánh sáng.
+\end{itemize}
+
+\begin{tabular}{@{}lll@{}}\toprule Màu & Tỉ lệ xanh lơ : hồng : vàng & Màu web (RGB)\\ \midrule
+Đỏ & 0 : 75 : 25 & 228, 78, 76\\ Cam & 0 : 30 : 70 & 245, 138, 63\\ Xanh lá & 60 : 0 : 40 & 104, 174, 84\\ Chàm & 85 : 15 : 0 & 87, 98, 176\\ \bottomrule\end{tabular}
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Lệch màu bao nhiêu?}{Chưa đo bằng máy đo màu, mới so bằng mắt. Hướng làm tiếp: pha mẫu, đo màu thật rồi chỉnh lại dữ liệu của mô hình.}
+\hoi{Màu web sai thì mẻ có sai không?}{Không. Màu web chỉ để xem trước. Số gam bơm tính từ tỉ lệ và cỡ mẻ, không dùng tới mô hình màu.}
+\hoi{Có pha được mọi màu không?}{Không, chỉ những màu trộn được từ ba lọ. Đĩa màu trên web chỉ hiện các màu pha được. Không có lọ trắng nên không làm nhạt màu được.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Trang 30: Demo mẻ Đỏ 100 g}
+\trang{30}
+\noi{Cuối cùng là video máy pha một mẻ Đỏ 100 g. Mẻ này cần 75 g hồng và 25 g vàng. Đầu tiên máy bơm hồng, số gam trên web tăng theo. Gần đủ thì bơm tắt sớm một chút, màu trong ống chảy nốt. Rồi tới vàng. Bơm xong máy khuấy. Kết quả là 74,8 g hồng và 24,9 g vàng, tổng 99,7 g, lệch 0,3\%.}
+
+\subsection{Chuẩn bị}
+\begin{itemize}
+\item Bản PDF: bấm vào khung thì mở \textbf{link Google Drive, cần có mạng}. Nên tải sẵn video về máy, hoặc dùng bản PowerPoint có nhúng video.
+\item Tập nói khớp với video: nói tên bước ngay khi bước đó hiện ra, đừng đọc hết trước.
+\item Video không chạy được: dùng ảnh ở trang 29 và số liệu trang 27, nói tiếp bình thường.
+\end{itemize}
+
+\Needspace*{7\baselineskip}\subsection{Có thể bị hỏi}
+\hoi{Sao không chạy trực tiếp?}{Máy cần chung mạng với server, đổi phòng phải cài lại Wi-Fi cho máy, nên nhóm quay video trước.}
+\hoi{Vì sao không ra đúng 75 và 25?}{Bơm tắt sớm rồi chờ màu chảy nốt, lượng chảy nốt mỗi lần hơi khác. Lệch 0,2 g và 0,1 g.}
+\hoi{Khay trong hình 3D tròn mà máy thật vuông?}{Hình 3D là bản vẽ thiết kế. Máy cân theo khay thật đã hiệu chuẩn, nên hình dạng khay không ảnh hưởng.}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Phụ lục slide bạn phụ trách: A, C, F, G}
+Chỉ mở khi bị hỏi. Các trang này nằm sau trang ``Cảm ơn''.
+
+\textbf{A. Kết quả chính.} Bốn con số: 0,6 g (lệch lớn nhất mỗi lần bơm), 0,3\% (sai số cân), 0,5\% (lệch tổng, mẻ từ 100 g), 0,5 giây (tự tắt bơm khi mất tín hiệu cân).
+
+\textbf{C. Đưa máy mới vào hệ thống.} Phần này có trong commit của bạn:
+\begin{enumerate}
+\item Quản trị viên bấm Thêm máy, nhận \textbf{mã cài đặt}. Trong mã có mã máy, khóa, địa chỉ server và chứng chỉ CA. Mã chỉ hiện một lần.
+\item Máy mới tự phát một Wi-Fi riêng, tên và mật khẩu ghi trên nhãn dán ở máy.
+\item Dùng điện thoại vào Wi-Fi đó, mở \code{192.168.4.1}, chọn Wi-Fi tại chỗ và dán mã.
+\item Máy \textbf{thử nối trước, được mới lưu}, vì không có màn hình để báo sai mật khẩu. Server chưa bật thì vẫn lưu, chỉ nhắc.
+\end{enumerate}
+Đổi Wi-Fi: giữ nút BOOT trên board ESP32 hơn 3 giây rồi thả, máy mở lại trang cài đặt. Nút này chỉ để cài Wi-Fi, \textbf{không phải nút dừng}.
+
+\textbf{F. Cảnh báo.} Server xem lại từng máy mỗi 10 giây, có chuyện thì mở cảnh báo, hết chuyện thì tự đóng.
+
+\begin{tabular}{@{}L{4cm}L{6cm}L{5.6cm}@{}}\toprule Cảnh báo & Mở khi & Đóng khi\\ \midrule
+Sắp hết màu & lọ còn dưới 150 g & lọ có từ 200 g\\
+Mất liên lạc & quá 90 giây không kết nối & máy nối lại\\
+Hỏng cảm biến mức & máy báo không đo được & đo được trở lại\\
+Mẻ bị lỗi & nghẹt, nhấc khay, mất điện\dots & mẻ sau pha xong\\ \bottomrule\end{tabular}
+
+\textbf{Vì sao hai mức 150 g và 200 g?} Nếu chỉ dùng một mức 150 g, số đo dao động quanh 150 sẽ làm cảnh báo bật tắt liên tục. Cách dùng hai mức này gọi là \textbf{trễ} (hysteresis).
+
+\textbf{G. Tài khoản và phân quyền.} Xem bảng ở mục 4.
+
+% =====================================================================
+\section{Phần trong commit của bạn nhưng người khác trình bày}
+Thầy cô có thể mở GitHub và hỏi theo tên người commit. Nắm mỗi thứ vài câu:
+\begin{itemize}
+\item \textbf{REST API:} mỗi địa chỉ HTTP một việc, web hỏi thì server trả lời. Mã lỗi: 400 sai công thức, 401 chưa đăng nhập, 403 không có quyền, 503 máy ngoại tuyến.
+\item \textbf{WebSocket:} một kết nối giữ mở để server tự đẩy số gam lên web. Mỗi trang có hàng đợi riêng, nên trang chậm không làm chậm trang khác. Rớt thì 2 giây sau tự nối lại.
+\item \textbf{MQTT:} hợp với thiết bị, broker đẩy lệnh xuống ngay, có QoS và Last Will. Chỉ kênh \code{/cmd} đi xuống máy, 6 kênh còn lại đi lên.
+\item \textbf{SQLite:} cả cơ sở dữ liệu là một file, không cần cài thêm gì. Server chỉ ghi khi cần, không lưu số gam liên tục.
+\item \textbf{Sao lưu:} mỗi ngày một bản, giữ 14 bản, dùng lệnh \code{VACUUM INTO} thay vì chép file, vì chép lúc đang ghi có thể ra bản hỏng.
+\item \textbf{Docker:} đóng gói server và giao diện vào một image, chạy bằng \code{docker compose up}, không cần cài Go hay Node.
+\item \textbf{Đưa web lên Internet:} máy đặt server nằm sau router nên bên ngoài không gọi vào được. Nó chủ động mở \textbf{đường hầm SSH} ra một máy chủ thuê. Caddy trên máy chủ đó nhận HTTPS rồi chuyển vào đường hầm.
+\item \textbf{Thử động cơ từ web:} quản trị viên quay riêng từng động cơ tối đa 10 giây để kiểm tra dây lúc lắp, không ghi vào lịch sử.
+\end{itemize}
+\textbf{Chỗ dễ lẫn khi xem lịch sử git:} commit \code{fad443f} ghi báo nghẹt sau \textbf{6 giây}, sau đó commit \code{04fe2f0} đổi thành \textbf{10 giây}. Số đang dùng là 10.
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Điểm yếu thật và cách trả lời}
+Bị hỏi trúng thì nhận, rồi nói cách sửa. Không cãi và không đoán số.
+\begin{longtable}{@{}L{4.9cm}L{11.4cm}@{}}\toprule Điểm yếu & Trả lời\\ \midrule\endhead
+Không có nút dừng khẩn cấp & Hiện bấm Dừng trên web; mất mạng thì phải cắt điện. Sẽ thêm nút ngắt thẳng nguồn động cơ, không qua phần mềm.\\
+Mẻ 30 g lệch tới 2,2\% & Sai lệch lúc tắt bơm gần như cố định. Mẻ từ 100 g thì không quá 0,5\%.\\
+Mất điện không biết đã bơm bao nhiêu & Số gam chỉ ở trong RAM. Ghi liên tục thì hao flash.\\
+Chưa đo màu bằng máy & Dữ liệu ba lọ là ước lượng. Sẽ pha mẫu, đo và chỉnh lại.\\
+Chưa đo dòng điện tiết kiệm & Đã giảm xung nhịp, gửi thưa và cho mạch lái ngủ, chưa đo hiệu quả.\\
+Flash chưa mã hóa & Cầm được board là đọc được khóa. Thu hồi khóa trên web.\\
+Chỉ có một server & Hỏng thì không điều khiển từ xa được. Có sao lưu hằng ngày.\\
+Firmware không có test tự động & Phải thử lại trên máy sau mỗi lần sửa.\\
+Một số tình huống chưa thử & Mất điện giữa mẻ, tuột dây Nano, chương trình treo.\\ \bottomrule\end{longtable}
+
+\subsection{Nói thế nào cho đúng mức}
+\begin{tabular}{@{}L{8cm}L{8.3cm}@{}}\toprule Đừng nói & Nên nói\\ \midrule
+Máy không bao giờ mất dữ liệu & Kết quả mẻ không mất khi mất mạng; mất điện thì vẫn có bản ghi, nhưng không có số gam\\
+Máy chính xác 0,5\% & Các mẻ từ 100 g trở lên lệch tổng không quá 0,5\%\\
+Nhóm em đã thử mất điện & Máy được thiết kế để báo mẻ bị ngắt khi có điện lại\\
+Hệ thống an toàn tuyệt đối & Nhóm em đã chặn các nguy cơ trong bảng này\\ \bottomrule\end{tabular}
+
+% =====================================================================
+\section{Bảng số phải nhớ}
+\begin{tabular}{@{}L{4.4cm}r@{\hspace{0.8cm}}L{4.6cm}r@{}}\toprule
+Mất tín hiệu cân & 0,5 giây & Cỡ mẻ & 5--300 g\\
+Quá tải động cơ & 1 giây & Lệch mỗi lần bơm & $\le$ 0,6 g\\
+Chương trình treo & 3 giây & Lệch tổng, mẻ từ 100 g & $\le$ 0,5\%\\
+Nghẹt ống & 10 giây & Lệch của cân & $\le$ 0,3\%\\
+Chu kỳ kiểm tra khi pha & 20 ms & Số mẻ, số lần bơm đã đo & 7 và 14\\
+Gửi lại kết quả & 3 giây & Mẻ giữ trong flash & 40\\
+Phát hiện mất kết nối & $\approx$ 22 giây & Sai mật khẩu & 5 lần, 15 phút\\
+Báo mất liên lạc & 90 giây & Phiên đăng nhập & 7 ngày\\
+Báo sắp hết màu & $<$ 150 g & Bản sao lưu & 14\\
+CPU & 240 $\to$ 80 MHz & Thời gian khuấy & 45 giây\\
+Gửi trạng thái & 0,5 $\to$ 5 giây & Mẻ demo & 99,7 g\\ \bottomrule\end{tabular}
+
+\par\vspace{14pt}\Needspace*{0.4\textheight}
+% =====================================================================
+\section{Tự kiểm tra}
+Che tài liệu, trả lời thành tiếng. Câu nào vấp thì xem lại mục ghi trong ngoặc.
+\begin{enumerate}[itemsep=2pt]
+\item Vì sao việc tắt bơm đặt ở ESP32 mà không ở server? (mục 1)
+\item Kể sáu tình huống máy tự dừng và ngưỡng của từng cái. (mục 2)
+\item Vì sao báo nghẹt phải chờ tới 10 giây? (mục 2)
+\item Watchdog là gì, ai phải báo ``còn sống''? (mục 2)
+\item Mất điện thì chip không kịp ghi, vậy làm sao vẫn có bản ghi? (mục 3)
+\item Câu ``đã lưu'' bị rớt trên đường thì chuyện gì xảy ra? (mục 3)
+\item Flash đầy 40 mẻ thì máy làm gì, vì sao? (mục 3)
+\item Vì sao mật khẩu dùng bcrypt còn khóa máy dùng SHA-256? (mục 4)
+\item Ẩn nút trên web có phải là phân quyền không? (mục 4)
+\item CSRF là gì, chặn bằng cách nào? (mục 4)
+\item Máy làm sao biết đang nói chuyện đúng server? (mục 4)
+\item Lộ khóa một máy thì thiệt hại tới đâu? (mục 4)
+\item Vì sao không dùng deep sleep? (mục 5)
+\item Hiệu chuẩn cân gồm mấy bước, mỗi bước để làm gì? (mục 6)
+\item Vì sao mẻ 30 g lệch phần trăm nhiều hơn mẻ 100 g? (mục 7)
+\item Phần nào có test tự động, phần nào không? (mục 8)
+\item Màu trên web sai thì số gam có sai không? (mục 9)
+\item Vì sao cảnh báo hết màu dùng hai mức 150 g và 200 g? (mục 11)
+\item Mất mạng mà cần dừng ngay thì làm sao? (mục 13)
+\item Kể ba việc nhóm chưa đo hoặc chưa thử. (mục 13)
+\end{enumerate}
+\end{document}
