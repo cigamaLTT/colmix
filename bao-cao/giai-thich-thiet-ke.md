@@ -1,6 +1,6 @@
 # Giải thích mọi quyết định thiết kế
 
-Tài liệu ôn để trả lời câu hỏi. Mỗi dòng gồm: đã chọn gì, và vì sao.
+Tài liệu ôn để trả lời câu hỏi. Cần đọc nhanh trước giờ lên thì xem `cheatsheet.pdf`. Mỗi dòng gồm: đã chọn gì, và vì sao.
 
 - Dấu **(◦)**: code không ghi lý do, đây là cách giải thích hợp lý suy ra từ code. Nói được, nhưng đừng nói "nhóm em đã đo và thấy".
 - Mục 12 là các điểm yếu thật. Đọc kỹ mục này nhất.
@@ -378,7 +378,7 @@ Có đúng **4.854** tỉ lệ nguyên thỏa điều kiện.
 | Tên màu tối đa 16 ký tự | Vừa mảng 17 byte trên ESP32 (1 byte kết thúc chuỗi). |
 | Nhớ giờ bắt đầu trong `localStorage` | Tải lại trang giữa mẻ thì đồng hồ vẫn đúng. |
 | Mất kết nối, 2 giây sau tự nối lại | Không phải tải lại trang. |
-| Cỡ 5–300 g | Dưới 5 g thì vài phần mười gam sai số là đáng kể. 300 g chỉ cao khoảng 1,2 cm trong khay sâu 4 cm. (◦ với mức 300) |
+| Cỡ 5–300 g | Dưới 5 g thì vài phần mười gam sai số là đáng kể. 300 g thì khay còn dư nhiều chỗ, không lo tràn lúc khuấy. (◦ với mức 300) |
 
 ---
 

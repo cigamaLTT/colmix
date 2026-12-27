@@ -215,9 +215,9 @@ Xanh lá & 60 : 0 : 40 & \mau{104;green,174;blue,84} & 104, 174, 84 & Rêu & 40 
 Lục lam & 85 : 0 : 15 & \mau{52;green,157;blue,111} & 52, 157, 111 & Xám & 64 : 24 : 12 & \mau{108;green,106;blue,106} & 108, 106, 106\\ \bottomrule\end{tabular}\par\vspace{8pt}
 
 \subsection{Độ tin cậy và cách đo màu thật}
-Màu trên web là \textbf{ước lượng}. Mã RGB của ba màu gốc và ba hệ số tán xạ đều là giá trị giả định, chưa đo trên lọ thật. Vì chưa có số đo, 16 giá trị phản xạ của mỗi màu được suy ngược từ mã RGB, bằng cách chọn đường cong trơn nhất cho ra đúng mã đó (phương pháp Burns). Phần \textbf{số gam} không phụ thuộc vào các ước lượng này.
+Màu trên web là \textbf{ước lượng}. Mã RGB của ba màu gốc và ba hệ số tán xạ đều là giá trị giả định, chưa đo trên lọ thật. Vì không có máy đo quang phổ, 16 giá trị phản xạ của mỗi màu được suy ngược từ mã RGB, bằng cách chọn đường cong trơn nhất cho ra đúng mã đó (phương pháp Burns). Phần \textbf{số gam} không phụ thuộc vào các ước lượng này.
 
-Khi có màu thật, cần làm các bước sau:
+Ảnh màu pha thật đặt cạnh màu ước lượng nằm ở Chương 11. Muốn màu trên web khớp hơn thì làm các bước sau:
 \begin{enumerate}
 \item Quét từng màu lên giấy trắng, đủ dày để không lộ nền, để khô.
 \item Đo độ phản xạ bằng máy đo quang phổ rồi điền vào \code{REFLECTANCE}. Không có máy thì chụp ảnh cạnh tờ giấy trắng, cân bằng trắng, lấy mã RGB rồi chạy \code{tinh-phan-xa.js} để suy ngược như hiện nay, kém chính xác hơn.
