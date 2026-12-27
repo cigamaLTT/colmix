@@ -33,6 +33,7 @@
 \definecolor{pc}{HTML}{008BC6}
 \definecolor{pm}{HTML}{D41478}
 \definecolor{py}{HTML}{FFE114}
+\definecolor{pmix}{HTML}{F58A3F} % cam = 30% hồng + 70% vàng
 \definecolor{mdo}{RGB}{228,78,76}      % màu web tính ra cho từng công thức (mixColor trong mau.ts)
 \definecolor{mcam}{RGB}{245,138,63}
 \definecolor{mxanh}{RGB}{104,174,84}
@@ -47,6 +48,7 @@
     font=\dfont\small, align=center, inner sep=5pt, minimum height=1.05cm},
   n/.default=dline,
   small/.style={font=\dfont\scriptsize, text=dmuted, align=center},
+  dlabel/.style={font=\dfont\small, text=dtext},
   chu/.style={font=\dfont\small, text=dtext, align=left},
   darrow/.style={-{Stealth[length=7pt]}, line width=1.3pt, draw=#1},
   darrow/.default=hustred,
@@ -468,91 +470,181 @@
   \end{trang}
 \end{frame}
 
-\begin{frame}{Màu vẽ vừa hút vừa tán xạ ánh sáng}\neo{mau}
-  \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (7.7,-8.3);
-    \begin{scope}
-      \clip[rounded corners=4pt] (1.1,-4.3) rectangle (7.4,-7.3);
-      \fill[mcam!45] (1.1,-4.3) rectangle (7.4,-7.3);
-      \foreach \i in {0,...,62} \fill[mcam] ({1.25+mod(\i*1.37,6.1)},{-4.45-mod(\i*0.83,2.75)}) circle (0.075);
-    \end{scope}
-    \draw[darrow=hustyellow, line width=2.4pt] (1.7,-1.9) -- (2.85,-5.2);
-    \draw[line width=2pt, hustyellow] (2.85,-5.2) -- (3.35,-6.6);
-    \fill[hustblack] (3.35,-6.6) circle (0.13);
-    \draw[line width=2pt, hustyellow] (2.85,-5.2) -- (4.3,-5.9) -- (5.2,-5.1);
-    \draw[darrow=hustyellow, line width=2pt] (5.2,-5.1) -- (6.45,-1.9);
-    \fill[hustred] (2.85,-5.2) circle (0.09) (4.3,-5.9) circle (0.09) (5.2,-5.1) circle (0.09);
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (2.1,-2.1) {ánh sáng tới};
-    \node[chu, anchor=east, font=\dfont\footnotesize, align=right] at (5.7,-2.95) {phần dội lại:\\độ phản xạ $R$};
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (3.5,-6.75) {bị hút ($K$)};
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (5.35,-5.55) {tán xạ ($S$)};
-    \node[small] at (4.25,-7.75) {lớp màu đục, đủ dày để không lộ nền};
-    \foreach \y/\t in {-1.35/{1. Đổi độ phản xạ ra tỉ số $K/S$}, -3.75/{2. Cộng theo lượng màu $c_i$}, -6.35/{3. Đổi ngược ra độ phản xạ}}
-      \node[chu, anchor=north west, text=hustred, inner sep=0] at (8.3,\y) {\strut\textbf{\t}};
-    \node[anchor=west, inner sep=0] at (8.6,-2.6) {$\displaystyle \frac{K}{S}=\frac{(1-R)^2}{2R}$};
-    \node[anchor=west, inner sep=0] at (8.6,-5.1) {$\displaystyle a=\left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i}$};
-    \node[anchor=west, inner sep=0] at (8.6,-7.2) {$\displaystyle R=1+a-\sqrt{a^2+2a}$};
-    \node[small, anchor=west, inner sep=0] at (8.3,-8.1) {Mô hình Kubelka--Munk (1931), dùng cho màu đục.};
-  \end{trang}
+% ---- Lý thuyết màu: nguyên bản slide gốc của Tuấn Anh (commit a982797)
+\begin{frame}{Từ màu trên web ra số gam}\neo{mau}
+  \centering
+  \begin{tikzpicture}
+    \node[n=dline] (a) at (0,0) {Điểm chọn\\trên đĩa màu};
+    \node[n=hustred, fill=hustred0] (b) at (4,0) {Tỉ lệ C : M : Y\\\textbf{0 : 30 : 70}};
+    \node[n=dline] (c) at (9.2,0.95) {Màu hiện trên web\\RGB (245, 138, 63)};
+    \fill[pmix, rounded corners=4pt] (11.5,0.45) rectangle ++(1,1);
+    \node[n=dline] (d) at (9.2,-0.95) {Số gam cần bơm\\\textbf{0 g, 45 g, 105 g}};
+    \draw[darrow] (a) -- (b);
+    \draw[darrow] (b.east) -- node[small, above, sloped]{Kubelka--Munk} (c.west);
+    \draw[darrow] (b.east) -- node[small, below, sloped]{nhân cỡ 150 g} (d.west);
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+  \begin{itemize}\setlength{\itemsep}{0.1cm}\small
+    \item \textbf{Góc} trên đĩa chọn tông màu, \textbf{khoảng cách tới tâm} chọn độ rực. Tâm là xám \mbox{64 : 24 : 12}.
+    \item \textbf{Đĩa chỉ có những màu pha được} từ ba lọ, nên không phải đổi ngược RGB ra tỉ lệ.
+    \item Máy không pha được mọi mã RGB.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Trộn trên từng bước sóng, không trộn trên mã màu}
-  \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (10.3,-8.0);
-    \node[inner sep=0] at (5.5,-4.65) {\hinhracam{9.4cm}{7.0cm}};
-    \foreach \y/\c/\cao/\t/\g in {
-      -1.35/pm/1.25/{Hồng}/{Hút mạnh lục và lam, dội phần đỏ.},
-      -3.0/py/0.85/{Vàng}/{Hút lam, dội cả lục lẫn đỏ.},
-      -4.45/mcam/1.75/{30\% hồng, 70\% vàng}/{Vùng đỏ dội trên 80\%, vùng lam chỉ còn khoảng 5\%. Mắt thấy màu cam.}}{
-      \fill[\c, rounded corners=1.5pt] (10.75,\y-0.02) rectangle ++(0.1,-\cao);
-      \node[chu, anchor=north west, text width=4.1cm, inner sep=0] at (11.05,\y) {\strut\textbf{\t}\\[2pt]{\footnotesize\g}};}
-    \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (10.75,-6.75) {{\footnotesize Web tính ở \textbf{16 bước sóng}, từ 400 đến 700 nm, cách nhau 20~nm.}};
-    \nguon{Phổ của từng lọ màu được suy từ mã màu ước lượng, theo phương pháp Burns (2017).}
-  \end{trang}
+\begin{frame}{Màu nào thì phản xạ ánh sáng nấy}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \centering
+      \hinhbalo{8.4cm}{5.9cm}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \small
+      \textbf{Độ phản xạ $R$:} chiếu ánh sáng vào thì bao nhiêu phần dội lại. 0 là hút hết, 1 là dội lại hết.
+
+      \vspace{0.3cm}
+      \textbf{Ví dụ lọ vàng:}
+      \begin{itemize}\setlength{\itemsep}{0.08cm}
+        \item ánh sáng tím 400 nm: dội 5\%
+        \item ánh sáng đỏ 700 nm: dội 89\%
+      \end{itemize}
+
+      \vspace{0.2cm}
+      Dội lục và đỏ, hút tím và lam, nên mắt thấy \textbf{vàng}.
+
+      \vspace{0.3cm}
+      Mỗi lọ được lưu bằng \textbf{16 số $R$}, cách nhau 20 nm.
+    \end{column}
+  \end{columns}
 \end{frame}
 
-\begin{frame}{Kubelka--Munk cho màu trộn rực hơn trung bình mã màu}
-  \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.25) rectangle (15.2,-5.3);
-    \foreach \i in {0,2,...,10} \node[small] at ({3.8+(\i+0.5)*0.7},-1.6) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
-    \begin{scope}[shift={(3.8,-2.95)}, x=0.7cm, y=1.05cm]\daiCY\end{scope}
-    \begin{scope}[shift={(3.8,-4.9)}, x=0.7cm, y=1.05cm]\daiCYtb\end{scope}
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,-2.43) {\textbf{Kubelka--Munk}\\xanh lơ : vàng};
-    \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,-4.38) {\textbf{Trung bình RGB}\\xanh lơ : vàng};
-    \draw[hustred, line width=1.6pt, rounded corners=2pt] (6.6,-1.85) rectangle (7.3,-5.0);
-    \fill[mxanh, rounded corners=4pt] (11.9,-1.9) rectangle ++(3.0,-1.05);
-    \definecolor{tbxanh}{RGB}{102,173,127}
-    \fill[tbxanh, rounded corners=4pt] (11.9,-3.85) rectangle ++(3.0,-1.05);
-    \node[small, text=hustblack] at (13.4,-2.43) {(104, 174, 84)}; \node[small, text=hustblack] at (13.4,-4.38) {(102, 173, 127)};
-    \foreach \y/\t in {-6.3/{hồng : vàng}, -7.3/{xanh lơ : hồng}} \node[chu, anchor=west, font=\dfont\footnotesize] at (1.0,\y+0.37) {\t};
-    \begin{scope}[shift={(3.8,-6.3)}, x=0.7cm, y=0.75cm]\daiMY\end{scope}
-    \begin{scope}[shift={(3.8,-7.3)}, x=0.7cm, y=0.75cm]\daiCM\end{scope}
-    \node[chu, anchor=north west, text width=3.2cm, inner sep=0, font=\dfont\footnotesize] at (11.9,-5.6) {Chỉ cần 10 đến 20\% hồng là vàng đã đổi màu rõ, vì hồng hút ánh sáng lục rất mạnh.};
-    \nguon{Mỗi ô cách nhau 10\%. Màu tính bằng chính hàm web đang dùng.}
-  \end{trang}
+\begin{frame}{Công thức trộn màu Kubelka--Munk}
+  \small
+  \textbf{$R$ không cộng được khi trộn.} Thứ cộng được là hai tính chất của màu vẽ: $K$ là độ \textbf{hấp thụ}, $S$ là độ \textbf{tán xạ} (hắt ánh sáng ra).
+
+  \vspace{0.25cm}
+  \centering
+  \begin{tikzpicture}
+    \foreach \y/\i/\t/\g in {
+      0/1/{Đổi $R$ ra $K/S$}/{Làm với từng lọ},
+      -1.6/2/{Trộn theo lượng}/{Trung bình có trọng số $c_i\times S_i$},
+      -3.2/3/{Đổi ngược ra $R$}/{Ra độ phản xạ của hỗn hợp}}{
+      \node[circle, fill=hustred, text=white, font=\dfont\small\bfseries, inner sep=3pt] at (0,\y) {\i};
+      \node[anchor=west, align=left, font=\dfont\small] at (0.45,\y) {\textbf{\t}\\[-1pt]{\scriptsize\color{dmuted}\g}};}
+    \node at (9.6,0) {$\displaystyle \frac{K}{S}=\frac{(1-R)^2}{2R}$};
+    \node at (9.6,-1.6) {$\displaystyle \left(\frac{K}{S}\right)_{\text{trộn}}=\frac{\sum_i c_i\,S_i\,(K/S)_i}{\sum_i c_i\,S_i}\qquad i\in\{C, M, Y\}$};
+    \node at (9.6,-3.2) {$\displaystyle R=1+\frac{K}{S}-\sqrt{\left(\frac{K}{S}\right)^2+2\,\frac{K}{S}}$};
+  \end{tikzpicture}
+
+  \vspace{0.15cm}
+  \begin{itemize}\setlength{\itemsep}{0.06cm}\small
+    \item $c_i$ là \textbf{số phần} của màu $i$, màu không dùng thì $c_i=0$. $K/S$ càng lớn thì màu càng tối.
+    \item $S_i$ so với vàng: \textbf{vàng 1, xanh lơ 0,3, hồng 0,211}. Đây là ước lượng theo độ sáng của màu, chưa đo thật.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Từ chỗ bấm trên đĩa màu ra số gam cần bơm}
-  \begin{trang}
-    \fill[nen, rounded corners=6pt] (0.8,-1.3) rectangle (7.7,-8.3);
-    \begin{scope}\clip (4.25,-4.8) circle (2.9);\node[inner sep=0] at (4.25,-4.8) {\includegraphics[width=5.84cm]{ky-thuat/anh/dia-mau.jpg}};\end{scope}
-    % cam: góc 60 độ, sát mép
-    \draw[white, line width=2.4pt] (6.61,-3.44) circle (0.2); \draw[hustblack, line width=1pt] (6.61,-3.44) circle (0.25);
-    \draw[white, line width=1pt, dashed] (4.25,-4.8) -- (6.39,-3.56);
-    \fill[white] (4.25,-4.8) circle (0.07);
-    \foreach \y/\t/\g in {
-      -1.35/{Góc chọn tông màu}/{Đi qua sáu mốc: hồng, cam, vàng, xanh lá, xanh lơ, tím.},
-      -2.95/{Khoảng cách chọn độ rực}/{Mép đĩa chỉ gồm một hoặc hai màu gốc, càng vào tâm càng xám.}}
-      \node[chu, anchor=north west, text width=6.8cm, inner sep=0] at (8.3,\y) {\strut{\color{hustred}\textbf{\t}}\\[2pt]{\footnotesize\g}};
-    \node[chu, anchor=north west, inner sep=0] at (8.3,-4.6) {\strut{\color{hustred}\textbf{Tỉ lệ nhân với khối lượng mẻ}}};
-    \node[anchor=west, inner sep=0] at (8.3,-5.65) {$\displaystyle m_i = M\times\frac{p_i}{100}$};
-    \fill[mcam, rounded corners=6pt] (8.3,-6.45) rectangle ++(1.9,-1.85);
-    \node[font=\dfont\small\bfseries, align=center] at (9.25,-7.375) {Cam\\200 g};
-    \draw[darrow] (10.35,-7.375) -- (11.0,-7.375);
-    \foreach \x/\c/\t/\p/\tc in {11.15/pc/{0 g}/{0\%}/white, 12.53/pm/{60 g}/{30\%}/white, 13.91/py/{140 g}/{70\%}/hustblack}{
-      \fill[\c, rounded corners=6pt] (\x,-6.45) rectangle ++(1.28,-1.85);
-      \node[font=\dfont\small\bfseries, text=\tc] at (\x+0.64,-7.1) {\t}; \node[font=\dfont\scriptsize, text=\tc] at (\x+0.64,-7.75) {\p};}
-  \end{trang}
+\begin{frame}{Ví dụ: 30 hồng + 70 vàng, xét ánh sáng 500 nm}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\t in {0.6/{1. Phản xạ $R$}, 4.1/{2. Đổi ra $K/S$}, 7.7/{3. Trộn theo lượng}, 11.6/{4. Đổi ngược ra $R$}}
+      \node[font=\dfont\footnotesize\bfseries, text=hustred] at (\x,1.75) {\t};
+    \fill[pm, rounded corners=3pt] (-0.75,0.45) rectangle ++(0.7,0.7);
+    \fill[py, rounded corners=3pt] (-0.75,-1.15) rectangle ++(0.7,0.7);
+    \node[dlabel, anchor=west] at (0.05,0.8) {hồng \textbf{0,036}};
+    \node[dlabel, anchor=west] at (0.05,-0.8) {vàng \textbf{0,357}};
+    \node[n=pm, minimum width=1.7cm] (h) at (4.1,0.8) {\textbf{12,91}};
+    \node[n=py, minimum width=1.7cm] (v) at (4.1,-0.8) {\textbf{0,58}};
+    \node[n=dline, minimum width=1.7cm] (m) at (7.7,0) {\textbf{1,60}};
+    \fill[pmix, rounded corners=3pt] (10.75,-0.35) rectangle ++(0.7,0.7);
+    \node[dlabel, anchor=west] at (11.55,0) {cam \textbf{0,20}};
+    \draw[darrow] (2.15,0.8) -- (h); \draw[darrow] (2.15,-0.8) -- (v);
+    \draw[darrow=pm] (h.east) -- node[small, above, sloped]{30 $\times$ 0,211} (m.west |- 0,0.15);
+    \draw[darrow=py!90!black] (v.east) -- node[small, below, sloped]{70 $\times$ 1} (m.west |- 0,-0.15);
+    \draw[darrow] (m) -- (10.6,0);
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+  {\small\renewcommand{\arraystretch}{1.9}
+  \begin{tabular}{@{}l@{\hspace{0.5cm}}l@{}}
+    \textbf{Đổi ra $K/S$} & hồng $\dfrac{(1-0{,}036)^2}{2\times0{,}036}=12{,}91$ \qquad vàng $\dfrac{(1-0{,}357)^2}{2\times0{,}357}=0{,}58$\\
+    \textbf{Trọng số $c_i\times S_i$} & xanh lơ $0$ \qquad hồng $30\times0{,}211=\mathbf{6{,}33}$ \qquad vàng $70\times1=\mathbf{70}$\\
+    \textbf{Trộn} & $\dfrac{6{,}33\times12{,}91+70\times0{,}58}{6{,}33+70}=1{,}60$\\
+    \textbf{Đổi ngược ra $R$} & $1+1{,}60-\sqrt{1{,}60^2+2\times1{,}60}=\mathbf{0{,}20}$
+  \end{tabular}}
+\end{frame}
+
+\begin{frame}{Làm đủ 16 bước sóng thì ra màu cam}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \centering
+      \hinhracam{8.4cm}{5.9cm}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \fill[pm, rounded corners=3pt] (0,0) rectangle ++(0.9,0.9);
+        \fill[py, rounded corners=3pt] (1.5,0) rectangle ++(0.9,0.9);
+        \fill[pmix, rounded corners=3pt] (3.4,-0.15) rectangle ++(1.2,1.2);
+        \node at (1.2,0.45) {+}; \draw[darrow] (2.55,0.45) -- (3.25,0.45);
+        \node[small, anchor=north] at (0.45,-0.05) {30};
+        \node[small, anchor=north] at (1.95,-0.05) {70};
+      \end{tikzpicture}
+
+      \vspace{0.35cm}
+      \raggedright\small
+      \begin{itemize}\setlength{\itemsep}{0.15cm}
+        \item \textbf{Lam, lục:} một trong hai màu hút mạnh, hỗn hợp chỉ dội dưới 30\%.
+        \item \textbf{Đỏ:} cả hai cùng dội nhiều, hỗn hợp dội hơn 80\%.
+        \item Dội nhiều đỏ, ít lục, rất ít lam: mắt thấy \textbf{cam}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Từ 16 số phản xạ ra mã RGB}
+  \centering
+  {\small $\displaystyle \text{Độ sáng của một kênh}=\sum_{16\text{ bước sóng}} R\times\text{hệ số của kênh đó}$}
+
+  \vspace{0.1cm}
+  \hinhkenh{4.9cm}{4.1cm}{do}{red!80!black}{Đỏ: tổng 0,917}\hfill
+  \hinhkenh{4.9cm}{4.1cm}{luc}{green!55!black}{Lục: tổng 0,253}\hfill
+  \hinhkenh{4.9cm}{4.1cm}{lam}{blue!75!black}{Lam: tổng 0,050}
+
+  \vspace{0.1cm}
+  \begin{tikzpicture}
+    \node[n] (a) at (0,0) {Độ sáng thật\\\textbf{0,917 \; 0,253 \; 0,050}};
+    \node[n=hustred, fill=hustred0] (b) at (6.3,0) {Mã RGB\\\textbf{245 \; 138 \; 63}};
+    \fill[pmix, rounded corners=4pt] (8.4,-0.5) rectangle ++(1,1);
+    \draw[darrow] (a) -- node[small, above]{sRGB} node[small, below]{$\times$ 255} (b);
+  \end{tikzpicture}
+
+  \vspace{0.1cm}
+  \begin{itemize}\setlength{\itemsep}{0.06cm}\small
+    \item \textbf{Mỗi cột} là phần góp của một bước sóng, tính với màu cam. Hệ số lấy từ chuẩn CIE 1931 về độ nhạy của mắt.
+    \item \textbf{sRGB:} màn hình lưu độ sáng theo đường cong, không theo tỉ lệ thẳng.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Đổi tỉ lệ thì màu đổi thế nào}
+  \centering
+  \begin{tikzpicture}[x=0.72cm, y=0.72cm]
+    \foreach \i in {0,2,...,10} \node[small] at (\i+0.5,1.25) {\the\numexpr100-10*\i\relax{} : \the\numexpr10*\i\relax};
+    \daiMY
+    \node[dlabel, anchor=east] at (-0.2,0.5) {hồng}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};
+    \begin{scope}[yshift=-0.95cm]\daiCM
+      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {hồng};\end{scope}
+    \begin{scope}[yshift=-1.9cm]\daiCY
+      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};\end{scope}
+    \begin{scope}[yshift=-3.15cm]\daiCYtb
+      \node[small, anchor=west] at (0,1.25) {Cùng xanh lơ và vàng, nhưng chỉ lấy trung bình RGB:};
+      \node[dlabel, anchor=east] at (-0.2,0.5) {xanh lơ}; \node[dlabel, anchor=west] at (11.2,0.5) {vàng};\end{scope}
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+  \begin{itemize}\setlength{\itemsep}{0.08cm}\small
+    \item \textbf{Trung bình RGB cho màu nhạt, kém rực hơn}, vì RGB tả ánh sáng phát ra, không tả màu vẽ hút ánh sáng.
+    \item \textbf{Đây là ước lượng}. Số gam bơm không phụ thuộc vào phép tính này.
+  \end{itemize}
 \end{frame}
 
 % ==================== PHẦN 3: SERVER VÀ WEB (TRUNG) ====================
@@ -772,47 +864,7 @@
 \end{frame}
 
 % ==================== PHỤ LỤC, dùng khi được hỏi ====================
-\begin{frame}[noframenumbering]{Phụ lục A. Trộn 30\% hồng và 70\% vàng tại 500 nm}
-  \begin{trang}
-    \foreach \x/\t in {0.8/{1. Độ phản xạ $R$}, 4.55/{2. Đổi ra $K/S$}, 8.3/{3. Trộn}, 12.05/{4. Đổi ngược ra $R$}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.3) rectangle ++(3.15,-4.5);
-      \node[chu, anchor=north, text=hustred, inner sep=0] at (\x+1.575,-1.6) {\strut\textbf{\t}};}
-    \tikzset{o/.style={rounded corners=5pt, minimum width=2.3cm, minimum height=1.2cm, font=\dfont\Large\bfseries, inner sep=0}}
-    \node[o, fill=pm, text=white] (h1) at (2.375,-2.9) {0,036};
-    \node[o, fill=py] (v1) at (2.375,-4.7) {0,357};
-    \node[o, draw=pm, line width=1.6pt, fill=white] (h2) at (6.125,-2.9) {12,91};
-    \node[o, draw=py!90!black, line width=1.6pt, fill=white] (v2) at (6.125,-4.7) {0,579};
-    \node[o, draw=mcam, line width=1.6pt, fill=white] (t) at (9.875,-3.8) {1,601};
-    \node[o, fill=mcam] (r) at (13.625,-3.8) {0,200};
-    \node[small, anchor=north] at (h1.south) {hồng}; \node[small, anchor=north] at (v1.south) {vàng}; \node[small, anchor=north] at (r.south) {cam};
-    \draw[darrow] (h1) -- (h2); \draw[darrow] (v1) -- (v2); \draw[darrow] (t) -- (r);
-    \draw[darrow] (h2.east) -- (t.west|-0,-3.6); \draw[darrow] (v2.east) -- (t.west|-0,-4.0);
-    \node[inner sep=0] at (8,-6.75) {$\displaystyle a=\frac{30\times0{,}211\times12{,}91+70\times1\times0{,}579}{30\times0{,}211+70\times1}=1{,}601$};
-    \node[chu, anchor=north, inner sep=0] at (8,-7.65) {Vàng dội lại 36\% ánh sáng này, thêm hồng vào thì chỉ còn \textbf{20\%}.};
-    \nguon{Độ tán xạ $S$ so với vàng: vàng 1, xanh lơ 0,3, hồng 0,211, ước lượng theo độ sáng.}
-  \end{trang}
-\end{frame}
-
-\begin{frame}[noframenumbering]{Phụ lục B. Từ phổ phản xạ ra màu trên màn hình}
-  \begin{trang}
-    \foreach \x/\k/\c/\t in {0.8/do/red!80!black/{Đỏ}, 5.7/luc/green!55!black/{Lục}, 10.6/lam/blue!75!black/{Lam}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.25) rectangle ++(4.6,-3.65);
-      \node[inner sep=0] at (\x+2.25,-3.1) {\hinhkenh{5.1cm}{4.2cm}{\k}{\c}{\t}};}
-    \node[small] at (8,-5.2) {Phần góp của từng bước sóng vào ba kênh, với màu cam};
-    \foreach \y/\c/\a/\b in {-6.1/red!80!black/{0,917}/245, -6.95/green!55!black/{0,253}/138, -7.8/blue!75!black/{0,050}/63}{
-      \fill[\c] (1.1,\y) circle (0.13);
-      \node[font=\dfont\normalsize\bfseries, anchor=west] at (1.35,\y) {\a};
-      \draw[darrow] (2.75,\y) -- (4.35,\y);
-      \node[font=\dfont\normalsize\bfseries, anchor=west] at (4.5,\y) {\b};}
-    \node[small, fill=white, inner sep=2pt] at (3.5,-6.52) {sRGB};
-    \fill[mcam, rounded corners=6pt] (5.7,-5.7) rectangle ++(4.6,-2.5);
-    \node[font=\dfont\small\bfseries, text=dtext] at (8.0,-6.95) {RGB (245, 138, 63)};
-    \node[chu, anchor=north west, text width=4.5cm, inner sep=0] at (10.7,-5.7)
-      {{\color{hustred}\strut\textbf{Theo mắt người nhìn}}\\[3pt]{\footnotesize Cộng 16 bước sóng theo độ nhạy của mắt (CIE 1931, ánh sáng ban ngày D65), rồi đổi sang thang sRGB của màn hình.}};
-  \end{trang}
-\end{frame}
-
-\begin{frame}[noframenumbering]{Phụ lục C. Thông số kỹ thuật}
+\begin{frame}[noframenumbering]{Phụ lục. Thông số kỹ thuật}
   \begin{trang}
     \node[anchor=north west, inner sep=0] at (0.8,-1.45) {\footnotesize
       \renewcommand{\arraystretch}{1.62}
