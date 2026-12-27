@@ -53,6 +53,11 @@
 % Ảnh bo góc: #1 x, #2 y góc trên trái, #3 rộng, #4 cao, #5 tham số includegraphics, #6 file
 \newcommand{\anh}[6]{\begin{scope}\clip[rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);
   \node[inner sep=0] at (#1+#3/2,#2-#4/2) {\includegraphics[#5]{ky-thuat/anh/#6}};\end{scope}}
+% Hình 3D trên nền sáng, cùng tham số với \anh. \khungrong: nền rộng hơn hình, #5 là x của tâm hình
+\newcommand{\khung}[6]{\khungrong{#1}{#2}{#3}{#4}{#1+#3/2}{#5}{#6}}
+\newcommand{\khungrong}[7]{\begin{scope}\clip[rounded corners=6pt] (#1,#2) rectangle ++(#3,-#4);
+  \fill[nen] (#1,#2) rectangle ++(#3,-#4);
+  \node[inner sep=0] at (#5,#2-#4/2) {\includegraphics[#6]{ky-thuat/anh/#7}};\end{scope}}
 \newcommand{\nguon}[1]{\node[small, anchor=south west] at (0.8,-8.75) {#1};}
 
 \newcommand{\mau}[1]{\tikz[baseline=-0.6ex]\fill[#1, rounded corners=1.5pt] (0,-0.13) rectangle (0.42,0.13);}
@@ -72,16 +77,16 @@
 \begin{frame}[noframenumbering, Title]
   \maketitle
   \begin{trang}
-    \begin{scope}\clip (10.75,-6.2) circle (1.75);
-      \node[inner sep=0] at (10.75,-6.2) {\includegraphics[width=3.6cm]{ky-thuat/anh/cam.jpg}};\end{scope}
-    \draw[white, line width=3pt] (10.75,-6.2) circle (1.75);
+    \fill[white] (11.0,-6.4) circle (2.1);
+    \begin{scope}\clip (11.0,-6.4) circle (1.95); \fill[nen] (11.0,-6.4) circle (1.95);
+      \node[inner sep=0] at (11.0,-6.4) {\includegraphics[width=3.2cm]{ky-thuat/anh/3d-may.png}};\end{scope}
   \end{trang}
 \end{frame}
 
 % ==================== TỔNG QUAN ====================
 \begin{frame}{COLMIX tự pha màu theo công thức chọn trên web}
   \begin{trang}
-    \anh{0.8}{-1.25}{7.6}{7.05}{width=7.65cm}{may.jpg}
+    \khung{0.8}{-1.25}{7.6}{7.05}{width=7.2cm}{3d-may.png}
     \node[anchor=north west, text width=6.1cm, font=\dfont\Large\bfseries, text=hustred, align=left] at (8.9,-1.25)
       {Ba màu gốc,\\pha theo tỉ lệ};
     \node[anchor=north west, text width=6.1cm, chu] at (8.9,-2.75)
@@ -94,73 +99,50 @@
 
 \begin{frame}{Kết quả chính}
   \begin{trang}
-    \foreach \x/\s/\d/\g in {
-      0.8/{0,6 g}/{lệch lớn nhất}/{ở mỗi lần bơm,\\tính trên 14 lần},
-      4.5/{0,3\%}/{sai số của cân}/{với bốn vật mẫu\\từ 41 đến 260 g},
-      8.2/{0,5 s}/{tự tắt bơm}/{khi mất tín hiệu\\từ cân},
-      11.9/{0,5\%}/{lệch tổng mẻ}/{với các mẻ\\từ 100 g trở lên}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.3) rectangle ++(3.3,-3.3);
-      \fill[hustred, rounded corners=1.5pt] (\x+0.3,-1.62) rectangle ++(0.6,-0.08);
-      \node[anchor=west, font=\dfont\LARGE\bfseries, text=hustred, inner sep=0] at (\x+0.3,-2.25) {\strut\s};
-      \node[anchor=west, chu, inner sep=0] at (\x+0.3,-3.0) {\strut\textbf{\d}};
-      \node[anchor=north west, small, align=left, inner sep=0] at (\x+0.3,-3.45) {\strut\g};}
-    \anh{0.8}{-5.0}{3.3}{3.3}{width=3.35cm}{do.jpg}
-    \anh{4.5}{-5.0}{3.3}{3.3}{width=3.35cm}{cam.jpg}
-    \anh{8.2}{-5.0}{3.3}{3.3}{width=3.35cm}{xanh-la.jpg}
-    \anh{11.9}{-5.0}{3.3}{3.3}{width=3.35cm}{cham.jpg}
-  \end{trang}
-\end{frame}
-
-\begin{frame}{Bốn màu đã pha, so với màu hiển thị trên web}
-  \begin{trang}
-    \foreach \x/\f/\m/\t/\c/\h/\v/\g in {
-      0.8/do/mdo/Đỏ/0/75/25/{75\% hồng, 25\% vàng},
-      4.5/cam/mcam/Cam/0/30/70/{30\% hồng, 70\% vàng},
-      8.2/xanh-la/mxanh/{Xanh lá}/60/0/40/{60\% xanh lơ, 40\% vàng},
-      11.9/cham/mcham/Chàm/85/15/0/{85\% xanh lơ, 15\% hồng}}{
-      \node[chu, anchor=west, inner sep=0, font=\dfont\normalsize\bfseries] at (\x,-1.5) {\strut\t};
-      \anh{\x}{-1.85}{3.3}{3.3}{width=3.35cm}{\f.jpg}
-      \fill[\m, rounded corners=6pt] (\x,-5.35) rectangle ++(3.3,-1.45);
-      \begin{scope}
-        \clip[rounded corners=3pt] (\x,-7.1) rectangle ++(3.3,-0.34);
-        \fill[pc] (\x,-7.1) rectangle ++(3.3*\c/100,-0.34);
-        \fill[pm] (\x+3.3*\c/100,-7.1) rectangle ++(3.3*\h/100,-0.34);
-        \fill[py] (\x+3.3*\c/100+3.3*\h/100,-7.1) rectangle ++(3.3*\v/100,-0.34);
-      \end{scope}
-      \node[small, anchor=north west, inner sep=0] at (\x,-7.62) {\strut\g};}
-    \nguon{Hàng trên: ảnh chụp màu trong khay. Hàng dưới: màu web tính theo mô hình Kubelka--Munk.}
+    \khung{0.8}{-1.25}{6.7}{7.05}{width=6.5cm}{3d-ket-qua.png}
+    \foreach \x/\y/\s/\d/\g in {
+      7.9/-1.25/{0,6 g}/{lệch lớn nhất}/{ở mỗi lần bơm,\\tính trên 14 lần},
+      11.7/-1.25/{0,3\%}/{sai số của cân}/{với bốn vật mẫu\\từ 41 đến 260 g},
+      7.9/-4.925/{0,5 s}/{tự tắt bơm}/{khi mất tín hiệu\\từ cân},
+      11.7/-4.925/{0,5\%}/{lệch tổng mẻ}/{với các mẻ\\từ 100 g trở lên}}{
+      \fill[nen, rounded corners=6pt] (\x,\y) rectangle ++(3.5,-3.375);
+      \fill[hustred, rounded corners=1.5pt] (\x+0.3,\y-0.35) rectangle ++(0.6,-0.08);
+      \node[anchor=west, font=\dfont\LARGE\bfseries, text=hustred, inner sep=0] at (\x+0.3,\y-0.98) {\strut\s};
+      \node[anchor=west, chu, inner sep=0] at (\x+0.3,\y-1.75) {\strut\textbf{\d}};
+      \node[anchor=north west, small, align=left, inner sep=0] at (\x+0.3,\y-2.2) {\strut\g};}
   \end{trang}
 \end{frame}
 
 % ==================== PHẦN CỨNG ====================
-\begin{frame}{Một mẻ Đỏ 100 g, quay trên máy thật}
-  \begin{trang}
-    \foreach \x/\y/\f/\t in {0.8/-1.3/web-bom/{Giây 8: bơm hồng}, 6.35/-1.3/bom-vang/{Giây 20: bơm vàng}, 0.8/-4.75/khuay/{Giây 93: khuấy}, 6.35/-4.75/web-khuay/{Giây 104: khuấy, đã bơm đủ}}{
-      \anh{\x}{\y}{5.35}{3.1}{width=5.4cm}{\f.jpg}
-      \node[fill=hustred, text=white, rounded corners=2pt, inner xsep=5pt, inner ysep=2.5pt, font=\dfont\scriptsize\bfseries, anchor=south east] at (\x+5.23,\y-2.98) {\strut\t};}
-    \foreach \y/\s/\t/\g in {-1.3/{74,8 g}/{Hồng}/{cần 75 g}, -3.6/{24,9 g}/{Vàng}/{cần 25 g}, -5.9/{99,7 g}/{Tổng}/{cần 100 g}}{
-      \fill[nen, rounded corners=6pt] (12.05,\y) rectangle ++(3.15,-1.95);
-      \node[anchor=west, font=\dfont\LARGE\bfseries, text=hustred, inner sep=0] at (12.3,\y-0.65) {\strut\s};
-      \node[anchor=west, font=\dfont\footnotesize, text=dtext, inner sep=0] at (12.3,\y-1.4) {\strut\textbf{\t}, \g};}
-    \nguon{Khung hình từ video quay liền một mẻ, ngày 26/12/2026. Số gam lấy từ lịch sử mẻ trên server.}
-  \end{trang}
-\end{frame}
-
 \begin{frame}{Cấu tạo máy}
   \begin{trang}
-    \anh{0.8}{-1.25}{7.6}{7.05}{width=7.65cm}{may.jpg}
-    % toạ độ theo ảnh: góc trên trái (0.8,-1.25), rộng 7.6, cao 7.05
-    \foreach \k/\x/\y in {1/7.15/-2.5, 2/5.95/-4.05, 3/2.95/-4.05, 4/2.35/-5.1, 5/4.85/-6.5, 6/1.6/-6.9}
+    \khung{0.8}{-1.25}{7.6}{7.05}{width=7.6cm}{3d-cau-tao.png}
+    % toạ độ tính từ điểm trên mô hình, xem ve-3d.mjs
+    \foreach \k/\x/\y in {1/6.74/-4.26, 2/6.13/-5.14, 3/3.25/-5.13, 4/1.79/-6.0, 5/7.36/-4.07, 6/4.34/-2.65}
       \node[so] at (\x,\y) {\k};
     \foreach \k/\y/\t/\g in {
       1/-1.75/{Ba lọ màu gốc}/{xanh lơ, hồng, vàng},
       2/-2.95/{Ba bơm nhu động}/{mỗi màu một bơm và một ống riêng},
       3/-4.15/{Động cơ khuấy}/{trộn đều sau khi bơm đủ},
       4/-5.35/{Khay pha đặt trên cân}/{load cell và HX711, đọc 10 lần mỗi giây},
-      5/-6.55/{Khối điều khiển và nguồn}/{ESP32, Arduino Nano, hai DRV8833},
+      5/-6.55/{Khối điều khiển}/{ESP32, Arduino Nano, hai DRV8833},
       6/-7.75/{Đế và vỏ}/{bìa carton, chia ngăn cho từng màu}}{
       \node[so] at (9.1,\y) {\k};
       \node[chu, anchor=west] at (9.45,\y) {\textbf{\t}\\[-1pt]{\footnotesize\color{dmuted}\g}};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Cảm biến và cơ cấu chấp hành}
+  \begin{trang}
+    \foreach \x/\y/\f/\t/\g in {
+      0.8/-1.25/3d-cam-bien/{Đo mức màu}/{Ba cảm biến siêu âm HC-SR04 nhìn từ miệng lọ xuống mặt màu, web hiện phần trăm còn lại.},
+      8.15/-1.25/3d-bom/{Bơm màu}/{Ba bơm nhu động 9\,V. Màu chỉ đi trong ống, mỗi màu một đường riêng nên không lẫn nhau.},
+      0.8/-4.95/3d-can/{Cân khay pha}/{Load cell đặt dưới khay, HX711 đọc 24 bit, 10 lần mỗi giây.},
+      8.15/-4.95/3d-khuay/{Khuấy}/{Động cơ gác trên miệng khay, chạy 45 giây sau khi bơm đủ, chỉnh được trên web.}}{
+      \fill[nen, rounded corners=6pt] (\x,\y) rectangle ++(7.05,-3.45);
+      \begin{scope}\clip[rounded corners=6pt] (\x,\y) rectangle ++(3.75,-3.45);
+        \node[inner sep=0] at (\x+1.9,\y-1.725) {\includegraphics[height=3.35cm]{ky-thuat/anh/\f.png}};\end{scope}
+      \node[chu, anchor=west, text width=2.75cm, inner sep=0] at (\x+4.05,\y-1.725) {{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
   \end{trang}
 \end{frame}
 
@@ -192,24 +174,25 @@
 % ==================== ĐIỀU KHIỂN ====================
 \begin{frame}{Quy trình pha một mẻ}
   \begin{trang}
-    \foreach \x/\k/\c/\t/\g in {
-      0.8/1/dline/{Kiểm tra}/{khay, cân,\\mức màu},
-      3.24/2/dline/{Trừ bì}/{lấy mốc\\khay rỗng},
-      5.68/3/pc/{Xanh lơ}/{bơm tới đủ\\số gam},
-      8.12/4/pm/{Hồng}/{bơm tới đủ\\số gam},
-      10.56/5/py/{Vàng}/{bơm tới đủ\\số gam},
-      13.0/6/hustred/{Khuấy}/{45 giây,\\chỉnh được}}{
-      \fill[nen, rounded corners=6pt] (\x,-1.6) rectangle ++(2.2,-3.0);
-      \fill[\c, rounded corners=2pt] (\x+0.25,-1.95) rectangle ++(1.7,-0.14);
-      \node[chu, anchor=west, inner sep=0] at (\x+0.25,-2.65) {\strut\textbf{\t}};
-      \node[small, anchor=north west, align=left, inner sep=0] at (\x+0.25,-3.1) {\strut\g};}
-    \foreach \x in {3.0,5.44,7.88,10.32,12.76}
-      \draw[-{Stealth[length=5pt]}, line width=1.2pt, hustred] (\x-0.02,-3.05) -- ++(0.26,0);
+    \foreach \x/\y/\k/\c/\t/\g in {
+      0.8/-1.2/1/dline/{Kiểm tra}/{khay, cân,\\mức màu},
+      5.7/-1.2/2/dline/{Trừ bì}/{lấy mốc\\khay rỗng},
+      10.6/-1.2/3/pc/{Xanh lơ}/{bơm tới đủ\\số gam},
+      0.8/-3.85/4/pm/{Hồng}/{bơm tới đủ\\số gam},
+      5.7/-3.85/5/py/{Vàng}/{bơm tới đủ\\số gam},
+      10.6/-3.85/6/hustred/{Khuấy}/{45 giây,\\chỉnh được}}{
+      \khungrong{\x}{\y}{4.6}{2.5}{\x+1.3}{height=2.45cm}{3d-buoc-\k.png}
+      \node[so] at (\x+2.98,\y-0.5) {\k};
+      \node[chu, anchor=west, inner sep=0] at (\x+2.8,\y-1.1) {\strut\textbf{\t}};
+      \node[small, anchor=north west, align=left, inner sep=0] at (\x+2.8,\y-1.38) {\strut\g};
+      \fill[\c, rounded corners=1.5pt] (\x+3.3,\y-0.44) rectangle ++(0.95,-0.12);}
+    \foreach \y in {-2.45,-5.1} \foreach \x in {5.4,10.3}
+      \draw[-{Stealth[length=5pt]}, line width=1.2pt, hustred] (\x-0.02,\y) -- ++(0.32,0);
     \foreach \x/\t/\g in {
       0.8/{Một cân cho ba màu}/{Các màu được bơm lần lượt, nên phần cân tăng thêm luôn là của màu đang bơm.},
-      5.7/{ESP32 tự quyết định}/{Server chỉ gửi công thức và khối lượng. Độ trễ của mạng không ảnh hưởng tới lượng bơm.},
+      5.7/{ESP32 tự quyết định}/{Server chỉ gửi công thức và khối lượng. Mạng chậm không làm sai lượng bơm.},
       10.6/{Kết quả được lưu lại}/{Số gam từng màu ghi vào flash trước, rồi gửi lên lịch sử của máy trên web.}}{
-      \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (\x,-5.6) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
+      \node[chu, anchor=north west, text width=4.4cm, inner sep=0] at (\x,-6.6) {\strut{\color{hustred}\textbf{\t}}\\[3pt]{\footnotesize\g}};}
   \end{trang}
 \end{frame}
 
@@ -323,12 +306,11 @@
       \node[n, minimum width=1.8cm, minimum height=0.8cm] (db) at (5.7,-1.4) {SQLite};
       \foreach \d in {0.24,0.12} \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] at (11.7+\d,0+\d) {};
       \node[n=hustred, minimum width=2.3cm, minimum height=1.15cm] (esp) at (11.7,0) {\textbf{ESP32}\\FreeRTOS};
-      \node[n, minimum width=2.9cm] (io) at (11.7,-1.8) {Nano, cảm biến,\\bơm, khuấy};
+      \node[inner sep=1pt] (io) at (11.7,-1.98) {\includegraphics[height=2.05cm]{ky-thuat/anh/3d-may.png}};
       \draw[both] (web) -- node[small, above]{HTTP} node[small, below]{WebSocket} (api);
       \draw[both, draw=dline] (api) -- (br);
       \draw[both] (br) -- node[small, above]{MQTT} node[small, below]{TLS, Wi-Fi} (esp);
       \draw[both, draw=dline] (api.south) |- (db.west);
-      \draw[both, draw=dline] (esp) -- (io);
       \foreach \x/\t in {0.2/Ứng dụng, 5.7/Xử lý và lưu trữ, 11.7/Thiết bị}
         \node[font=\dfont\footnotesize\bfseries, text=hustred] at (\x,1.75) {\t};
     \end{scope}
@@ -461,6 +443,57 @@
         \color{dmuted}Kiểm thử & GitHub Actions \\
         \color{dmuted}Lưu khi mất mạng & 40 mẻ trong flash \\
       \end{tabular}};
+  \end{trang}
+\end{frame}
+
+% ==================== MÁY THẬT, MẪU MÀU, DEMO ====================
+\begin{frame}{Từ mô hình 3D tới máy thật}
+  \begin{trang}
+    \khung{0.8}{-1.25}{7.0}{6.5}{width=7.0cm}{3d-cau-tao.png}
+    \anh{8.2}{-1.25}{7.0}{6.5}{width=7.05cm}{may.jpg}
+    \foreach \k/\x/\y in {1/6.27/-4.05, 2/5.71/-4.86, 3/3.06/-4.85, 4/1.71/-5.65, 5/6.84/-3.87}
+      \node[so] at (\x,\y) {\k};
+    % toạ độ theo ảnh chụp: góc trên trái (8.2,-1.25), rộng 7.0, cao 6.5
+    \foreach \k/\x/\y in {1/14.05/-2.4, 2/12.94/-3.83, 3/10.18/-3.83, 4/9.63/-4.8, 5/11.93/-6.09}
+      \node[so] at (\x,\y) {\k};
+    \foreach \k/\x/\t in {1/0.95/{Ba lọ màu gốc}, 2/4.05/{Ba bơm nhu động}, 3/7.5/{Động cơ khuấy}, 4/10.65/{Khay trên cân}, 5/13.45/{Mạch}}{
+      \node[so] at (\x+0.1,-8.25) {\k};
+      \node[chu, anchor=west, font=\dfont\footnotesize] at (\x+0.3,-8.25) {\t};}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Bốn màu đã pha, so với màu hiển thị trên web}
+  \begin{trang}
+    \foreach \x/\f/\m/\t/\c/\h/\v/\g in {
+      0.8/do/mdo/Đỏ/0/75/25/{75\% hồng, 25\% vàng},
+      4.5/cam/mcam/Cam/0/30/70/{30\% hồng, 70\% vàng},
+      8.2/xanh-la/mxanh/{Xanh lá}/60/0/40/{60\% xanh lơ, 40\% vàng},
+      11.9/cham/mcham/Chàm/85/15/0/{85\% xanh lơ, 15\% hồng}}{
+      \node[chu, anchor=west, inner sep=0, font=\dfont\normalsize\bfseries] at (\x,-1.5) {\strut\t};
+      \anh{\x}{-1.85}{3.3}{3.3}{width=3.35cm}{\f.jpg}
+      \fill[\m, rounded corners=6pt] (\x,-5.35) rectangle ++(3.3,-1.45);
+      \begin{scope}
+        \clip[rounded corners=3pt] (\x,-7.1) rectangle ++(3.3,-0.34);
+        \fill[pc] (\x,-7.1) rectangle ++(3.3*\c/100,-0.34);
+        \fill[pm] (\x+3.3*\c/100,-7.1) rectangle ++(3.3*\h/100,-0.34);
+        \fill[py] (\x+3.3*\c/100+3.3*\h/100,-7.1) rectangle ++(3.3*\v/100,-0.34);
+      \end{scope}
+      \node[small, anchor=north west, inner sep=0] at (\x,-7.62) {\strut\g};}
+    \nguon{Hàng trên: ảnh chụp màu trong khay. Hàng dưới: màu web tính theo mô hình Kubelka--Munk.}
+  \end{trang}
+\end{frame}
+
+\begin{frame}{Demo: pha một mẻ Đỏ 100 g trên máy thật}
+  \begin{trang}
+    % \cao: chỗ đặt nhãn, trên ảnh web thì nhãn che dòng đếm giờ
+    \foreach \x/\y/\f/\t/\cao in {0.8/-1.3/web-bom/{Bơm hồng}/2.0, 6.35/-1.3/bom-vang/{Bơm vàng}/2.98, 0.8/-4.75/khuay/{Khuấy}/2.98, 6.35/-4.75/web-khuay/{Đã bơm đủ}/2.0}{
+      \anh{\x}{\y}{5.35}{3.1}{width=5.4cm}{\f.jpg}
+      \node[fill=hustred, text=white, rounded corners=2pt, inner xsep=5pt, inner ysep=2.5pt, font=\dfont\scriptsize\bfseries, anchor=south east] at (\x+5.23,\y-\cao) {\strut\t};}
+    \foreach \y/\s/\t/\g in {-1.3/{74,8 g}/{Hồng}/{cần 75 g}, -3.6/{24,9 g}/{Vàng}/{cần 25 g}, -5.9/{99,7 g}/{Tổng}/{cần 100 g}}{
+      \fill[nen, rounded corners=6pt] (12.05,\y) rectangle ++(3.15,-1.95);
+      \node[anchor=west, font=\dfont\LARGE\bfseries, text=hustred, inner sep=0] at (12.3,\y-0.65) {\strut\s};
+      \node[anchor=west, font=\dfont\footnotesize, text=dtext, inner sep=0] at (12.3,\y-1.4) {\strut\textbf{\t}, \g};}
+    \nguon{Khung hình từ video quay máy thật, ngày 26/12/2026. Số gam lấy từ lịch sử mẻ trên server.}
   \end{trang}
 \end{frame}
 
